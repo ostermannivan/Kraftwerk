@@ -535,7 +535,7 @@ body.typing #jumpset{ display:none; }
 .ss2 .exhead + .exhead{ margin-top:10px; padding-top:10px; border-top:1px solid var(--hair); }
 .ss2 .exhead .kind{ display:none; }
 .mitem{ display:flex; align-items:center; gap:14px; width:100%; padding:9px 2px; text-align:left; min-height:54px; }
-.mitem .mi{ width:38px; height:38px; border-radius:11px; background:var(--s3); color:var(--gold2); display:flex; align-items:center; justify-content:center; flex:0 0 auto; }
+.mitem .mi{ width:38px; height:38px; border-radius:11px; background:var(--s3); color:var(--gold2); font-size:18px; display:flex; align-items:center; justify-content:center; flex:0 0 auto; }
 .mitem .mi svg{ width:20px; height:20px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
 .mitem .mt{ display:flex; flex-direction:column; min-width:0; }
 .mitem .mt b{ font-weight:400; font-size:var(--fs-xl); color:var(--text); }
@@ -560,6 +560,11 @@ body:has(.sheet.show) #timer, body:has(#done.show) #timer{ display:none; }
 .rhnav .rhsep{ width:1px; height:18px; background:var(--line); margin:0 4px; flex:0 0 auto; }
 .set .prevln{ grid-column:2 / -2; margin:-2px 0 1px 4px; font-size:11.5px; color:var(--dim); font-variant-numeric:tabular-nums; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .set.ok .prevln{ color:#5E6E62; }
+.pausekarte{ margin:0 0 14px; padding:14px 14px 6px; border-radius:var(--r4); background:var(--s1); box-shadow:inset 0 0 0 1px rgba(var(--gold-rgb),.35); }
+.pausekarte b{ font-family:var(--serif); font-weight:400; font-size:var(--fs-xl); color:var(--gold2); }
+.pausekarte p{ margin:4px 0 6px; font-size:var(--fs-sm); color:var(--muted); line-height:1.45; }
+.pausehinweis{ color:var(--gold2); }
+.pausekarte .mitem .mt small, #sheet .mitem[data-comeback] .mt small{ white-space:normal; }
 </style>
 </head>
 <body>
@@ -1326,7 +1331,7 @@ const UEBERGANG = {
     6: { pks: 2, pkr: 4, vr: 3, pbt: 2, bo: 0.72 },
   },
 };
-const NW = WK.length;
+let NW = WK.length; // Planlänge in Wochen – länger, wenn nach einer Pause ein Block neu gestartet wurde
 
 /* ---------- Trainingstage ---------- */
 const M_ = (id, art, g, lift, t_, p) => ({ id, art, g, ex: D.MAIN[lift], p, t: t_, lift });
@@ -1451,7 +1456,7 @@ const TECH = {
 const KEY = "kraftwerk.v1"; // Speicherschlüssel – bleibt dauerhaft gleich
 const KEY_KOPIE = "kraftwerk.v1.vor-11.26.2"; // Kopie des Zustands vor der Umwandlung auf Datenformat 2
 const KEY_DEFEKT = "kraftwerk.v1.defekt"; // nicht lesbarer Speicherinhalt wird hierhin gerettet
-const APPVER = "11.26.14";
+const APPVER = "11.26.15";
 const SCHEMA = 2; // Datenformat: 1 = bis 11.26.1, 2 = ab 11.26.2
 
 function iso(d) {
@@ -1521,6 +1526,7 @@ function DEF() {
     skip: {},
     prio: {}, // geänderte Priorität je Plan-Platz (1–3)
     prioWahl: {}, // „Schaffst du heute alles?“ je Einheit: höchste Priorität, die trainiert wird (3 = alle)
+    comeback: {}, // nach einer Pause, je Trainingswoche: { art: "einstieg" | "block" | "normal", am, k (wiederholte Wochen) }
     tech: {}, // Intensitätstechniken
     // Orte
     studios: [],
@@ -1715,6 +1721,7 @@ let umwandlungFehler = [];
 function uebernimm(raw) {
   const alt = (raw.schema || 1) < SCHEMA;
   st = normalize(raw);
+  setzePlanLaenge();
   umwandlungFehler = pruefeUmwandlung(raw, st);
   if (alt) ergaenzeLogNamen();
 }
@@ -1804,6 +1811,7 @@ function clearTraining() {
   st.wsplit = {};
   st.wmerge = {};
   st.prioWahl = {};
+  st.comeback = {};
 }
 
 /* ==========================================================================
@@ -1876,10 +1884,34 @@ function pct(reps, rir) {
   rir = Math.max(0, Math.min(6, Math.floor(rir * 2) / 2));
   return S[2 * (reps - 1) + Math.round(rir * 2)] / 100;
 }
+/** Nach einer Pause neu gestartete Blöcke: je Eintrag die Woche, ab der wiederholt wird, und wie viele Wochen. */
+function neustarts() {
+  return Object.entries(st.comeback)
+    .filter(([, e]) => e.art === "block" && e.k > 0)
+    .map(([w, e]) => ({ w: +w, k: e.k }))
+    .sort((a, b) => a.w - b.w);
+}
+/** Welche Zeile des Plans gilt für Trainingswoche w? Ohne Neustart dieselbe, sonst um die wiederholten Wochen verschoben. */
+function planZeile(w) {
+  return w - neustarts().reduce((n, e) => n + (w >= e.w ? e.k : 0), 0);
+}
+function setzePlanLaenge() {
+  NW = WK.length + neustarts().reduce((n, e) => n + e.k, 0);
+}
 function W(w) {
-  const r = WK[w - 1];
+  const r = WK[planZeile(w) - 1];
   const b = BLK[r[0]];
-  return { block: r[0], phase: r[1], top: r[2], bo: r[3], vr: r[4], acc: r[5], deload: r[1] === "Deload", ...b, ...(UEBERGANG[st.cycle] || {})[w] };
+  const P = { block: r[0], phase: r[1], top: r[2], bo: r[3], vr: r[4], acc: r[5], deload: r[1] === "Deload", ...b, ...(UEBERGANG[st.cycle] || {})[w] };
+  P.anlauf = neustarts().filter((e) => w >= e.w).length; // Blöcke vor und nach einem Neustart nicht vermischen
+  const cb = st.comeback[w];
+  if (cb && cb.art === "einstieg" && !P.deload) {
+    // Wiedereinstieg nach einer Pause: Hauptübungen diese Woche leichter
+    P.top = Math.min(5, P.top + 2);
+    P.vr = Math.min(5, P.vr + 2);
+    P.bo = Math.round((P.bo - 0.05) * 100) / 100;
+    P.wieder = true;
+  }
+  return P;
 }
 let DAYS = [];
 const SLOTDAY = {};
@@ -1981,6 +2013,7 @@ function tagFolge(w) {
   return f.filter((i) => daysFor(w)[i].inGK == null);
 }
 function buildDays() {
+  setzePlanLaenge();
   for (const k in _dc) delete _dc[k];
   DAYS = daysFor(ui.w);
   for (const k in SLOTDAY) delete SLOTDAY[k];
@@ -2264,6 +2297,34 @@ function currentWeek() {
   const done = [0, 1, 2].every((d) => dayDone(last, d).done) && (!started(last, 3) || dayDone(last, 3).done);
   return Math.min(NW, done ? last + 1 : last);
 }
+/** Tage seit dem letzten Training (Ende der letzten Einheit) – vor dem Zeitpunkt bis, sonst bis heute. */
+function tageOhneTraining(bis = Date.now()) {
+  let last = 0;
+  for (const k in st.sess) {
+    const t = new Date(st.sess[k].e || st.sess[k].s).getTime();
+    if (t < bis && t > last) last = t;
+  }
+  return last ? (bis - last) / 864e5 : 0;
+}
+const PAUSE_TAGE = 8; // eine ganze Woche ohne Training = Pause
+/** War die Einheit (w, d) die erste nach einer Pause? Dann zählt ein schwächeres Ergebnis bei Assistenzen nicht als Rückschritt. */
+function nachPause(w, d) {
+  if (st.comeback[w]) return true;
+  const s = st.sess[w + "|" + d];
+  return !!s && tageOhneTraining(new Date(s.s).getTime()) >= PAUSE_TAGE;
+}
+/** Soll vor dieser Einheit gefragt werden, wie es nach der Pause weitergeht? */
+function pauseFrage(w, d) {
+  if (started(w, d) || st.comeback[w] || w !== currentWeek()) return 0;
+  const t = tageOhneTraining();
+  return t >= PAUSE_TAGE ? Math.floor(t) : 0;
+}
+/** Block neu starten: wie viele Wochen des aktuellen Blocks schon hinter dir liegen (die werden wiederholt). */
+function neustartWochen(w) {
+  const z = planZeile(w),
+    blk = WK[z - 1][0];
+  return z - (WK.findIndex((r) => r[0] === blk) + 1);
+}
 function runningSess() {
   for (const k in st.sess) {
     const s = st.sess[k];
@@ -2339,7 +2400,7 @@ function base1RM(lift, w) {
   if (lift === "pbd") return blockBase("bd", blk) * s.fpbd;
   return blockBase(lift, blk);
 }
-const isCalibW = (w) => WK[w - 1] && WK[w - 1][1] === "Peak";
+const isCalibW = (w) => w >= 1 && w <= NW && W(w).phase === "Peak" && !W(w).wieder;
 const isCalib = (slot, w) => slot && slot.t === "BO" && !slot.opt && ["kb", "bd", "kh"].includes(slot.lift) && isCalibW(w);
 function setE1(set, defReps, defRir) {
   const kg = num(set.kg);
@@ -2422,7 +2483,7 @@ function backoffVorwoche(slot, w, k) {
     d = LIFTDAY[slot.lift][0];
   for (let v = w - 1; v >= 1; v--) {
     const Pv = W(v);
-    if (Pv.block !== P.block) return null;
+    if (Pv.block !== P.block || Pv.anlauf !== P.anlauf) return null;
     if (Pv.deload) continue;
     const L = getLog(v, d, slot.id);
     if (!L || !L.sets.some((z) => z.ok)) continue;
@@ -2538,6 +2599,7 @@ function lastTime(name, w, d, sid) {
     w: e.x,
     day: daysFor(e.x)[e.di].tag,
     same: e.x === w,
+    nachPause: nachPause(e.x, e.di),
     kg,
     reps: done
       .map((z) => z.reps)
@@ -2563,7 +2625,7 @@ function history(name, w) {
           const dn = L.sets.filter((z) => num(z.kg) != null),
             kg = Math.max(...dn.map((z) => num(z.kg))),
             oben = dn.filter((z) => num(z.kg) === kg);
-          hit = { kg, last: parseInt(oben[oben.length - 1].reps) || 0, setback: !!L.setback };
+          hit = { kg, last: parseInt(oben[oben.length - 1].reps) || 0, setback: !!L.setback, pause: nachPause(x, di) };
           break;
         }
       }
@@ -2575,7 +2637,7 @@ function stalled(name, w) {
   if (W(w).deload || stepFor(name) === 0) return false;
   const h = history(name, w);
   if (h.length < 3) return false;
-  return h[0].kg > 0 && h[0].kg === h[1].kg && h[1].kg === h[2].kg && h[0].last <= h[2].last && !h.some((x) => x.setback);
+  return h[0].kg > 0 && h[0].kg === h[1].kg && h[1].kg === h[2].kg && h[0].last <= h[2].last && !h.some((x) => x.setback || x.pause);
 }
 function lastInfo(slot, w, d) {
   const name = exName(slot, w);
@@ -2604,6 +2666,12 @@ function prevSets(slot, w, d) {
 }
 function suggest(name, lt, range, w, d) {
   if (!lt) return null;
+  const v = suggestRoh(name, lt, range, w, d);
+  // Erste Einheit nach einer Pause: schwächer ist erlaubt – kein Rückschritt, kein neuer Anlauf
+  if (lt.nachPause && v && v.kg < lt.kg) return { kg: lt.kg, d: "±0 · nach der Pause" };
+  return v;
+}
+function suggestRoh(name, lt, range, w, d) {
   if (w && stalled(name, w)) {
     const st_ = stepFor(name);
     return { kg: Math.floor((lt.kg * 0.9) / st_) * st_, d: "Setback −10 %", setback: true };
@@ -2822,7 +2890,7 @@ function liftSeries(l) {
   for (let w = 1; w <= NW; w++) {
     if (W(w).deload) continue;
     const e = topE1(l, w);
-    if (e != null) pts.push([w, e, WK[w - 1][1] === "Einstieg" ? 0.5 : 1]);
+    if (e != null) pts.push([w, e, W(w).phase === "Einstieg" ? 0.5 : 1]);
   }
   return pts;
 }
@@ -2958,12 +3026,15 @@ function vTrain() {
   if (P.deload && (w === 5 || w === 10)) h += vFeedback(P.block + 1);
   if (day.optional && !started(w, d)) h += `<p class="lead small">Optionaler Tag – zählt erst, sobald du den ersten Satz abhakst.</p>`;
   if (day.pull) h += `<p class="lead small">Zusätzliche Pull-Einheit dieser Woche.</p>`;
+  if (st.comeback[w] && st.comeback[w].art !== "normal")
+    h += `<p class="lead small pausehinweis">${st.comeback[w].art === "einstieg" ? "Wiedereinstieg nach der Pause: Hauptübungen diese Woche leichter (RIR +2, Backoff −5 %)." : `Block ${W(w).block} nach der Pause neu gestartet – der Plan ist ${st.comeback[w].k} ${st.comeback[w].k === 1 ? "Woche" : "Wochen"} länger.`}</p>`;
   if (day.gk) h += `<p class="lead small">${day.gk.map((i) => BASE_DAYS[i].tag).join(" und ")} dieser Woche zusammengelegt: beide Hauptübungen und die Grundübungen, ungefähr so viele Sätze wie ein Training.</p>`;
   const canPlace = !day.pull && !day.split && BASE_DAYS[d].studio;
   const onS = !!st.studio[w + "|" + d];
   if (weekDone(NW))
     h += `<div class="cyclecard"><b>Zyklus ${st.cycle} geschafft.</b><span>Bereit für die nächste Runde mit neuen Startwerten?</span><button class="chip on" data-act="cycle">Nächsten Zyklus starten</button></div>`;
   h += vBackupNote();
+  h += vPauseKarte(w, d);
   h += vStatus(w, d);
   h += vSession(w, d);
   h += vUebungen(w, d);
@@ -3094,6 +3165,19 @@ function vBackupNote() {
 function vStatus(w, d) {
   const last = sessionsAll()[0];
   return `<div class="status"><div><span>Zuletzt trainiert</span><b>${last ? relDay(last.date) + " · " + esc(last.tag) : "noch nie – los geht’s"}</b></div>${vDauer(w, d)}</div>`;
+}
+/** Nach einer längeren Pause: Wie geht es weiter? (Wiedereinstieg, Block neu starten, normal weiter) */
+function pauseOptionen(w) {
+  const k = neustartWochen(w),
+    P = W(w);
+  return `<button class="mitem" data-comeback="einstieg"><span class="mi">↘</span><span class="mt"><b>Wiedereinstieg</b><small>Woche ${w}: Kniebeuge, Bank, Kreuzheben mit RIR +2 und Backoff −5 %</small></span></button>
+    ${k > 0 ? `<button class="mitem" data-comeback="block"><span class="mi">↺</span><span class="mt"><b>Block ${P.block} neu starten</b><small>ab Woche ${w} wieder „Einstieg“ · Plan wird ${k} ${k === 1 ? "Woche" : "Wochen"} länger</small></span></button>` : ""}
+    <button class="mitem" data-comeback="normal"><span class="mi">→</span><span class="mt"><b>Normal weiter</b><small>wie geplant</small></span></button>`;
+}
+function vPauseKarte(w, d) {
+  const t = pauseFrage(w, d);
+  if (!t) return "";
+  return `<div class="pausekarte"><b>${t} Tage ohne Training</b><p>Nach einer Pause ist die Kraft oft nicht ganz da. Wie willst du weitermachen? Assistenzen laufen in jedem Fall normal weiter – ein schwächeres erstes Mal zählt nicht als Rückschritt.</p>${pauseOptionen(w)}</div>`;
 }
 const PRIONAME = { 3: "Alle Übungen", 2: "Prio 1 + 2", 1: "Nur Prio 1" };
 function vSession(w, d) {
@@ -3763,6 +3847,16 @@ function setInput(k, lab, sub, ph = "") {
   const s = st.set;
   return `<div class="frow"><span>${lab}${sub ? `<small>${sub}</small>` : ""}</span><input inputmode="decimal" data-set="${k}" value="${esc(typeof s[k] === "number" ? String(s[k]).replace(".", ",") : (s[k] ?? ""))}" placeholder="${esc(ph)}"></div>`;
 }
+function secPause() {
+  const liste = Object.entries(st.comeback)
+    .filter(([, e]) => e.art !== "normal")
+    .sort((a, b) => b[0] - a[0]);
+  const name = { einstieg: "Wiedereinstieg", block: "Block neu gestartet" };
+  const aufhebbar = (w) => !Object.keys(st.sess).some((k) => +k.split("|")[0] >= +w && new Date(st.sess[k].s) >= new Date(st.comeback[w].am));
+  return `<div class="sec form"><h3>Pause · Krankheit</h3><p class="lead">Nach einer Pause von ${PAUSE_TAGE} Tagen oder mehr fragt die App vor dem nächsten Training von selbst.</p>
+   ${liste.map(([w, e]) => `<div class="frow"><span>Woche ${w} · ${name[e.art]}${e.art === "block" ? ` (+${e.k} ${e.k === 1 ? "Woche" : "Wochen"})` : ""}<small>eingetragen am ${dshort(new Date(e.am))}</small></span>${aufhebbar(w) ? `<button class="chip" data-comebackaus="${w}">Aufheben</button>` : ""}</div>`).join("")}
+   <button class="btn" data-act="pausesheet">Pause eintragen</button></div>`;
+}
 function secStartwerte() {
   const s = st.set;
   return `<div class="sec form"><h3>Startwerte</h3>
@@ -3819,7 +3913,7 @@ function secSicherung() {
    </div>`;
 }
 const SEITE = {
-  Plan: () => secStartwerte() + secRechen1RM() + vCycles(),
+  Plan: () => secPause() + secStartwerte() + secRechen1RM() + vCycles(),
   Training: () => secZusatzRekorde() + secImTraining(),
   "Studios & Ziele": () => vBody() + secZiele() + vStudios(),
   Daten: () => secSicherung(),
@@ -4363,6 +4457,7 @@ function startCycle() {
         wsplit: st.wsplit,
         wmerge: st.wmerge,
         prioWahl: st.prioWahl,
+        comeback: st.comeback,
         fb: st.fb,
       }),
     ),
@@ -4667,7 +4762,14 @@ function toggleHint(key) {
 
 /** data-act="…": Aktionen ohne Argument. */
 const AKTION = {
-  prioblatt() {
+  pausesheet() {
+    const w = currentWeek();
+    if (st.comeback[w]) {
+      toast("Für Woche " + w + " ist schon etwas eingetragen");
+      return;
+    }
+    openSheet(`<div class="grab"></div><h3>Pause eintragen</h3><p>Krank, stressig, keine Zeit? Wähle, wie es ab Woche ${w} weitergeht. Assistenzen laufen normal weiter – ein schwächeres erstes Mal zählt nicht als Rückschritt.</p>${pauseOptionen(w)}<button class="btn" data-act="close">Abbrechen</button>`);
+  },  prioblatt() {
     openPrio();
   },
   onboard() {
@@ -4923,6 +5025,28 @@ const KLICK = {
     render();
     toast(st.wmerge[ui.w] != null ? "Woche " + ui.w + ": Ganzkörper" : "Wieder getrennte Einheiten");
   },
+
+  /* --- Nach einer Pause --- */
+  comebackaus(t, w) {
+    ui.w = +w;
+    KLICK.comeback(t, "aus");
+    toast("Aufgehoben");
+  },
+  comeback(t, art) {
+    const w = currentWeek();
+    if (st.comeback[w] && art !== "aus") return;
+    if (art === "aus") delete st.comeback[ui.w];
+    else st.comeback[w] = { art, am: new Date().toISOString(), ...(art === "block" ? { k: neustartWochen(w) } : {}) };
+    closeSheet();
+    save();
+    buildDays();
+    if (art !== "aus") {
+      ui.w = w;
+      toast(art === "einstieg" ? "Wiedereinstieg: Hauptübungen diese Woche leichter" : art === "block" ? "Block neu gestartet" : "Normal weiter");
+    }
+    render();
+  },
+
 
   /* --- RIR per Kurzwahl --- */
   rirpick(t, v) {
@@ -5789,7 +5913,9 @@ function selfTest() {
         ok(n >= v && n <= v * 1.05 + 0.01, `Rechen-1RM ${l} Block ${b}: ${n} – muss zwischen ${v} und + 5 % liegen`);
       }),
     );
-    ok(W(7).pbt === 3 && W(11).pbt === 2 && W(6).pbt === (st.cycle === 1 ? 2 : 3), "OK2-Topset: Wiederholungen je Block stimmen nicht (4 · 3 · 2)");
+    for (let w = 1; w <= NW; w++) if (st.cycle > 1 || w > 6) ok(W(w).pbt === { 1: 4, 2: 3, 3: 2 }[W(w).block], `W${w}: OK2-Topset-Wiederholungen passen nicht zu Block ${W(w).block} (4 · 3 · 2)`);
+    ok(NW === WK.length + neustarts().reduce((n, e) => n + e.k, 0) && planZeile(NW) === WK.length && W(NW).deload && W(NW).block === 3, "Planlänge nach Block-Neustart stimmt nicht");
+    for (const w in st.comeback) ok(["einstieg", "block", "normal"].includes(st.comeback[w].art) && (st.comeback[w].art !== "block" || st.comeback[w].k >= 1), "Pausen-Eintrag Woche " + w + " ungültig");
     [0, 5, 10].forEach((a) => {
       const v = WK.slice(a, a + 4).map((r) => r[4]);
       ok(v[0] === 4 && v.every((x, i) => !i || x < v[i - 1]), `Variante Block ${a / 5 + 1}: RIR startet nicht bei 4 oder fällt nicht jede Woche`);
