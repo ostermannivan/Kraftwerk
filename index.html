@@ -1456,7 +1456,7 @@ const TECH = {
 const KEY = "kraftwerk.v1"; // Speicherschlüssel – bleibt dauerhaft gleich
 const KEY_KOPIE = "kraftwerk.v1.vor-11.26.2"; // Kopie des Zustands vor der Umwandlung auf Datenformat 2
 const KEY_DEFEKT = "kraftwerk.v1.defekt"; // nicht lesbarer Speicherinhalt wird hierhin gerettet
-const APPVER = "11.26.15";
+const APPVER = "11.26.17";
 const SCHEMA = 2; // Datenformat: 1 = bis 11.26.1, 2 = ab 11.26.2
 
 function iso(d) {
@@ -2439,12 +2439,17 @@ function rx(slot, w) {
     const reps = P[{ bd: "bdt", kb: "kbt", kh: "kht", pbd: "pbt" }[slot.lift]];
     const rir = P.top + formAdj(w, SLOTDAY[slot.id]);
     const p = pct(reps, rir);
-    return { sets: 1, reps, rir, pct: p, kg: rnd(base1RM(slot.lift, w) * p), formUp: rir > P.top };
+    const a = anpassung(slot, w, base1RM(slot.lift, w));
+    return { sets: 1, reps, rir, pct: p, kg: rnd(a.ref * p), planKg: rnd(base1RM(slot.lift, w) * p), anpassung: a.vw, formUp: rir > P.top };
   }
   const ov = st.setov[w + "|" + slot.id];
   if (slot.t === "VAR") {
-    const p = pct(P.pkr, P.vr);
-    return { sets: ov ?? Math.max(1, P.pks - red), reps: P.pkr, rir: P.vr, pct: p, kg: rnd(base1RM("pkb", w) * p) };
+    // Gleiches Gewicht in allen Sätzen: Der Ziel-RIR gilt für den letzten Satz, davor je Satz 0,5 mehr (Ermüdung).
+    const sets = ov ?? Math.max(1, P.pks - red),
+      rirSaetze = rirVerlauf(P.vr, sets);
+    const p = pct(P.pkr, rirSaetze[0]);
+    const a = anpassung(slot, w, base1RM("pkb", w));
+    return { sets, reps: P.pkr, rir: P.vr, rirSaetze, pct: p, kg: rnd(a.ref * p), planKg: rnd(base1RM("pkb", w) * p), anpassung: a.vw };
   }
   if (slot.t === "BO") {
     const k = { bd: ["bdb", "bds"], bdh: ["bdhr", "bdhs"], kb: ["kbb", "kbs", "kbo"], kh: ["khb", "khs"], pbd: ["pbb", "pbs"] }[slot.rk || slot.lift];
@@ -2494,6 +2499,44 @@ function backoffVorwoche(slot, w, k) {
     return { ref: kg / (Pv.bo + (slot.plus || 0)), w: v, kg, reps: Pv[k[0]] };
   }
   return null;
+}
+/**
+ * Topset und Variante nach der Vorwoche richten: Aus den Sätzen der letzten Woche desselben Blocks (Gewicht, Wdh., RIR)
+ * ergibt sich ein geschätztes 1RM (Mittel über die Sätze). Lag es unter dem Plan, wird nicht gesteigert;
+ * lag es darüber, darf es bis + 5 % über den Plan gehen. Nie unter 90 % des Plans (Tippfehler, Ausreißer).
+ */
+/** RIR je Satz bei gleichem Gewicht: letzter Satz = Ziel, davor je 0,5 mehr – z. B. Ziel 2 bei 3 Sätzen: 3 · 2,5 · 2. */
+const rirVerlauf = (ziel, n) => [...Array(n)].map((_, i) => ziel + (n - 1 - i) * 0.5);
+function vorwocheE1(slot, w) {
+  const P = W(w),
+    d = SLOTDAY[slot.id];
+  for (let v = w - 1; v >= 1; v--) {
+    const Pv = W(v);
+    if (Pv.block !== P.block || Pv.anlauf !== P.anlauf) return null;
+    if (Pv.deload) continue;
+    const L = getLog(v, d, slot.id);
+    const ss = L ? L.sets.filter((z) => z.ok && num(z.kg) != null) : [];
+    if (!ss.length) continue;
+    const planReps = slot.t === "VAR" ? Pv.pkr : null;
+    // Plan-RIR je Satz; spätere Sätze werden um die eingeplante Ermüdung bereinigt, damit „wie geplant“ genau den Plan ergibt
+    const planSaetze = slot.t === "VAR" ? rirVerlauf(Pv.vr, L.sets.length) : [Pv.top];
+    const e1 = ss.map((z) => {
+      const i = L.sets.indexOf(z),
+        plan = planSaetze[i] ?? planSaetze[planSaetze.length - 1],
+        mehr = planSaetze[0] - plan;
+      return num(z.kg) / pct(num(z.reps) ?? planReps ?? 1, (num(z.rir) ?? plan) + mehr);
+    });
+    return { e: e1.reduce((a, b) => a + b, 0) / e1.length, w: v, rirs: ss.map((z) => (z.rir === "" || z.rir == null ? fk(planSaetze[L.sets.indexOf(z)] ?? planSaetze[0]) : z.rir)), planRir: planSaetze.map(fk).join(" · ") };
+  }
+  return null;
+}
+function anpassung(slot, w, plan) {
+  if (W(w).deload || !plan) return { ref: plan, vw: null };
+  const vw = vorwocheE1(slot, w);
+  if (!vw) return { ref: plan, vw: null };
+  // kleine Abweichungen (unter 1,5 %) sind Rundung – dann gilt der Plan
+  const ref = Math.abs(vw.e - plan) < plan * 0.015 ? plan : Math.max(plan * 0.9, Math.min(vw.e, plan * 1.05));
+  return { ref, vw: { ...vw, richtung: ref < plan ? "down" : ref > plan ? "up" : "" } };
 }
 function accRir(i, n, P) {
   if (P.deload) return P.acc;
@@ -3250,11 +3293,17 @@ function zuletztSatz(k, i) {
 /** Kopf einer Übung: Art, Name, eine Zeile Sätze · RIR · Pause · zuletzt, darunter Hinweise und Anpassungen je eine Zeile. */
 function slotKopf(k, w, d, opt = {}) {
   const { slot, name, r, P, main } = k;
-  const rirInfo = slot.t === "BO" ? "" : main ? `RIR ${fk(r.rir)}` : P.deload ? `RIR ${fk(P.acc)}` : r.sets > 1 ? "RIR 1–2 → 0" : "RIR 1";
+  const rirInfo = slot.t === "BO" ? "" : r.rirSaetze && r.sets > 1 ? `RIR ${r.rirSaetze.map(fk).join(" · ")}` : main ? `RIR ${fk(r.rir)}` : P.deload ? `RIR ${fk(P.acc)}` : r.sets > 1 ? "RIR 1–2 → 0" : "RIR 1";
   const pause = opt.pause ?? esc(pauseTxt(slot));
   const meta = [`<b>${r.sets} × ${esc(String(r.reps))}</b>`, rirInfo, pause && `⏱ ${pause}`].filter(Boolean).join(" · ");
   const zeilen = [];
   if (r.vorwoche) zeilen.push(`<div class="info up">↑ angepasst – in Woche ${r.vorwoche.w} ${fk(r.vorwoche.kg)} kg × ${r.vorwoche.reps} geschafft</div>`);
+  if (r.anpassung && r.kg !== r.planKg)
+    zeilen.push(
+      r.kg < r.planKg
+        ? `<div class="info down">↓ angepasst – in Woche ${r.anpassung.w} RIR ${esc(r.anpassung.planRir)} nicht gehalten (${r.anpassung.rirs.map(esc).join(" · ")}) · Plan wären ${fk(r.planKg)} kg</div>`
+        : `<div class="info up">↑ angepasst – in Woche ${r.anpassung.w} stärker als geplant (RIR ${r.anpassung.rirs.map(esc).join(" · ")}) · Plan wären ${fk(r.planKg)} kg</div>`,
+    );
   if (slot.t === "TOP" || slot.t === "VAR")
     zeilen.push(`<div class="info">Aufwärmen ${warmups(r.kg)
       .map(([g, n]) => (typeof g === "number" ? fk(g) : g) + " × " + n)
@@ -3277,7 +3326,7 @@ function satzZeile(k, w, d, i, tag) {
   const { slot, r, P, main, L, sug, showRir } = k;
   const s = L.sets[i];
   const kph = main ? f1(r.kg).replace(",0", "") : sug ? fk(sug.kg) : "–";
-  const rt = slot.t === "TOP" || slot.t === "VAR" ? r.rir : main ? null : accRir(i, r.sets, P);
+  const rt = slot.t === "VAR" ? r.rirSaetze[i] ?? r.rir : slot.t === "TOP" ? r.rir : main ? null : accRir(i, r.sets, P);
   const rirPh = rt != null ? rirTxt(rt) : "";
   return `<div class="swrap" data-sw="set|${slot.id}|${i}"${tag ? ` data-slot="${slot.id}"` : ""}><div class="swin"><div class="set ${showRir ? "hasrir" : ""} ${s.ok ? "ok" : ""} ${ui.pop === slot.id + "|" + i ? "pop" : ""}" data-i="${i}">
       <div class="no">${tag ? `<span class="sstag ${tag}">${tag}</span>` : i + 1}</div>
@@ -4285,7 +4334,7 @@ function toggleSet(sid, i, kgDefault, force) {
   if (s.ok) {
     if (s.kg === "" && kgDefault != null) s.kg = String(kgDefault).replace(".", ",");
     if (s.reps === "" && /^\d+$/.test(String(r.reps))) s.reps = String(r.reps);
-    if ((slot.t === "TOP" || slot.t === "VAR") && s.rir === "") s.rir = String(r.rir).replace(".", ",");
+    if ((slot.t === "TOP" || slot.t === "VAR") && s.rir === "") s.rir = String(r.rirSaetze ? r.rirSaetze[i] ?? r.rir : r.rir).replace(".", ",");
     if (!slot.t && s.rir === "") s.rir = rirTxt(accRir(i, r.sets, W(ui.w)));
     if (!slot.t && r.setback) L.setback = true;
     L.name = exName(slot, ui.w);
@@ -5055,7 +5104,7 @@ const KLICK = {
       r = rx(slot, ui.w),
       L = getLog(ui.w, ui.d, sid),
       cur = L && L.sets[+i] ? num(L.sets[+i].rir) : null;
-    const plan = slot.t === "TOP" || slot.t === "VAR" ? r.rir : accRir(+i, r.sets, W(ui.w));
+    const plan = slot.t === "VAR" ? r.rirSaetze[+i] ?? r.rir : slot.t === "TOP" ? r.rir : accRir(+i, r.sets, W(ui.w));
     const werte = [0, 0.5, 1, 1.5, 2, 2.5, 3, 4, 5, 6];
     const an = cur ?? (typeof plan === "number" ? plan : null);
     openSheet(`<div class="grab"></div><h3>RIR · Satz ${+i + 1}</h3><p>${esc(exName(slot, ui.w))} – wie viele Wiederholungen wären noch gegangen? Plan: ${esc(rirTxt(plan))}</p>
@@ -5915,6 +5964,15 @@ function selfTest() {
     );
     for (let w = 1; w <= NW; w++) if (st.cycle > 1 || w > 6) ok(W(w).pbt === { 1: 4, 2: 3, 3: 2 }[W(w).block], `W${w}: OK2-Topset-Wiederholungen passen nicht zu Block ${W(w).block} (4 · 3 · 2)`);
     ok(NW === WK.length + neustarts().reduce((n, e) => n + e.k, 0) && planZeile(NW) === WK.length && W(NW).deload && W(NW).block === 3, "Planlänge nach Block-Neustart stimmt nicht");
+    for (let w = 1; w <= NW; w++)
+      daysFor(w).forEach((day) =>
+        day.slots
+          .filter((x) => x.t === "VAR")
+          .forEach((x) => {
+            const r = rx(x, w);
+            ok(r.rirSaetze.length === r.sets && r.rirSaetze[r.sets - 1] === r.rir && r.rirSaetze.every((v, i) => i === 0 || v < r.rirSaetze[i - 1]), `W${w}: RIR-Verlauf der Variante falsch`);
+          }),
+      );
     for (const w in st.comeback) ok(["einstieg", "block", "normal"].includes(st.comeback[w].art) && (st.comeback[w].art !== "block" || st.comeback[w].k >= 1), "Pausen-Eintrag Woche " + w + " ungültig");
     [0, 5, 10].forEach((a) => {
       const v = WK.slice(a, a + 4).map((r) => r[4]);
