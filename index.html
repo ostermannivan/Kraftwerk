@@ -565,6 +565,7 @@ body:has(.sheet.show) #timer, body:has(#done.show) #timer{ display:none; }
 .pausekarte p{ margin:4px 0 6px; font-size:var(--fs-sm); color:var(--muted); line-height:1.45; }
 .pausehinweis{ color:var(--gold2); }
 .pausekarte .mitem .mt small, #sheet .mitem[data-comeback] .mt small{ white-space:normal; }
+.addlbl{ margin:14px 2px 6px; font-size:var(--fs-xs); letter-spacing:.08em; text-transform:uppercase; color:var(--muted); }
 </style>
 </head>
 <body>
@@ -1456,7 +1457,7 @@ const TECH = {
 const KEY = "kraftwerk.v1"; // Speicherschlüssel – bleibt dauerhaft gleich
 const KEY_KOPIE = "kraftwerk.v1.vor-11.26.2"; // Kopie des Zustands vor der Umwandlung auf Datenformat 2
 const KEY_DEFEKT = "kraftwerk.v1.defekt"; // nicht lesbarer Speicherinhalt wird hierhin gerettet
-const APPVER = "11.26.17";
+const APPVER = "12.26.1";
 const SCHEMA = 2; // Datenformat: 1 = bis 11.26.1, 2 = ab 11.26.2
 
 function iso(d) {
@@ -1504,6 +1505,7 @@ function DEF() {
     // Plan-Anpassungen
     swaps: {}, // Tausch je Plan-Platz (Homegym und eigene Übungen): { platz: [{from: Woche, name | null}] }
     swapsBy: {}, // dasselbe für Studio-Plätze, getrennt je Studio: { studio: { platz: [...] } }
+    extraSwaps: {}, // Tausch/Entfernen selbst hinzugefügter Übungen je Ort: { "home" | studio: { platz: [...] } }
     custom: [], // eigene Übungen
     extra: {}, // hinzugefügte Übungen je Tag
     order: {}, // Reihenfolge je Tag und Ort
@@ -1932,7 +1934,7 @@ function daysFor(w) {
     "|" +
     JSON.stringify(st.order) +
     "|" +
-    [0, 1, 2, 3].map((i) => (st.studio[w + "|" + i] ? 1 : 0)).join("");
+    [0, 1, 2, 3].map((i) => (st.studio[w + "|" + i] ? st.studioId[w + "|" + i] || "std" : 0)).join("|");
   if (_dc[key]) return _dc[key];
   const ord = (key, list) => {
     const o = st.order[key];
@@ -1943,6 +1945,7 @@ function daysFor(w) {
       return (ia < 0 ? 999 : ia) - (ib < 0 ? 999 : ib);
     });
   };
+  const eigene = (i, stu) => extraFuer(w, i, stu);
   const out = BASE_DAYS.slice(0, 4).map((b, i) => {
     const stu = sp !== i && !!st.studio[w + "|" + i] && b.studio;
     const okey = sp === i ? b.id + "-push" : stu ? b.id + "-studio-" + (st.studioId[w + "|" + i] || "std") : b.id;
@@ -1954,12 +1957,12 @@ function daysFor(w) {
       optional: b.optional,
       split: sp === i,
       studio: stu,
-      slots: [...b.main, ...ord(okey, [...(sp === i ? b.push : stu ? b.studio : b.mix), ...(st.extra[i] || [])])],
+      slots: [...b.main, ...ord(okey, [...(sp === i ? b.push : stu ? b.studio : b.mix), ...eigene(i, stu)])],
     };
   });
   if (sp === 0 || sp === 2) {
     const b = BASE_DAYS[4];
-    out.push({ id: b.id, okey: "pul", name: "Pull", tag: "PULL", pull: true, slots: ord("pul", [...b.mix, ...(st.extra[4] || [])]) });
+    out.push({ id: b.id, okey: "pul", name: "Pull", tag: "PULL", pull: true, slots: ord("pul", [...b.mix, ...eigene(4, false)]) });
   }
   if (gk != null) {
     const stu = !!st.studio[w + "|" + gk];
@@ -1977,7 +1980,7 @@ function daysFor(w) {
 function ganzkoerper(w, a, stu) {
   const teile = [a, a + 1].map((i) => {
     const b = BASE_DAYS[i];
-    return { main: b.main.filter((x) => !x.opt), rest: [...(stu ? b.studio : b.mix), ...(st.extra[i] || [])].filter((x) => !x.opt) };
+    return { main: b.main.filter((x) => !x.opt), rest: [...(stu ? b.studio : b.mix), ...extraFuer(w, i, stu)].filter((x) => !x.opt) };
   });
   const satz = (x) => rx(x, w).sets;
   const normal = teile.map((t) => [...t.main, ...t.rest].reduce((n, x) => n + satz(x), 0));
@@ -2011,6 +2014,11 @@ function tagFolge(w) {
   const sp = st.wsplit[w];
   const f = daysFor(w).length === 5 ? (sp === 0 ? [0, 4, 1, 2, 3] : [0, 1, 2, 4, 3]) : [0, 1, 2, 3];
   return f.filter((i) => daysFor(w)[i].inGK == null);
+}
+/** Eigene Übungen eines Tages, die an diesem Ort gelten (ohne Ort = überall). */
+function extraFuer(w, i, stu) {
+  const ort = stu ? st.studioId[w + "|" + i] || "std" : "home";
+  return (st.extra[i] || []).filter((x) => !x.ort || x.ort === ort);
 }
 function buildDays() {
   setzePlanLaenge();
@@ -2112,12 +2120,29 @@ function swapOrt(sid, w) {
   if (d === undefined) return null;
   return st.studio[w + "|" + d] ? st.studioId[w + "|" + d] || "std" : st.curStudio;
 }
+/** Tag einer selbst hinzugefügten Übung (sonst undefined). */
+function extraTag(sid) {
+  for (const d in st.extra) if ((st.extra[d] || []).some((x) => x.id === sid)) return +d;
+}
 function swapsOf(sid, w) {
+  const xd = extraTag(sid);
+  if (xd !== undefined) {
+    // Eigene Übung: frühere Einträge galten überall, neue nur am Ort, an dem trainiert wird
+    const hier = (st.extraSwaps[locOf(w, xd)] || {})[sid] || [];
+    return [...(st.swaps[sid] || []), ...hier].sort((a, b) => a.from - b.from);
+  }
   const ort = swapOrt(sid, w);
   return (ort === null ? st.swaps[sid] : (st.swapsBy[ort] || {})[sid]) || [];
 }
 /** Trägt ab Woche w eine andere Übung ein (name = null: Übung entfernt). */
 function setSwap(sid, w, name) {
+  const xd = extraTag(sid);
+  if (xd !== undefined) {
+    const o = locOf(w, xd),
+      l = st.extraSwaps[o] || (st.extraSwaps[o] = {});
+    l[sid] = (l[sid] || []).filter((x) => x.from < w).concat([{ from: w, name }]);
+    return;
+  }
   const ort = swapOrt(sid, w);
   const liste = ort === null ? st.swaps : st.swapsBy[ort] || (st.swapsBy[ort] = {});
   liste[sid] = (liste[sid] || []).filter((s) => s.from < w).concat([{ from: w, name }]);
@@ -4159,7 +4184,9 @@ function openAdd(g) {
   const loc = DAYS[ui.d].studio ? "Studio" : "Homegym";
   const list = ortsListe(g, loc).filter((e) => !hidList().includes(e.n));
   ui.sheetCtx = ["add", g];
+  const hier = DAYS[ui.d].studio ? studioName(st.studioId[ui.w + "|" + ui.d]) : "Homegym";
   $("#sheet").innerHTML = `<div class="grab"></div><h3>Übung hinzufügen</h3><p>Zu „${esc(DAYS[ui.d].name)}“ ab Woche ${ui.w}.</p>
+   <div class="addlbl">Gilt für</div><div class="chips cwrap addort"><button class="chip ${ui.addAlle ? "" : "on"}" data-addort="hier">Nur ${esc(hier)}</button><button class="chip ${ui.addAlle ? "on" : ""}" data-addort="alle">Homegym und alle Studios</button></div><div class="addlbl">Muskelgruppe</div>
    <div class="chips cwrap">${GROUPS.map((x) => `<button class="chip ${x === g ? "on" : ""}" data-addg="${esc(x)}">${esc(x)}</button>`).join("")}</div>
    <div style="margin-top:10px">${list.map((e) => `<div class="swrap" data-sw="lib|${esc(e.n)}"><div class="swin"><button class="opt" data-addpick="${esc(e.n)}"><span class="n">${esc(e.n)}</span><span class="o">${esc(e.o)}</span></button></div><button class="swdel" data-del="lib|${esc(e.n)}">Löschen</button></div>`).join("")}</div>
    ${unhideRow()}<div class="addrow"><input id="customName2" placeholder="Eigene Übung (${esc(g)} · ${loc})"><button data-addcustom2="1">Hinzufügen</button></div>
@@ -4448,6 +4475,7 @@ function addExercise(name, g) {
   const G = ["Brust", "Latissimus", "Oberer Rücken", "Schulter vorne", "Quadrizeps", "Beinbeuger", "Gesäß"];
   const rt = G.includes(g) && /(LH|KH)\)/.test(name) ? "G" : "I";
   const s = { id: "x" + Date.now().toString(36), art: "Assistenz", g, ex: name, n: 2, rt, p: rt === "G" ? "2 min" : "1–1,5 min", from: ui.w };
+  if (!ui.addAlle) s.ort = DAYS[ui.d].studio ? st.studioId[ui.w + "|" + ui.d] || "std" : "home";
   st.extra[ui.d] = (st.extra[ui.d] || []).concat([s]);
   save();
   closeSheet();
@@ -5073,6 +5101,11 @@ const KLICK = {
     if (DAYS[ui.d].inGK != null) ui.d = DAYS[ui.d].inGK;
     render();
     toast(st.wmerge[ui.w] != null ? "Woche " + ui.w + ": Ganzkörper" : "Wieder getrennte Einheiten");
+  },
+
+  addort(t, v) {
+    ui.addAlle = v === "alle";
+    openAdd(ui.addg);
   },
 
   /* --- Nach einer Pause --- */
@@ -5973,6 +6006,8 @@ function selfTest() {
             ok(r.rirSaetze.length === r.sets && r.rirSaetze[r.sets - 1] === r.rir && r.rirSaetze.every((v, i) => i === 0 || v < r.rirSaetze[i - 1]), `W${w}: RIR-Verlauf der Variante falsch`);
           }),
       );
+    const orte = ["home", "std", ...st.studios.map((x) => x.id)];
+    for (const d in st.extra) (st.extra[d] || []).forEach((x) => ok(!x.ort || orte.includes(x.ort), `Eigene Übung ${x.ex}: unbekannter Ort ${x.ort}`));
     for (const w in st.comeback) ok(["einstieg", "block", "normal"].includes(st.comeback[w].art) && (st.comeback[w].art !== "block" || st.comeback[w].k >= 1), "Pausen-Eintrag Woche " + w + " ungültig");
     [0, 5, 10].forEach((a) => {
       const v = WK.slice(a, a + 4).map((r) => r[4]);
