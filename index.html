@@ -427,6 +427,11 @@ body.scrolled .iosback{ border-bottom:1px solid var(--hair); }
 #pr .t3{ font-size:var(--fs-ml); color:var(--silver); margin-top:4px; }
 #done{ position:fixed; inset:0; z-index:95; display:none; align-items:center; justify-content:center; background:rgba(5,6,8,.82); -webkit-backdrop-filter:blur(8px); backdrop-filter:blur(8px); }
 #done.show{ display:flex; }
+#panne{ position:fixed; inset:0; z-index:120; display:flex; align-items:center; justify-content:center; background:rgba(5,6,8,.86); }
+#panne .card{ width:min(340px,88vw); background:var(--s1); border:1px solid rgba(var(--gold-rgb),.5); border-radius:22px; padding:22px 20px 16px; }
+#panne b{ font-family:var(--serif); font-weight:400; font-size:22px; }
+#panne p{ margin:8px 0; font-size:var(--fs-ml); color:var(--silver); line-height:1.45; }
+#panne small{ display:block; font-size:var(--fs-xs); color:var(--dim); margin-bottom:4px; overflow-wrap:anywhere; }
 #done .card{ width:min(340px,86vw); text-align:center; background:var(--s1); border:1px solid rgba(var(--gold-rgb),.5); border-radius:22px; padding:26px 22px 18px; animation:prIn .55s cubic-bezier(.2,1.3,.4,1); }
 #done .ring svg{ width:92px; height:92px; }
 #done circle{ fill:none; stroke:var(--sage); stroke-width:5; stroke-dasharray:327; stroke-dashoffset:327; animation:draw .8s ease .15s forwards; transform:rotate(-90deg); transform-origin:center; }
@@ -566,6 +571,18 @@ body:has(.sheet.show) #timer, body:has(#done.show) #timer{ display:none; }
 .pausehinweis{ color:var(--gold2); }
 .pausekarte .mitem .mt small, #sheet .mitem[data-comeback] .mt small{ white-space:normal; }
 .addlbl{ margin:14px 2px 6px; font-size:var(--fs-xs); letter-spacing:.08em; text-transform:uppercase; color:var(--muted); }
+.mehrzu{ display:block; margin:8px auto 0; }
+.rbrow{ margin-top:10px; box-shadow:inset 0 0 0 1px rgba(var(--gold-rgb),.25); }
+.rbnav{ display:flex; justify-content:space-between; margin:0 0 10px; }
+.rbvol{ display:grid; grid-template-columns:1fr 1fr; gap:0 16px; }
+.rbvol div{ display:flex; align-items:baseline; gap:6px; padding:7px 0; border-bottom:1px solid var(--hair); font-size:var(--fs-m); }
+.rbvol span{ flex:1; min-width:0; color:var(--silver); }
+.rbvol b{ font-weight:500; font-variant-numeric:tabular-nums; }
+.rbvol i{ font-style:normal; font-size:var(--fs-2xs); color:var(--dim); width:36px; text-align:right; }
+.rbvol .unter b{ color:var(--warn); }
+.rbvol .ueber b{ color:var(--gold2); }
+.rbh .r{ flex:0 0 auto; white-space:nowrap; }
+.ortwie{ margin:16px 0 0; }
 </style>
 </head>
 <body>
@@ -1456,9 +1473,10 @@ const TECH = {
    ========================================================================== */
 const KEY = "kraftwerk.v1"; // Speicherschlüssel – bleibt dauerhaft gleich
 const KEY_KOPIE = "kraftwerk.v1.vor-11.26.2"; // Kopie des Zustands vor der Umwandlung auf Datenformat 2
+const KEY_KOPIE3 = "kraftwerk.v1.vor-12.26.2"; // … und vor der Umwandlung von Datenformat 2 auf 3
 const KEY_DEFEKT = "kraftwerk.v1.defekt"; // nicht lesbarer Speicherinhalt wird hierhin gerettet
-const APPVER = "12.26.1";
-const SCHEMA = 2; // Datenformat: 1 = bis 11.26.1, 2 = ab 11.26.2
+const APPVER = "12.26.2";
+const SCHEMA = 3; // Datenformat: 1 = bis 11.26.1, 2 = ab 11.26.2, 3 = ab 12.26.2 (ohne leere Einträge)
 
 function iso(d) {
   return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
@@ -1535,6 +1553,7 @@ function DEF() {
     studio: {}, // "Woche|Tag": true = Studio-Variante
     studioId: {}, // "Woche|Tag": Studio
     curStudio: "std",
+    ortWie: {}, // Studio → Studio, mit dem es Gewichte und Verlauf teilt (z. B. das frühere „Studio“ ohne Namen)
     hiddenEx: [], // ausgeblendete Übungen im Homegym
     hiddenBy: {}, // … und je Studio
     // Hinweise und Körpergewicht
@@ -1642,6 +1661,20 @@ function aufSchema2(s) {
   }
 }
 
+/** Ein Eintrag ohne jede Eingabe: nur leere Satzzeilen, nichts abgehakt, sonst keine Angaben. */
+function logLeer(L) {
+  return !!L && Object.keys(L).every((k) => k === "sets") && Array.isArray(L.sets) && L.sets.every((z) => !z || (!z.ok && (z.kg ?? "") === "" && (z.reps ?? "") === "" && (z.rir ?? "") === ""));
+}
+/**
+ * Datenformat 3: Leere Einträge fallen weg (frühere Versionen legten sie schon beim Ansehen an), und Trainings
+ * im „Studio“ ohne Namen zählen zum einzigen benannten Studio – änderbar unter Einstellungen › Studios.
+ */
+function aufSchema3(s) {
+  for (const k of Object.keys(s.log)) if (logLeer(s.log[k])) delete s.log[k];
+  const ohneNamen = Object.keys(s.studio).some((k) => s.studio[k] && (s.studioId[k] || "std") === "std") || Object.values(s.log).some((L) => L.loc === "std");
+  if (ohneNamen && s.studios.length === 1 && !s.ortWie.std) s.ortWie.std = s.studios[0].id;
+}
+
 /** Macht aus einem beliebigen gespeicherten Stand (auch sehr alten Sicherungen) einen vollständigen aktuellen Zustand. */
 function normalize(raw) {
   raw = raw && typeof raw === "object" ? raw : {};
@@ -1654,6 +1687,7 @@ function normalize(raw) {
     altSchritte(s, raw);
     aufSchema2(s);
   }
+  if (schema < 3) aufSchema3(s);
   if (!s.onboarded && Object.keys(s.log).some((k) => s.log[k].sets.some((z) => z.ok))) s.onboarded = true;
   s.schema = SCHEMA;
   return s;
@@ -1688,7 +1722,11 @@ function pruefeUmwandlung(raw, s) {
   const fehler = [];
   const gleich = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   const rlog = raw.log || {};
-  for (const k in rlog) if (!s.log[k] || !gleich(rlog[k].sets, s.log[k].sets)) fehler.push("Sätze " + k);
+  for (const k in rlog) {
+    if (!s.log[k]) {
+      if (!logLeer(rlog[k])) fehler.push("Sätze " + k); // nur Einträge ohne jede Eingabe dürfen fehlen
+    } else if (!gleich(rlog[k].sets, s.log[k].sets)) fehler.push("Sätze " + k);
+  }
   if (!raw.mig14 && !raw.schema) return fehler; // sehr alte Sicherungen: frühere Versionen haben Plan-Anpassungen bewusst zurückgesetzt
   GESCHUETZT.forEach((f) => {
     if (raw[f] != null && !gleich(raw[f], s[f])) fehler.push("Feld " + f);
@@ -1744,9 +1782,10 @@ function ladeZustand() {
     }
   }
   if (raw && (raw.schema || 1) < SCHEMA) {
-    // Vor der einmaligen Umwandlung: unveränderte Kopie des alten Zustands ablegen
+    // Vor der einmaligen Umwandlung: unveränderte Kopie des alten Zustands ablegen – je Ausgangsformat unter eigenem Schlüssel
+    const kopie = (raw.schema || 1) < 2 ? KEY_KOPIE : KEY_KOPIE3;
     try {
-      if (!localStorage.getItem(KEY_KOPIE)) localStorage.setItem(KEY_KOPIE, text);
+      if (!localStorage.getItem(kopie)) localStorage.setItem(kopie, text);
     } catch (e) {}
   }
   uebernimm(raw || {});
@@ -2022,6 +2061,7 @@ function extraFuer(w, i, stu) {
 }
 function buildDays() {
   setzePlanLaenge();
+  _frueher = null;
   for (const k in _dc) delete _dc[k];
   DAYS = daysFor(ui.w);
   for (const k in SLOTDAY) delete SLOTDAY[k];
@@ -2044,7 +2084,13 @@ const isMachine = (n) => /Maschine/.test(n || "");
 function locOf(w, d) {
   return st.studio[w + "|" + d] ? st.studioId[w + "|" + d] || "std" : "home";
 }
+/** Ort, unter dem Gewichte und Verlauf geführt werden: Ein Studio kann einem anderen gleichgestellt sein. */
+function ortGleich(loc) {
+  const z = st.ortWie[loc];
+  return z && st.studios.some((x) => x.id === z) ? z : loc;
+}
 function studioName(id) {
+  id = ortGleich(id || "std");
   if (!id || id === "std") return "Studio";
   const s = st.studios.find((x) => x.id === id);
   return s ? s.name : "Studio";
@@ -2189,7 +2235,20 @@ function pickDay() {
   }
   ui.d = started(ui.w, 3) ? 3 : 0;
 }
+/**
+ * Zwischenspeicher für einen Bildaufbau. Ansichten ändern den Zustand nicht, deshalb darf dort jedes Ergebnis
+ * wiederverwendet werden. Außerhalb von render() ist er aus – dann wird immer frisch gerechnet.
+ */
+let _merk = null;
+function gemerkt(fach, slot, w, rechne) {
+  let a = _merk[fach].get(slot);
+  if (!a) _merk[fach].set(slot, (a = {}));
+  return w in a ? a[w] : (a[w] = rechne(slot, w));
+}
 function exName(slot, w) {
+  return _merk ? gemerkt("ex", slot, w, exNameRoh) : exNameRoh(slot, w);
+}
+function exNameRoh(slot, w) {
   if (slot.from && w < slot.from) return null;
   const list = swapsOf(slot.id, w)
     .filter((s) => s.from <= w)
@@ -2286,6 +2345,11 @@ function started(w, d) {
   });
 }
 function dayDone(w, d) {
+  if (!_merk) return dayDoneRoh(w, d);
+  const k = w + "|" + d;
+  return _merk.tag[k] || (_merk.tag[k] = dayDoneRoh(w, d));
+}
+function dayDoneRoh(w, d) {
   const day = daysFor(w)[d];
   if (!day) return { all: 0, ok: 0, done: false };
   if (day.inGK != null) return dayDone(w, day.inGK);
@@ -2458,6 +2522,9 @@ function fbCalc(f) {
   return s >= 2 ? 1 : s <= -2 ? -1 : 0;
 }
 function rx(slot, w) {
+  return _merk ? gemerkt("rx", slot, w, rxRoh) : rxRoh(slot, w);
+}
+function rxRoh(slot, w) {
   const P = W(w),
     red = P.deload ? 1 : 0;
   if (slot.t === "TOP") {
@@ -2628,6 +2695,49 @@ function warmups(kg) {
   return steps.map((s, k) => [s, reps[k]]);
 }
 
+/* ---------- Frühere Zyklen ---------- */
+let _frueher = null;
+/**
+ * Was aus früheren Zyklen im Archiv liegt, neueste zuerst: Übungseinträge je Übungsname und alle Einheiten.
+ * Wird nur gelesen – das Archiv selbst bleibt, wie es beim Zyklus-Start abgelegt wurde.
+ */
+function frueher() {
+  if (_frueher) return _frueher;
+  const nach = {},
+    einheiten = [];
+  st.archive.forEach((a) => {
+    const D = a.data || {};
+    const ortVon = (k) => ((D.studio || {})[k] ? (D.studioId || {})[k] || "std" : "home");
+    for (const k in D.log || {}) {
+      const L = D.log[k];
+      if (!L || !L.name || !Array.isArray(L.sets) || !L.sets.some((z) => num(z.kg) != null)) continue;
+      const [w, d, sid] = k.split("|");
+      const s = (D.sess || {})[w + "|" + d],
+        tag = (s && s.s) || (D.dates || {})[w + "|" + d];
+      const name = canon(L.name);
+      (nach[name] || (nach[name] = [])).push({ x: 0, di: +d, L, cy: a.n, aw: +w, sid, loc: L.loc || ortVon(w + "|" + d), tm: tag ? new Date(tag).getTime() : 0 });
+    }
+    for (const k in D.sess || {}) {
+      const s = D.sess[k];
+      if (!s || !s.s) continue;
+      const [w, d] = k.split("|").map(Number);
+      einheiten.push({ cy: a.n, w, d, tag: (D.wsplit || {})[w] === d ? "Push" : TAGS[d] === "PULL" ? "Pull" : TAGS[d] || "", date: new Date(s.s), dur: s.e ? new Date(s.e) - new Date(s.s) : null, ort: ortVon(k) });
+    }
+  });
+  for (const n in nach) nach[n].sort((p, q) => q.cy - p.cy || q.aw - p.aw || q.tm - p.tm);
+  einheiten.sort((p, q) => q.date - p.date);
+  return (_frueher = { nach, einheiten });
+}
+/** Bestes geschätztes 1RM einer Hauptübung aus früheren Zyklen: { e, cy } oder null. */
+function bestFrueher(lift) {
+  let b = null;
+  st.archive.forEach((a) => {
+    const e = a.best && a.best[lift];
+    if (e && (!b || e > b.e)) b = { e, cy: a.n };
+  });
+  return b;
+}
+
 /* ---------- Letztes Mal und Vorschläge ---------- */
 function exposures(name, w, d, sid) {
   const out = [];
@@ -2643,7 +2753,7 @@ function exposures(name, w, d, sid) {
         if (s.t) continue;
         const L = getLog(x, di, s.id);
         if (!L || (canon(L.name) || exName(s, x)) !== name || !L.sets.some((z) => num(z.kg) != null)) continue;
-        if (isMachine(name) && (L.loc || locOf(x, di)) !== locOf(w, d)) continue;
+        if (isMachine(name) && ortGleich(L.loc || locOf(x, di)) !== ortGleich(locOf(w, d))) continue;
         const dt = sessDate(x, di);
         const tm = dt ? dt.getTime() : null;
         if (x === w && (tm == null || tm >= cutoff)) continue;
@@ -2653,6 +2763,14 @@ function exposures(name, w, d, sid) {
     if (out.length >= 2 && out.some((o) => o.x < w)) break;
   }
   out.sort((a, b) => b.x - a.x || b.tm - a.tm);
+  // Im neuen Zyklus noch nichts (oder erst einmal) gemacht: weiter mit dem, was im Zyklus davor zuletzt lief
+  if (out.length < 2)
+    for (const e of frueher().nach[name] || []) {
+      if (legDay && e.di !== d) continue;
+      if (isMachine(name) && ortGleich(e.loc) !== ortGleich(locOf(w, d))) continue;
+      out.push(e);
+      if (out.length >= 2) break;
+    }
   return out;
 }
 function lastTime(name, w, d, sid) {
@@ -2665,9 +2783,10 @@ function lastTime(name, w, d, sid) {
   const oben = done.filter((z) => num(z.kg) === kg);
   return {
     w: e.x,
-    day: daysFor(e.x)[e.di].tag,
+    alt: e.cy || 0, // aus einem früheren Zyklus (Nummer), sonst 0
     same: e.x === w,
-    nachPause: nachPause(e.x, e.di),
+    nachPause: e.cy ? false : nachPause(e.x, e.di),
+    rir: num(oben[0].rir),
     kg,
     reps: done
       .map((z) => z.reps)
@@ -2713,12 +2832,13 @@ function lastInfo(slot, w, d) {
     for (let x = w - 1; x >= 1; x--) {
       if (W(x).deload && !W(w).deload) continue;
       const L = getLog(x, d, slot.id);
-      if (L && L.sets.some((z) => num(z.kg) != null)) return { sets: L.sets, x, di: d };
+      if (L && L.sets.some((z) => num(z.kg) != null)) return { sets: L.sets };
     }
-    return null;
+    const alt = hauptFrueher(d, slot.id);
+    return alt ? { sets: alt } : null;
   }
   const e = exposures(name, w, d, slot.id)[0];
-  return e ? { sets: e.L.sets, x: e.x, di: e.di } : null;
+  return e ? { sets: e.L.sets } : null;
 }
 function prevSets(slot, w, d) {
   const name = exName(slot, w);
@@ -2727,13 +2847,43 @@ function prevSets(slot, w, d) {
       const L = getLog(x, d, slot.id);
       if (L && L.sets.some((z) => num(z.kg) != null)) return L.sets;
     }
-    return null;
+    return hauptFrueher(d, slot.id);
   }
   const e = exposures(name, w, d, slot.id)[0];
   return e ? e.L.sets : null;
 }
+/** Letzter Eintrag eines Plan-Platzes der Hauptübungen in früheren Zyklen (ohne Deload-Wochen). */
+function hauptFrueher(d, sid) {
+  for (let i = st.archive.length - 1; i >= 0; i--) {
+    const log = (st.archive[i].data || {}).log || {};
+    for (let x = 30; x >= 1; x--) {
+      if ((WK[x - 1] || [])[1] === "Deload") continue;
+      const L = log[x + "|" + d + "|" + sid];
+      if (L && L.sets.some((z) => num(z.kg) != null)) return L.sets;
+    }
+  }
+  return null;
+}
+/**
+ * Erste Einheit im neuen Zyklus: Lief die Übung zuletzt mit weniger Wiederholungen (späterer Block),
+ * wird das Gewicht über das geschätzte 1RM auf den neuen Wiederholungsbereich umgerechnet.
+ */
+function zyklusStart(name, lt, range) {
+  const pr = String(range)
+    .split("–")
+    .map((x) => parseInt(x));
+  const lo = pr[0],
+    hi = pr[1] ?? pr[0],
+    schritt = stepFor(name);
+  if (!lt.alt || !schritt || !lt.first || lt.first >= lo) return null;
+  const e = lt.kg / pct(lt.first, lt.rir ?? 1);
+  const kg = Math.floor((e * pct(Math.round((lo + hi) / 2), 2)) / schritt) * schritt;
+  return kg > 0 && kg < lt.kg ? { kg, d: "umgerechnet", umgerechnet: true } : null;
+}
 function suggest(name, lt, range, w, d) {
   if (!lt) return null;
+  const um = zyklusStart(name, lt, range);
+  if (um) return um;
   const v = suggestRoh(name, lt, range, w, d);
   // Erste Einheit nach einer Pause: schwächer ist erlaubt – kein Rückschritt, kein neuer Anlauf
   if (lt.nachPause && v && v.kg < lt.kg) return { kg: lt.kg, d: "±0 · nach der Pause" };
@@ -2815,6 +2965,34 @@ function bestMain(lift, excludeW) {
   }
   return b;
 }
+/** Bestes geschätztes 1RM einer Zusatz-Rekord-Übung aus früheren Zyklen: { e, cy } oder null. */
+function bestTrackedFrueher(name) {
+  let b = null;
+  (frueher().nach[name] || []).forEach((x) => {
+    if ((WK[x.aw - 1] || [])[1] === "Deload") return;
+    x.L.sets.forEach((z, i) => {
+      const e = setE1(z, num(z.reps) ?? parseInt(z.reps), i === 0 ? 1.5 : i === x.L.sets.length - 1 ? 0 : 1);
+      if (e != null && (!b || e > b.e)) b = { e, cy: x.cy };
+    });
+  });
+  return b;
+}
+/** Übungen, die nur in früheren Zyklen vorkommen: Name, schwerstes Gewicht, letzter Eintrag. */
+function uebungenFrueher(schonDa) {
+  const m = {};
+  const N = frueher().nach;
+  for (const n in N)
+    N[n].forEach((x) => {
+      if (MAIN_NAMES.includes(n)) return;
+      const name = isMachine(n) && x.loc !== "home" ? n + " · " + studioName(x.loc) : n;
+      if (schonDa.has(name)) return;
+      const kg = Math.max(...x.L.sets.filter((z) => z.ok && num(z.kg) != null).map((z) => num(z.kg)));
+      if (!isFinite(kg)) return;
+      const e = m[name] || (m[name] = { name, best: 0, last: kg, cy: x.cy });
+      if (kg > e.best) e.best = kg;
+    });
+  return Object.values(m).sort((a, b) => a.name.localeCompare(b.name));
+}
 function bestTracked(name) {
   let b = null,
     first = null;
@@ -2838,21 +3016,6 @@ function bestTracked(name) {
   }
   if (b) b.first = first;
   return b;
-}
-function heaviest() {
-  const m = {};
-  for (const k in st.log) {
-    const [w, d, sid] = k.split("|").map((x, i) => (i < 2 ? +x : x));
-    const slot = slotFor(d, sid);
-    if (!slot || slot.t) continue;
-    const name = exName(slot, w);
-    if (MAIN_NAMES.includes(name)) continue;
-    st.log[k].sets.forEach((z) => {
-      const kg = num(z.kg);
-      if (kg && (!m[name] || kg > m[name].kg)) m[name] = { kg, w, g: slot.g };
-    });
-  }
-  return Object.entries(m).sort((a, b) => a[1].g.localeCompare(b[1].g));
 }
 function bodyMonths() {
   const s = startDate(),
@@ -2895,6 +3058,70 @@ function exStats() {
     });
   }
   return Object.values(m).sort((a, b) => GROUPS.indexOf(a.g) - GROUPS.indexOf(b.g) || a.name.localeCompare(b.name));
+}
+
+/* ---------- Wochenrückblick ---------- */
+/** Woche für den Rückblick: die letzte abgeschlossene, sonst die letzte mit einer Einheit. */
+function rueckWoche() {
+  const ws = [...new Set(sessionsAll().map((s) => s.w))].sort((a, b) => b - a);
+  return ws.find((w) => weekDone(w)) || ws[0] || 0;
+}
+/** Zahlen einer Woche: Einheiten, Hauptübungen, Rekorde, Sätze je Muskelgruppe und was stockt. Liest nur. */
+function rueckblick(w) {
+  const P = W(w);
+  const sess = sessionsAll().filter((s) => s.w === w);
+  let saetze = 0;
+  const namen = new Set();
+  daysFor(w).forEach((day, d) =>
+    day.slots.forEach((s) => {
+      const L = getLog(w, d, s.id),
+        n = L ? L.sets.filter((z) => z.ok).length : 0;
+      saetze += n;
+      if (n && !s.t) namen.add(exName(s, w));
+    }),
+  );
+  const haupt = P.deload
+    ? []
+    : [
+        ["kb", "Kniebeuge"],
+        ["bd", "Bankdrücken"],
+        ["kh", "Kreuzheben"],
+      ].map(([l, n]) => {
+        const e = topE1(l, w);
+        let vor = null,
+          best = null,
+          seither = 0;
+        for (let x = w - 1; x >= 1; x--) {
+          if (W(x).deload) continue;
+          const v = topE1(l, x);
+          if (v == null) continue;
+          if (!vor) vor = { e: v, w: x };
+          if (!best || v > best.e) best = { e: v, w: x };
+        }
+        if (best) for (let x = best.w + 1; x <= w; x++) if (!W(x).deload && topE1(l, x) != null) seither++;
+        const alt = bestFrueher(l);
+        const [d, sid] = LIFTDAY[l];
+        return { n, e, z: e != null ? getLog(w, d, sid).sets[0] : null, vor, best, rekord: e != null && !!best && e > best.e && (!alt || e > alt.e), stockt: e != null && !!best && e <= best.e && seither >= 3 };
+      });
+  const rekorde = haupt.filter((x) => x.rekord).map((x) => [x.n, "e1RM " + f1(x.e) + " kg"]);
+  exStats().forEach((x) => {
+    const frueh = Object.keys(x.weeks)
+      .map(Number)
+      .filter((k) => k < w);
+    const jetzt = x.weeks[w];
+    if (!jetzt || !frueh.length || MAIN_NAMES.includes(x.name)) return;
+    const bisher = Math.max(...frueh.map((k) => x.weeks[k].kg));
+    if (jetzt.kg > bisher) rekorde.push([x.name, fk(jetzt.kg) + " kg · +" + fk(jetzt.kg - bisher)]);
+  });
+  const stockt = haupt.filter((x) => x.stockt).map((x) => [x.n, "seit Woche " + x.best.w + " kein neuer Bestwert"]);
+  if (!P.deload)
+    namen.forEach((n) => {
+      if (!n || stepFor(n) === 0) return;
+      const h = history(n, w + 1);
+      if (h.length >= 3 && h[0].kg > 0 && h[0].kg === h[1].kg && h[1].kg === h[2].kg && h[0].last <= h[2].last && !h.some((x) => x.setback || x.pause)) stockt.push([n, "drei Wochen " + fk(h[0].kg) + " kg ohne mehr Wiederholungen"]);
+    });
+  const vol = weekVolume(w).done;
+  return { P, sess, saetze, haupt, rekorde, stockt, vol, dauer: sess.reduce((a, x) => a + (x.dur || 0), 0), offen: [0, 1, 2].filter((d) => !dayDone(w, d).done).map((d) => daysFor(w)[d].tag) };
 }
 
 /* ---------- Volumen je Muskelgruppe ---------- */
@@ -3338,6 +3565,7 @@ function slotKopf(k, w, d, opt = {}) {
       lt = k.lt;
     if (!s) zeilen.push(`<div class="info">Gewicht finden: mit einem leichten ersten Satz herantasten, dann so steigern, dass die Ziel-RIR passt.</div>`);
     else if (s.setback) zeilen.push(`<div class="info down">↓ Neuer Anlauf mit ${fk(s.kg)} kg – drei Wochen ohne Fortschritt</div>`);
+    else if (s.umgerechnet) zeilen.push(`<div class="info">Neuer Zyklus: ${fk(s.kg)} kg – umgerechnet aus ${fk(lt.kg)} kg × ${lt.first} am Ende von Zyklus ${lt.alt}</div>`);
     else if (lt && s.kg > lt.kg) zeilen.push(`<div class="info gold">↑ +${fk(s.kg - lt.kg)} kg – letztes Mal ${lt.last || lt.first} Wdh. geschafft</div>`);
     else if (lt && s.kg < lt.kg) zeilen.push(`<div class="info down">↓ ${fk(s.kg)} kg – ${s.reduziert ? `letztes Mal ${fk(lt.kg)} kg nicht für alle Sätze geschafft` : "letztes Mal zu schwer"}</div>`);
   }
@@ -3494,7 +3722,7 @@ function showDone(w, d) {
     <div class="t1">Einheit geschafft</div><div class="t2">${esc(day.pull ? "Pull" : day.split ? "Push" : day.tag)} · Woche ${w}</div>
     <div class="vals"><div><b>${s ? fmtDur(new Date(s.e) - new Date(s.s)) : "–"}</b><span>Dauer</span></div><div><b>${dd.ok}/${dd.all}</b><span>Sätze</span></div>${e != null ? `<div><b>${f1(e)}</b><span>${pr ? "e1RM · Rekord" : "e1RM kg"}</span></div>` : ""}</div>
     ${bilanz(w, d, pr ? { name: exName(top, w), e } : null)}
-    <button class="btn" data-act="donex">Schließen</button></div>`;
+    ${weekDone(w) ? `<button class="btn" data-rueck="${w}">Wochenrückblick ansehen</button>` : ""}<button class="btn" data-act="donex">Schließen</button></div>`;
   o.classList.remove("show");
   void o.offsetWidth;
   o.classList.add("show");
@@ -3542,10 +3770,14 @@ function vProg() {
   if (seg === "ex") return h + vExList();
   if (seg === "hist") return h + vHistory();
   if (seg === "vol") return h + vVolume();
-  const all = sessionsAll();
-  const tot = all.reduce((a, s) => a + (s.dur || 0), 0);
+  const all = sessionsAll(),
+    alt = frueher().einheiten;
+  const tot = [...all, ...alt].reduce((a, s) => a + (s.dur || 0), 0);
   const cw = currentWeek();
-  h += `<div class="stats"><div><b>${weekStreak()}</b><span>Wochen-Serie</span></div><div><b>${all.length}</b><span>Einheiten</span></div><div><b>${tot ? (Math.round((tot / 36e5) * 10) / 10).toLocaleString("de-DE") : "–"}</b><span>Stunden</span></div></div>`;
+  h += `<div class="stats"><div><b>${weekStreak()}</b><span>Wochen-Serie</span></div><div><b>${all.length + alt.length}</b><span>Einheiten</span></div><div><b>${tot ? (Math.round((tot / 36e5) * 10) / 10).toLocaleString("de-DE") : "–"}</b><span>Stunden</span></div></div>`;
+  if (alt.length) h += `<p class="lead small" style="margin:8px 2px 0">Einheiten und Stunden über alle Zyklen · davon ${all.length} in Zyklus ${st.cycle}</p>`;
+  const rw = rueckWoche();
+  if (rw) h += `<button class="exrow rbrow" data-rueck="${rw}"><div><b>Wochenrückblick</b><span>Woche ${rw} · ${weekDone(rw) ? "abgeschlossen" : "läuft noch"}</span></div><div class="r"><em>ansehen ›</em></div></button>`;
   const per = [...Array(NW)].map((_, i) => all.filter((s) => s.w === i + 1).length);
   const mx = Math.max(4, ...per);
   h += `<div class="sec"><h3>Konstanz</h3><p class="lead small">Einheiten pro Woche · Ø ${(per.slice(0, cw).reduce((a, b) => a + b, 0) / cw).toLocaleString("de-DE", { maximumFractionDigits: 1 })}</p>
@@ -3565,7 +3797,9 @@ function vCalendar() {
   const s0 = startDate(),
     now = new Date();
   const m = new Date(s0.getFullYear(), s0.getMonth(), 1);
-  let h = `<div class="sec"><h3>Kalender</h3><p class="lead small">Gold: Training · ✓ grün: Woche komplett</p>`;
+  const kopf = `<div class="sec"><h3>Kalender</h3><p class="lead small">Gold: Training · ✓ grün: Woche komplett</p>`;
+  const monate = [];
+  let h = "";
   while (m <= now) {
     const y = m.getFullYear(),
       mo = m.getMonth(),
@@ -3599,10 +3833,16 @@ function vCalendar() {
       for (let k = col; k < 7; k++) h += "<span></span>";
       endRow(mon);
     }
-    h += `</div></div>`;
+    monate.push(h + `</div></div>`);
+    h = "";
     m.setMonth(m.getMonth() + 1);
   }
-  return h + `</div>`;
+  const mehr = monate.length - 1;
+  return kopf + (ui.mehr.kal ? monate : monate.slice(-1)).join("") + (mehr > 0 ? mehrKnopf("kal", mehr === 1 ? "Vormonat anzeigen" : `${mehr} frühere Monate anzeigen`) : "") + `</div>`;
+}
+/** Kleiner Umschalter „mehr / weniger“ für lange Abschnitte der Übersicht. */
+function mehrKnopf(k, text) {
+  return `<button class="linkbtn mehrzu" data-mehr="${k}">${ui.mehr[k] ? "Weniger anzeigen" : text}</button>`;
 }
 function vGoals() {
   const L = [
@@ -3652,7 +3892,13 @@ function vCalib() {
       h +
       `<p class="lead small">In den Peak-Wochen (W4, W9, W14) machst du den letzten Backoff-Satz von Kniebeuge, Bankdrücken und Kreuzheben als Maximal-Satz. Die App vergleicht das mit deiner RIR-Angabe im Topset.</p></div>`
     );
-  res.forEach((x) => {
+  const juengste = Math.max(...res.map((x) => x.w));
+  const alte = res.some((x) => x.w < juengste);
+  res
+    .slice()
+    .sort((a, b) => b.w - a.w)
+    .filter((x) => ui.mehr.kalib || x.w === juengste)
+    .forEach((x) => {
     const v =
       x.diff >= 2
         ? ["zu vorsichtig", "Im Topset war mehr drin – du kannst die RIR mutiger angeben.", "gold"]
@@ -3660,8 +3906,8 @@ function vCalib() {
           ? ["zu optimistisch", "Die Reserve war kleiner als gedacht – im Topset lieber etwas konservativer schätzen.", "neg"]
           : ["passt", "Deine Schätzung ist gut kalibriert.", "gain"];
     h += `<div class="goal"><div class="gh"><b>${x.n} · W${x.w}</b><span class="${v[2]}">${v[0]}</span></div><div class="glines"><div>Backoff ${fk(x.kg)} kg: erwartet ≈ ${x.pred} Wdh., geschafft <b>${x.act}</b> (${x.diff >= 0 ? "+" : ""}${x.diff})</div><div class="muted">${v[1]}</div></div></div>`;
-  });
-  return h + `</div>`;
+    });
+  return h + `<p class="lead small">Aussagekräftig nur, wenn der letzte Backoff-Satz wirklich bis ans Limit ging.</p>` + (alte ? mehrKnopf("kalib", "Frühere Peak-Wochen anzeigen") : "") + `</div>`;
 }
 function vRec() {
   const L = [
@@ -3673,7 +3919,8 @@ function vRec() {
     const b = bestMain(k),
       start = st.set[k],
       dlt = b ? b.e - start : 0;
-    return `<div class="plaque"><span>${n}</span><b>${b ? f1(b.e) : "–"}</b><em>${b ? `<i class="${dlt >= 0 ? "gain" : "neg"}">${(dlt >= 0 ? "+" : "") + f1(dlt)}</i> seit Start` : "noch offen"}</em><small>${b && b.date ? new Date(b.date).toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit", year: "2-digit" }) : b ? "W" + b.w : ""}</small></div>`;
+    const alt = bestFrueher(k);
+    return `<div class="plaque"><span>${n}</span><b>${b ? f1(b.e) : "–"}</b><em>${b ? `<i class="${dlt >= 0 ? "gain" : "neg"}">${(dlt >= 0 ? "+" : "") + f1(dlt)}</i> seit Start` : "noch offen"}${alt ? `<br>Zyklus ${alt.cy}: ${f1(alt.e)}` : ""}</em><small>${b && b.date ? new Date(b.date).toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit", year: "2-digit" }) : b ? "W" + b.w : ""}</small></div>`;
   }).join("")}</div>`;
   h += `<div class="plaqnote">e1RM in kg aus dem besten Topset</div>`;
   let total = 0;
@@ -3685,8 +3932,9 @@ function vRec() {
   h += `<div class="sec"><h3>Verlauf</h3>${chartE1()}</div>`;
   h += `<div class="sec"><h3>Zusatz-Rekorde</h3><p class="lead">e1RM aus dem besten Satz. Übungen wählst du in den Einstellungen.</p>`;
   st.set.tracked.forEach((n) => {
-    const b = bestTracked(n);
-    h += `<div class="row"><div class="l">${esc(n)}<small>${b ? `${f1(b.kg)} kg × ${b.reps} @ RIR ${fk(b.rir)} · W${b.w}` : "noch keine Einträge"}</small></div><div class="r"><b>${b ? f1(b.e) : "–"}</b><small>${b ? `<span class="${b.e - b.first >= 0 ? "gain" : "neg"}">${(b.e - b.first >= 0 ? "+" : "") + f1(b.e - b.first)} kg</span> seit erster Messung` : "e1RM in kg"}</small></div></div>`;
+    const b = bestTracked(n),
+      alt = bestTrackedFrueher(n);
+    h += `<div class="row"><div class="l">${esc(n)}<small>${b ? `${f1(b.kg)} kg × ${b.reps} @ RIR ${fk(b.rir)} · W${b.w}` : "noch keine Einträge"}${alt ? ` · Zyklus ${alt.cy}: ${f1(alt.e)}` : ""}</small></div><div class="r"><b>${b ? f1(b.e) : "–"}</b><small>${b ? `<span class="${b.e - b.first >= 0 ? "gain" : "neg"}">${(b.e - b.first >= 0 ? "+" : "") + f1(b.e - b.first)} kg</span> seit erster Messung` : "e1RM in kg"}</small></div></div>`;
   });
   h += `</div>`;
   const bw = bodyNow();
@@ -3695,18 +3943,6 @@ function vRec() {
    <div class="row"><div class="l">Total<small>Kniebeuge + Bankdrücken + Kreuzheben (ohne Eintrag: Start-1RM)</small></div><div class="r"><b>${f1(total)}</b><small>kg</small></div></div>
    <div class="row"><div class="l">Total ÷ Körpergewicht<small>${bw ? "bei " + f1(bw) + " kg" : "Körpergewicht unter Einstellungen eintragen"}</small></div><div class="r"><b>${bw ? (total / bw).toLocaleString("de-DE", { maximumFractionDigits: 2 }) : "–"}</b><small>× Körpergewicht</small></div></div>
    <div class="row"><div class="l">DOTS-Punkte<small>Vergleichswert über Gewichtsklassen hinweg</small></div><div class="r"><b>${dots ? Math.round(dots) : "–"}</b><small>Punkte</small></div></div></div>`;
-  const hv = heaviest();
-  h += `<div class="sec"><h3>Assistenz – schwerstes Gewicht</h3>${
-    hv.filter(([n]) => n && n !== "null").length
-      ? hv
-          .filter(([n]) => n && n !== "null")
-          .map(
-            ([n, v]) =>
-              `<div class="row"><div class="l">${esc(n)}<small>${esc(v.g)} · W${v.w}</small></div><div class="r"><b>${f1(v.kg)}</b><small>kg</small></div></div>`,
-          )
-          .join("")
-      : `<p class="lead">Erscheint, sobald du Gewichte einträgst.</p>`
-  }</div>`;
   return h;
 }
 function chartE1() {
@@ -3790,9 +4026,18 @@ function vVolume() {
   }</div>`;
   return h;
 }
+/** Übungen, die in diesem Zyklus noch nicht dran waren – mit dem Stand aus früheren Zyklen. */
+function vExFrueher(schonDa) {
+  const alt = uebungenFrueher(schonDa);
+  if (!alt.length) return "";
+  return (
+    `<div class="grp">Aus früheren Zyklen</div>` +
+    alt.map((e) => `<div class="exrow"><div><b>${esc(e.name)}</b><span>Zyklus ${e.cy} · zuletzt ${fk(e.last)} kg</span></div><div class="r"><b>${fk(e.best)}</b><em>Bestwert</em></div></div>`).join("")
+  );
+}
 function vExList() {
   const ex = exStats();
-  if (!ex.length) return `<p class="lead" style="margin-top:16px">Sobald du Sätze abhakst, erscheinen hier deine Übungen mit Verlauf.</p>`;
+  if (!ex.length) return vExFrueher(new Set()) || `<p class="lead" style="margin-top:16px">Sobald du Sätze abhakst, erscheinen hier deine Übungen mit Verlauf.</p>`;
   let g0 = "",
     h = "";
   ex.forEach((e) => {
@@ -3808,11 +4053,24 @@ function vExList() {
     const d = last - first;
     h += `<button class="exrow" data-exd="${esc(e.name)}"><div><b>${esc(e.name)}</b><span>${ws.length} ${ws.length === 1 ? "Woche" : "Wochen"} · zuletzt ${fk(last)} kg</span></div><div class="r"><b>${fk(e.best)}</b><em class="${d > 0 ? "gain" : ""}">${d > 0 ? "+" + fk(d) : d < 0 ? fk(d) : "±0"} kg</em></div></button>`;
   });
+  return h + vExFrueher(new Set(ex.map((e) => e.name)));
+}
+/** Einheiten früherer Zyklen: nur zum Nachlesen, je Zyklus eine Gruppe. */
+function vHistoryFrueher() {
+  let cy = null,
+    h = "";
+  frueher().einheiten.forEach((s) => {
+    if (s.cy !== cy) {
+      h += `<div class="grp">Zyklus ${s.cy}</div>`;
+      cy = s.cy;
+    }
+    h += `<div class="exrow"><div><b>${esc(s.tag)} · Woche ${s.w}${s.ort !== "home" ? " · " + esc(studioName(s.ort)) : ""}</b><span>${s.date.toLocaleDateString("de-DE", { weekday: "short", day: "2-digit", month: "2-digit", year: "2-digit" })}${s.dur ? " · " + fmtDur(s.dur) : ""}</span></div></div>`;
+  });
   return h;
 }
 function vHistory() {
   const all = sessionsAll();
-  if (!all.length) return `<p class="lead" style="margin-top:16px">Abgeschlossene Einheiten erscheinen hier – antippen zum Ansehen.</p>`;
+  if (!all.length) return vHistoryFrueher() || `<p class="lead" style="margin-top:16px">Abgeschlossene Einheiten erscheinen hier – antippen zum Ansehen.</p>`;
   let m0 = "",
     h = "";
   all.forEach((s) => {
@@ -3824,7 +4082,7 @@ function vHistory() {
     h += `<button class="exrow" data-sess-open="${s.w}|${s.d}"><div><b>${esc(s.tag)} · Woche ${s.w}${st.studio[s.w + "|" + s.d] ? " · " + esc(studioName(locOf(s.w, s.d))) : ""}</b><span>${s.date ? s.date.toLocaleDateString("de-DE", { weekday: "short", day: "2-digit", month: "2-digit" }) : ""}${s.dur ? " · " + fmtDur(s.dur) : ""}</span></div>
       <div class="r"><b class="${s.done ? "gain" : ""}">${s.done ? "✓" : s.ok + "/" + s.all}</b></div></button>`;
   });
-  return h;
+  return h + vHistoryFrueher();
 }
 
 /* ---------- Einstellungen ---------- */
@@ -3873,9 +4131,15 @@ function chartBody(vals, nx) {
 }
 function vStudios() {
   const list = st.studios;
+  const ohne = Object.keys(st.studio).filter((k) => st.studio[k] && (st.studioId[k] || "std") === "std").length;
   return `<div class="sec"><h3>Studios</h3><p class="lead small">Maschinen führen pro Studio eigene Gewichte, Hinweise und eine eigene Geräteliste.</p>
    ${list.map((s) => `<div class="row"><div class="l">${esc(s.name)}</div><button class="chip" data-studiodel="${s.id}">Entfernen</button></div>`).join("")}
-   <div class="newrow"><input id="newStudio2" placeholder="Neues Studio"><button class="chip on" data-act="studioadd">Anlegen</button></div></div>`;
+   <div class="newrow"><input id="newStudio2" placeholder="Neues Studio"><button class="chip on" data-act="studioadd">Anlegen</button></div>
+   ${
+     ohne && list.length
+       ? `<p class="lead small ortwie">${ohne === 1 ? "1 Einheit lief" : ohne + " Einheiten liefen"} im „Studio“ ohne Namen. Gewichte und Verlauf davon zählen zu:</p><div class="frow sel"><span>Zählt zu</span><select data-ortwie="std"><option value="">keinem – getrennt führen</option>${list.map((s) => `<option value="${s.id}" ${st.ortWie.std === s.id ? "selected" : ""}>${esc(s.name)}</option>`).join("")}</select></div>`
+       : ""
+   }</div>`;
 }
 function vCycles() {
   const cy = st.cycle;
@@ -3965,10 +4229,9 @@ function secZiele() {
    <div class="frow"><span>Zieldatum<small>leer = Ende Woche 15</small></span><input type="date" data-set="goaldate" value="${esc(st.set.goaldate || "")}"></div></div>`;
 }
 function secZusatzRekorde() {
-  const all = [...GROUPS.flatMap((g) => LIB[g].map((e) => e.n)), ...st.custom.map((c) => c.n)].filter((n) => !MAIN_NAMES.includes(n));
-  const sel = (i) =>
-    `<div class="frow"><span>Zusatz-Rekord ${i + 1}</span><select data-track="${i}"><option value="">– keine –</option>${all.map((n) => `<option ${st.set.tracked[i] === n ? "selected" : ""}>${esc(n)}</option>`).join("")}</select></div>`;
-  return `<div class="sec form"><h3>Zusatz-Rekorde</h3>${[0, 1, 2, 3].map(sel).join("")}</div>`;
+  const zeile = (i) =>
+    `<button class="exrow" data-trackpick="${i}"><div><span>Zusatz-Rekord ${i + 1}</span><b>${esc(st.set.tracked[i] || "– keine –")}</b></div><div class="r"><em>ändern ›</em></div></button>`;
+  return `<div class="sec form"><h3>Zusatz-Rekorde</h3>${[0, 1, 2, 3].map(zeile).join("")}</div>`;
 }
 function secImTraining() {
   const s = st.set;
@@ -4005,6 +4268,14 @@ function vSet() {
 const ANSICHT = { train: () => vTrain(), rec: () => vProg(), set: () => vSet() };
 let lastView = "";
 function render() {
+  _merk = { ex: new Map(), rx: new Map(), tag: {} };
+  try {
+    zeichne();
+  } finally {
+    _merk = null;
+  }
+}
+function zeichne() {
   buildDays();
   const app = $("#app");
   const view = ui.tab + "|" + ui.w + "|" + ui.d;
@@ -4128,7 +4399,8 @@ function undo() {
 
 /* ---------- Zustand der Oberfläche (wird nicht gespeichert) ---------- */
 const ui = {
-  tab: "train", // train | week | rec | set
+  tab: "train", // train | rec | set
+  mehr: {}, // aufgeklappte Abschnitte der Übersicht
   w: 1, // gewählte Woche
   d: 0, // gewählter Tag
   opt: {}, // eingeblendete optionale Übungen je Tag
@@ -4192,6 +4464,58 @@ function openAdd(g) {
    ${unhideRow()}<div class="addrow"><input id="customName2" placeholder="Eigene Übung (${esc(g)} · ${loc})"><button data-addcustom2="1">Hinzufügen</button></div>
    <button class="btn" data-act="close">Abbrechen</button>`;
   showSheet();
+}
+/** Auswahl einer Übung für einen Zusatz-Rekord: nach Muskelgruppe, schon trainierte Übungen zuerst. */
+function openTrack(i, g) {
+  g = g || ui.trkg || (libEntry(st.set.tracked[i]) || {}).g || "Brust";
+  ui.trkg = g;
+  const trainiert = new Set(exStats().map((e) => e.name));
+  const liste = dedupeN([...(LIB[g] || []).map((e) => ({ n: canon(e.n) })), ...st.custom.filter((x) => x.g === g).map((x) => ({ n: x.n }))])
+    .map((e) => e.n)
+    .filter((n) => !MAIN_NAMES.includes(n) && (n === st.set.tracked[i] || !st.set.tracked.includes(n)))
+    .sort((a, b) => trainiert.has(b) - trainiert.has(a));
+  openSheet(`<div class="grab"></div><h3>Zusatz-Rekord ${i + 1}</h3><p>Für diese Übung führt die App ein geschätztes 1RM.</p>
+   <div class="chips cwrap">${GROUPS.map((x) => `<button class="chip ${x === g ? "on" : ""}" data-trackg="${i}|${esc(x)}">${esc(x)}</button>`).join("")}</div>
+   <div style="margin-top:10px">${liste.map((n) => `<button class="opt ${n === st.set.tracked[i] ? "cur" : ""}" data-trackset="${i}|${esc(n)}"><span class="n">${esc(n)}</span>${trainiert.has(n) ? `<span class="o">trainiert</span>` : ""}</button>`).join("")}</div>
+   ${st.set.tracked[i] ? `<button class="btn" data-trackset="${i}|">Keinen Zusatz-Rekord an dieser Stelle</button>` : ""}<button class="btn" data-act="close">Abbrechen</button>`);
+  $("#sheet").scrollTop = 0;
+}
+function openRueckblick(w) {
+  const r = rueckblick(w),
+    ws = [...new Set(sessionsAll().map((s) => s.w))].sort((a, b) => a - b),
+    vor = ws.filter((x) => x < w).pop(),
+    nach = ws.find((x) => x > w);
+  const tage = r.sess
+    .map((s) => s.date)
+    .filter(Boolean)
+    .sort((a, b) => a - b);
+  const dm = (dt) => dt.toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit" });
+  const zeit = tage.length ? " · " + (tage.length > 1 && dm(tage[0]) !== dm(tage[tage.length - 1]) ? dm(tage[0]) + " – " : "") + dm(tage[tage.length - 1]) : "";
+  const liste = (zeilen, leer) => (zeilen.length ? `<div class="dlist">${zeilen.map(([a, b]) => `<div><span>${esc(a)}</span><b>${esc(b)}</b></div>`).join("")}</div>` : `<p class="lead small">${leer}</p>`);
+  const haupt = r.haupt
+    .map((x) => {
+      const dv = x.e != null && x.vor ? x.e - x.vor.e : null;
+      return `<div class="row rbh"><div class="l">${x.n}<small>${
+        x.e == null ? "diese Woche kein Topset" : `${fk(num(x.z.kg))} kg × ${esc(x.z.reps || "–")}${x.z.rir !== "" && x.z.rir != null ? " @ RIR " + esc(x.z.rir) : ""}${x.rekord ? " · neuer Bestwert" : x.best ? ` · Bestwert ${f1(x.best.e)} in Woche ${x.best.w}` : ""}`
+      }</small></div><div class="r"><b>${x.e != null ? f1(x.e) : "–"}</b><small>${dv == null ? "e1RM in kg" : `<span class="${dv >= 0 ? "gain" : "neg"}">${(dv >= 0 ? "+" : "−") + f1(Math.abs(dv))}</span> zu Woche ${x.vor.w}`}</small></div></div>`;
+    })
+    .join("");
+  const vol = Object.entries(TARGET)
+    .map(([mu, [lo, hi]]) => {
+      const v = r.vol[mu] || 0;
+      return `<div class="${v < lo ? "unter" : v > hi ? "ueber" : ""}"><span>${esc(mu)}</span><b>${fk(v)}</b><i>${lo}–${hi}</i></div>`;
+    })
+    .join("");
+  openSheet(`<div class="grab"></div><h3>Wochenrückblick</h3><p>Woche ${w} · ${r.P.deload ? "Deload" : "Block " + r.P.block + " · " + esc(r.P.phase)}${zeit}</p>
+   <div class="rbnav">${vor ? `<button class="chip" data-rueck="${vor}">‹ Woche ${vor}</button>` : "<span></span>"}${nach ? `<button class="chip" data-rueck="${nach}">Woche ${nach} ›</button>` : ""}</div>
+   <div class="stats"><div><b>${r.sess.length}</b><span>Einheiten</span></div><div><b>${r.dauer ? (Math.round((r.dauer / 36e5) * 10) / 10).toLocaleString("de-DE") : "–"}</b><span>Stunden</span></div><div><b>${r.saetze}</b><span>Sätze</span></div></div>
+   ${r.offen.length ? `<p class="lead small" style="margin-top:8px">Noch offen: ${r.offen.map(esc).join(", ")}</p>` : ""}
+   <div class="grp">Hauptübungen · geschätztes 1RM</div>${r.P.deload ? `<p class="lead small">Deload-Woche: bewusst leichter, zählt nicht für Bestwerte.</p>` : haupt}
+   <div class="grp">Rekorde</div>${liste(r.rekorde, "Diese Woche kein neuer Bestwert.")}
+   <div class="grp">Stockt</div>${r.stockt.length ? r.stockt.map(([a, b]) => `<div class="row"><div class="l">${esc(a)}<small>${esc(b)}</small></div></div>`).join("") : `<p class="lead small">Nichts – alles bewegt sich.</p>`}
+   <div class="grp">Erledigte Sätze je Muskelgruppe</div><div class="rbvol">${vol}</div><p class="lead small" style="margin-top:6px">Rechts der Zielbereich pro Woche. Mitarbeitende Muskeln zählen halb.</p>
+   <button class="btn" data-act="close">Schließen</button>`);
+  $("#sheet").scrollTop = 0;
 }
 function openWeekPick() {
   const cw = currentWeek();
@@ -4554,8 +4878,6 @@ function startCycle() {
   toast("Zyklus " + (cy + 1) + " gestartet – viel Erfolg!");
 }
 
-/* ---------- Fokus-Modus ---------- */
-
 /* ---------- Pausen-Pille mit Ton ---------- */
 let tEnd = 0,
   tTot = 0,
@@ -4714,10 +5036,10 @@ async function shareFile(name, text, type, title = name) {
     const file = new File([blob], name, { type });
     if (navigator.canShare && navigator.canShare({ files: [file] })) {
       await navigator.share({ files: [file], title });
-      return;
+      return true;
     }
   } catch (e) {
-    if (e && e.name === "AbortError") return;
+    if (e && e.name === "AbortError") return false; // Teilen-Menü abgebrochen
   }
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
@@ -4728,6 +5050,7 @@ async function shareFile(name, text, type, title = name) {
     URL.revokeObjectURL(a.href);
     a.remove();
   }, 500);
+  return true;
 }
 function doCsv() {
   const rows = [["Woche", "Tag", "Pos", "Übung", "Satz", "kg", "Wdh", "RIR", "erledigt", "Datum"]];
@@ -4749,9 +5072,14 @@ function doCsv() {
   shareFile("kraftwerk-training-" + iso(new Date()) + ".csv", csv, "text/csv");
 }
 async function doExport() {
-  st.lastBackup = new Date().toISOString();
   flush();
-  await shareFile("kraftwerk-sicherung-" + iso(new Date()) + ".json", JSON.stringify(st), "application/json", "Kraftwerk-Sicherung");
+  const jetzt = new Date().toISOString();
+  const fertig = await shareFile("kraftwerk-sicherung-" + iso(new Date()) + ".json", JSON.stringify({ ...st, lastBackup: jetzt }), "application/json", "Kraftwerk-Sicherung");
+  if (!fertig) return toast("Sicherung abgebrochen – nichts gespeichert");
+  // Erst jetzt gilt die Sicherung als gemacht
+  st.lastBackup = jetzt;
+  flush();
+  if (ui.tab === "train") render();
 }
 /* ---------- Kleine Blätter, die direkt aus der Bedienung geöffnet werden ---------- */
 function openPause(sid) {
@@ -4873,6 +5201,13 @@ const AKTION = {
   // Sicherung
   export() {
     doExport();
+  },
+  neuladen() {
+    flush();
+    location.reload();
+  },
+  pannezu() {
+    $("#panne")?.remove();
   },
   import() {
     $("#impfile").click();
@@ -5038,6 +5373,30 @@ const KLICK = {
   exd(t, v) {
     openExDetail(v);
   },
+  mehr(t, k) {
+    ui.mehr[k] = !ui.mehr[k];
+    render();
+  },
+  rueck(t, w) {
+    $("#done").classList.remove("show");
+    openRueckblick(+w);
+  },
+  trackpick(t, i) {
+    openTrack(+i);
+  },
+  trackg(t, v) {
+    const k = v.indexOf("|");
+    openTrack(+v.slice(0, k), v.slice(k + 1));
+  },
+  trackset(t, v) {
+    const k = v.indexOf("|"),
+      arr = [...st.set.tracked];
+    arr[+v.slice(0, k)] = v.slice(k + 1);
+    st.set.tracked = arr.filter(Boolean);
+    save();
+    closeSheet();
+    render();
+  },
   sessOpen(t, v) {
     const [w, d] = v.split("|").map(Number);
     openSessDetail(w, d);
@@ -5080,6 +5439,7 @@ const KLICK = {
   async studiodel(t, v) {
     if (!(await ask("Studio entfernen? Bisherige Einträge bleiben im Verlauf."))) return;
     st.studios = st.studios.filter((s) => s.id !== v);
+    for (const k in st.ortWie) if (st.ortWie[k] === v) delete st.ortWie[k];
     save();
     render();
   },
@@ -5538,10 +5898,9 @@ const AUSWAHL = {
     render();
     toast(max ? "Höchstens " + max + " Wdh. pro Satz" : "Wiederholungen wieder frei");
   },
-  track(t, i) {
-    const arr = [...st.set.tracked];
-    arr[+i] = t.value;
-    st.set.tracked = arr.filter(Boolean);
+  ortwie(t, von) {
+    if (t.value) st.ortWie[von] = t.value;
+    else delete st.ortWie[von];
     save();
     render();
   },
@@ -5616,6 +5975,19 @@ window.addEventListener(
   { passive: true },
 );
 window.addEventListener("pagehide", flush);
+
+/* ---------- Auffangnetz: Ein Programmfehler bleibt nicht unbemerkt ---------- */
+function zeigePanne(e) {
+  if ($("#panne") || !(e instanceof Error) || /NotAllowed|Abort|NotSupported/.test(e.name)) return;
+  const el = document.createElement("div");
+  el.id = "panne";
+  el.setAttribute("role", "alertdialog");
+  el.innerHTML = `<div class="card"><b>Da ist etwas schiefgegangen</b><p>Deine Eingaben liegen weiter auf diesem Gerät. Sichere sie am besten gleich und lade die App dann neu.</p><small>${esc(String(e.message).slice(0, 140))} · Version ${APPVER}</small>
+    <button class="btn gold" data-act="export">Sicherung exportieren</button><button class="btn" data-act="neuladen">App neu laden</button><button class="btn" data-act="pannezu">Schließen</button></div>`;
+  document.body.appendChild(el);
+}
+window.addEventListener("error", (e) => zeigePanne(e.error));
+window.addEventListener("unhandledrejection", (e) => zeigePanne(e.reason));
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "hidden") flush();
   else {
@@ -6008,6 +6380,17 @@ function selfTest() {
       );
     const orte = ["home", "std", ...st.studios.map((x) => x.id)];
     for (const d in st.extra) (st.extra[d] || []).forEach((x) => ok(!x.ort || orte.includes(x.ort), `Eigene Übung ${x.ex}: unbekannter Ort ${x.ort}`));
+    for (const k in st.ortWie) ok(st.studios.some((x) => x.id === st.ortWie[k]), `Studio-Gleichstellung ${k} zeigt auf ein Studio, das es nicht mehr gibt`);
+    // Frühere Zyklen: Jeder archivierte Eintrag mit Gewicht und Namen ist für „zuletzt“ erreichbar, das Archiv bleibt lesbar
+    const altN = Object.values(frueher().nach).reduce((a, l) => a + l.length, 0);
+    const altSoll = st.archive.reduce((a, z) => a + Object.values((z.data || {}).log || {}).filter((L) => L && L.name && Array.isArray(L.sets) && L.sets.some((x) => num(x.kg) != null)).length, 0);
+    ok(altN === altSoll, `Archiv: ${altN} von ${altSoll} Einträgen früherer Zyklen lesbar`);
+    st.archive.forEach((z) => ok(z.n >= 1 && z.n < st.cycle && z.data && typeof z.data.log === "object", "Archiv: Zyklus " + z.n + " unvollständig"));
+    // Wochenrückblick: jede Woche lässt sich auswerten, die Summen passen zu den Einheiten
+    for (let w = 1; w <= NW; w++) {
+      const r = rueckblick(w);
+      ok(r.sess.length === sessionsAll().filter((x) => x.w === w).length && r.saetze >= 0 && r.haupt.every((x) => !x.rekord || (x.e != null && x.e > x.best.e)), `Wochenrückblick W${w}: Zahlen passen nicht`);
+    }
     for (const w in st.comeback) ok(["einstieg", "block", "normal"].includes(st.comeback[w].art) && (st.comeback[w].art !== "block" || st.comeback[w].k >= 1), "Pausen-Eintrag Woche " + w + " ungültig");
     [0, 5, 10].forEach((a) => {
       const v = WK.slice(a, a + 4).map((r) => r[4]);
