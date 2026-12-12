@@ -1328,13 +1328,21 @@ const BLK = {
  1:{kbt:6,kbb:6,kbs:2,kbo:0,bdt:5,bdb:6,bds:2,bdhr:3,bdhs:1,kht:6,khb:6,khs:1,pbt:4,pbb:5,pbs:1,pkr:5,pks:3,rg:"8–10",ri:"10"},
  2:{kbt:5,kbb:5,kbs:2,kbo:1,bdt:4,bdb:5,bds:2,bdhr:2,bdhs:1,kht:4,khb:4,khs:1,pbt:3,pbb:4,pbs:1,pkr:5,pks:3,rg:"6–8",ri:"8–10"},
  3:{kbt:4,kbb:4,kbs:2,kbo:1,bdt:3,bdb:4,bds:2,bdhr:2,bdhs:1,kht:3,khb:4,khs:1,pbt:2,pbb:3,pbs:1,pkr:4,pks:3,rg:"5–7",ri:"8"}};
-// Je Woche: Block, Phase, RIR Topset, Backoff-Anteil vom e1RM, RIR Variante, RIR Assistenz
+// Je Woche: Block, Phase, RIR Topset, Backoff-Anteil vom e1RM, RIR Variante (letzter Satz), RIR Assistenz.
+// Die Reserve ist zugleich die Laststufe. Angezeigt und eingetragen wird höchstens RIR_MAX – mehr lässt sich nicht
+// verlässlich schätzen. Stufen darüber (Deload, Wiedereinstieg, schwache Tagesform) heißen „RIR 3 oder mehr“: bewusst leichter.
+const RIR_MAX = 3;
 // prettier-ignore
 const WK = [
- [1,"Einstieg",4,.70,4,3],[1,"Aufbau",3,.72,3,2],[1,"Steigerung",2,.74,2.5,2],[1,"Peak",1,.76,2,1],[1,"Deload",4,.65,4,4],
- [2,"Einstieg",4,.74,4,3],[2,"Aufbau",3,.76,3,2],[2,"Steigerung",2,.78,2,2],[2,"Peak",1,.80,1,1],[2,"Deload",4,.65,4,4],
- [3,"Einstieg",4,.75,4,3],[3,"Aufbau",3,.77,3,2],[3,"Steigerung",2,.79,2,1],[3,"Peak",1,.81,1.5,1],[3,"Deload",4,.65,4,4]];
-// Variante (pausierte Kniebeuge) wie in der Vorlage: 3 × 5 · 3 × 5 · 3 × 4, jeder Block startet bei RIR 4 und fällt jede Woche.
+ [1,"Einstieg",3,.70,2,3],[1,"Aufbau",2.5,.72,2,2],[1,"Steigerung",2,.74,2,2],[1,"Peak",1,.76,1.5,1],[1,"Deload",4,.65,4,4],
+ [2,"Einstieg",3,.74,2,3],[2,"Aufbau",2.5,.76,2,2],[2,"Steigerung",2,.78,1.5,2],[2,"Peak",1,.80,1,1],[2,"Deload",4,.65,4,4],
+ [3,"Einstieg",3,.75,2,3],[3,"Aufbau",2.5,.77,2,2],[3,"Steigerung",2,.79,1.5,1],[3,"Peak",1,.81,1.5,1],[3,"Deload",4,.65,4,4]];
+// Topset: 3 · 2,5 · 2 · 1. Variante (pausierte Kniebeuge, 3 × 5 · 3 × 5 · 3 × 4): Der erste Satz liegt nie über RIR 3,
+// der letzte deshalb bei höchstens 2; Einstieg und Aufbau sind gleich, danach fällt die Reserve bis zur Peak-Woche.
+// Bis 12.26.2 startete jeder Block bei RIR 4 (Topset 4 · 3 · 2 · 1). Wochen, die so schon trainiert wurden, behalten
+// diese Vorgaben (st.rirAlt) – je Planzeile: RIR Topset, RIR Variante.
+// prettier-ignore
+const RIR_ALT = [[4,4],[3,3],[2,2.5],[1,2],[4,4], [4,4],[3,3],[2,2],[1,1],[4,4], [4,4],[3,3],[2,2],[1,1.5],[4,4]];
 // Übergang im 1. Zyklus (umgestellt nach Woche 6): schon trainierte Wochen behalten ihre damalige Vorgabe
 // (pks = Sätze, pkr = Wiederholungen, vr = RIR) – sonst gälten sie nachträglich als unvollständig.
 // Kreuzheben (kht/khb) lief in Block 1 des 1. Zyklus noch mit 5 Wiederholungen, das OK2-Topset (pbt) mit einer weniger,
@@ -1474,9 +1482,10 @@ const TECH = {
 const KEY = "kraftwerk.v1"; // Speicherschlüssel – bleibt dauerhaft gleich
 const KEY_KOPIE = "kraftwerk.v1.vor-11.26.2"; // Kopie des Zustands vor der Umwandlung auf Datenformat 2
 const KEY_KOPIE3 = "kraftwerk.v1.vor-12.26.2"; // … und vor der Umwandlung von Datenformat 2 auf 3
+const KEY_KOPIE4 = "kraftwerk.v1.vor-12.26.3"; // … und von Datenformat 3 auf 4
 const KEY_DEFEKT = "kraftwerk.v1.defekt"; // nicht lesbarer Speicherinhalt wird hierhin gerettet
-const APPVER = "12.26.2";
-const SCHEMA = 3; // Datenformat: 1 = bis 11.26.1, 2 = ab 11.26.2, 3 = ab 12.26.2 (ohne leere Einträge)
+const APPVER = "12.26.3";
+const SCHEMA = 4; // Datenformat: 1 = bis 11.26.1, 2 = ab 11.26.2, 3 = ab 12.26.2 (ohne leere Einträge), 4 = ab 12.26.3 (RIR höchstens 3)
 
 function iso(d) {
   return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
@@ -1553,6 +1562,7 @@ function DEF() {
     studio: {}, // "Woche|Tag": true = Studio-Variante
     studioId: {}, // "Woche|Tag": Studio
     curStudio: "std",
+    rirAlt: null, // { cy, w }: Wochen dieses Zyklus vor w liefen noch mit den RIR-Vorgaben bis 4
     ortWie: {}, // Studio → Studio, mit dem es Gewichte und Verlauf teilt (z. B. das frühere „Studio“ ohne Namen)
     hiddenEx: [], // ausgeblendete Übungen im Homegym
     hiddenBy: {}, // … und je Studio
@@ -1675,6 +1685,16 @@ function aufSchema3(s) {
   if (ohneNamen && s.studios.length === 1 && !s.ortWie.std) s.ortWie.std = s.studios[0].id;
 }
 
+/**
+ * Datenformat 4: RIR-Vorgaben höchstens 3. Wochen, in denen schon Sätze abgehakt sind, behalten ihre alten Vorgaben –
+ * gemerkt wird nur, ab welcher Woche dieses Zyklus die neuen gelten. An den Trainings selbst ändert sich nichts.
+ */
+function aufSchema4(s) {
+  let letzte = 0;
+  for (const k in s.log) if (s.log[k].sets.some((z) => z.ok)) letzte = Math.max(letzte, parseInt(k));
+  s.rirAlt = letzte ? { cy: s.cycle, w: letzte + 1 } : null;
+}
+
 /** Macht aus einem beliebigen gespeicherten Stand (auch sehr alten Sicherungen) einen vollständigen aktuellen Zustand. */
 function normalize(raw) {
   raw = raw && typeof raw === "object" ? raw : {};
@@ -1688,6 +1708,7 @@ function normalize(raw) {
     aufSchema2(s);
   }
   if (schema < 3) aufSchema3(s);
+  if (schema < 4) aufSchema4(s);
   if (!s.onboarded && Object.keys(s.log).some((k) => s.log[k].sets.some((z) => z.ok))) s.onboarded = true;
   s.schema = SCHEMA;
   return s;
@@ -1783,7 +1804,7 @@ function ladeZustand() {
   }
   if (raw && (raw.schema || 1) < SCHEMA) {
     // Vor der einmaligen Umwandlung: unveränderte Kopie des alten Zustands ablegen – je Ausgangsformat unter eigenem Schlüssel
-    const kopie = (raw.schema || 1) < 2 ? KEY_KOPIE : KEY_KOPIE3;
+    const kopie = (raw.schema || 1) < 2 ? KEY_KOPIE : raw.schema < 3 ? KEY_KOPIE3 : KEY_KOPIE4;
     try {
       if (!localStorage.getItem(kopie)) localStorage.setItem(kopie, text);
     } catch (e) {}
@@ -1940,9 +1961,12 @@ function setzePlanLaenge() {
   NW = WK.length + neustarts().reduce((n, e) => n + e.k, 0);
 }
 function W(w) {
-  const r = WK[planZeile(w) - 1];
+  const z = planZeile(w),
+    r = WK[z - 1];
   const b = BLK[r[0]];
-  const P = { block: r[0], phase: r[1], top: r[2], bo: r[3], vr: r[4], acc: r[5], deload: r[1] === "Deload", ...b, ...(UEBERGANG[st.cycle] || {})[w] };
+  // Wochen, die vor 12.26.3 trainiert wurden, behalten ihre damaligen RIR-Vorgaben (bis 4) und werden nicht gekappt
+  const alt = !!st.rirAlt && st.rirAlt.cy === st.cycle && w < st.rirAlt.w;
+  const P = { block: r[0], phase: r[1], top: alt ? RIR_ALT[z - 1][0] : r[2], bo: r[3], vr: alt ? RIR_ALT[z - 1][1] : r[4], acc: r[5], rmax: alt ? 9 : RIR_MAX, deload: r[1] === "Deload", ...b, ...(UEBERGANG[st.cycle] || {})[w] };
   P.anlauf = neustarts().filter((e) => w >= e.w).length; // Blöcke vor und nach einem Neustart nicht vermischen
   const cb = st.comeback[w];
   if (cb && cb.art === "einstieg" && !P.deload) {
@@ -2491,11 +2515,16 @@ function base1RM(lift, w) {
 }
 const isCalibW = (w) => w >= 1 && w <= NW && W(w).phase === "Peak" && !W(w).wieder;
 const isCalib = (slot, w) => slot && slot.t === "BO" && !slot.opt && ["kb", "bd", "kh"].includes(slot.lift) && isCalibW(w);
-function setE1(set, defReps, defRir) {
+/**
+ * Geschätztes 1RM eines Satzes. leicht = { rmax, stufe } für Topset und Variante: In bewusst leichten Wochen ist die
+ * eingeplante Reserve (stufe) größer als das, was sich eintragen lässt – eine eingetragene 3 zählt dann als diese Reserve.
+ */
+function setE1(set, defReps, defRir, leicht) {
   const kg = num(set.kg);
   if (!kg) return null;
   const r = num(set.reps) ?? num(defReps);
-  const q = num(set.rir) ?? num(defRir);
+  let q = num(set.rir) ?? num(defRir);
+  if (leicht && q != null && q >= leicht.rmax && leicht.stufe > q) q = leicht.stufe;
   if (!r || q == null) return null;
   return Math.round((kg / pct(r, q)) * 10) / 10;
 }
@@ -2506,7 +2535,7 @@ function topE1(lift, w) {
   const P = W(w);
   const reps = lift === "pkb" ? P.pkr : P[{ bd: "bdt", kb: "kbt", kh: "kht", pbd: "pbt" }[lift]];
   const rir = lift === "pkb" ? P.vr : P.top;
-  return setE1(L.sets[0], reps, rir);
+  return setE1(L.sets[0], reps, rir, { rmax: P.rmax, stufe: lift === "pkb" ? rirVerlauf(P.vr, L.sets.length)[0] : P.top });
 }
 function fbAdj(block) {
   const f = st.fb[block];
@@ -2529,19 +2558,19 @@ function rxRoh(slot, w) {
     red = P.deload ? 1 : 0;
   if (slot.t === "TOP") {
     const reps = P[{ bd: "bdt", kb: "kbt", kh: "kht", pbd: "pbt" }[slot.lift]];
-    const rir = P.top + formAdj(w, SLOTDAY[slot.id]);
-    const p = pct(reps, rir);
+    const stufe = P.top + formAdj(w, SLOTDAY[slot.id]); // Laststufe; über RIR_MAX heißt: bewusst leichter
+    const p = pct(reps, stufe);
     const a = anpassung(slot, w, base1RM(slot.lift, w));
-    return { sets: 1, reps, rir, pct: p, kg: rnd(a.ref * p), planKg: rnd(base1RM(slot.lift, w) * p), anpassung: a.vw, formUp: rir > P.top };
+    return { sets: 1, reps, rir: Math.min(P.rmax, stufe), stufe, leicht: stufe > P.rmax, pct: p, kg: rnd(a.ref * p), planKg: rnd(base1RM(slot.lift, w) * p), anpassung: a.vw, formUp: stufe > P.top };
   }
   const ov = st.setov[w + "|" + slot.id];
   if (slot.t === "VAR") {
     // Gleiches Gewicht in allen Sätzen: Der Ziel-RIR gilt für den letzten Satz, davor je Satz 0,5 mehr (Ermüdung).
     const sets = ov ?? Math.max(1, P.pks - red),
-      rirSaetze = rirVerlauf(P.vr, sets);
-    const p = pct(P.pkr, rirSaetze[0]);
+      stufen = rirVerlauf(P.vr, sets);
+    const p = pct(P.pkr, stufen[0]);
     const a = anpassung(slot, w, base1RM("pkb", w));
-    return { sets, reps: P.pkr, rir: P.vr, rirSaetze, pct: p, kg: rnd(a.ref * p), planKg: rnd(base1RM("pkb", w) * p), anpassung: a.vw };
+    return { sets, reps: P.pkr, rir: Math.min(P.rmax, P.vr), rirSaetze: stufen.map((v) => Math.min(P.rmax, v)), stufen, leicht: stufen[0] > P.rmax, pct: p, kg: rnd(a.ref * p), planKg: rnd(base1RM("pkb", w) * p), anpassung: a.vw };
   }
   if (slot.t === "BO") {
     const k = { bd: ["bdb", "bds"], bdh: ["bdhr", "bdhs"], kb: ["kbb", "kbs", "kbo"], kh: ["khb", "khs"], pbd: ["pbb", "pbs"] }[slot.rk || slot.lift];
@@ -2616,9 +2645,13 @@ function vorwocheE1(slot, w) {
       const i = L.sets.indexOf(z),
         plan = planSaetze[i] ?? planSaetze[planSaetze.length - 1],
         mehr = planSaetze[0] - plan;
-      return num(z.kg) / pct(num(z.reps) ?? planReps ?? 1, (num(z.rir) ?? plan) + mehr);
+      // eingetragen wird höchstens RIR_MAX: War mehr Reserve eingeplant, zählt eine eingetragene 3 als die geplante
+      const q = num(z.rir),
+        rir = q == null || (q >= Pv.rmax && plan > q) ? plan : q;
+      return num(z.kg) / pct(num(z.reps) ?? planReps ?? 1, rir + mehr);
     });
-    return { e: e1.reduce((a, b) => a + b, 0) / e1.length, w: v, rirs: ss.map((z) => (z.rir === "" || z.rir == null ? fk(planSaetze[L.sets.indexOf(z)] ?? planSaetze[0]) : z.rir)), planRir: planSaetze.map(fk).join(" · ") };
+    const zeig = (x) => fk(Math.min(Pv.rmax, x));
+    return { e: e1.reduce((a, b) => a + b, 0) / e1.length, w: v, rirs: ss.map((z) => (z.rir === "" || z.rir == null ? zeig(planSaetze[L.sets.indexOf(z)] ?? planSaetze[0]) : z.rir)), planRir: planSaetze.map(zeig).join(" · ") };
   }
   return null;
 }
@@ -2631,7 +2664,7 @@ function anpassung(slot, w, plan) {
   return { ref, vw: { ...vw, richtung: ref < plan ? "down" : ref > plan ? "up" : "" } };
 }
 function accRir(i, n, P) {
-  if (P.deload) return P.acc;
+  if (P.deload) return Math.min(P.rmax, P.acc);
   if (n === 1) return 1;
   if (i === 0) return 1.5;
   if (i === n - 1) return 0;
@@ -3322,7 +3355,7 @@ function vTrain() {
   if (day.optional && !started(w, d)) h += `<p class="lead small">Optionaler Tag – zählt erst, sobald du den ersten Satz abhakst.</p>`;
   if (day.pull) h += `<p class="lead small">Zusätzliche Pull-Einheit dieser Woche.</p>`;
   if (st.comeback[w] && st.comeback[w].art !== "normal")
-    h += `<p class="lead small pausehinweis">${st.comeback[w].art === "einstieg" ? "Wiedereinstieg nach der Pause: Hauptübungen diese Woche leichter (RIR +2, Backoff −5 %)." : `Block ${W(w).block} nach der Pause neu gestartet – der Plan ist ${st.comeback[w].k} ${st.comeback[w].k === 1 ? "Woche" : "Wochen"} länger.`}</p>`;
+    h += `<p class="lead small pausehinweis">${st.comeback[w].art === "einstieg" ? "Wiedereinstieg nach der Pause: Hauptübungen diese Woche leichter (mehr Reserve, Backoff −5 %)." : `Block ${W(w).block} nach der Pause neu gestartet – der Plan ist ${st.comeback[w].k} ${st.comeback[w].k === 1 ? "Woche" : "Wochen"} länger.`}</p>`;
   if (day.gk) h += `<p class="lead small">${day.gk.map((i) => BASE_DAYS[i].tag).join(" und ")} dieser Woche zusammengelegt: beide Hauptübungen und die Grundübungen, ungefähr so viele Sätze wie ein Training.</p>`;
   const canPlace = !day.pull && !day.split && BASE_DAYS[d].studio;
   const onS = !!st.studio[w + "|" + d];
@@ -3465,7 +3498,7 @@ function vStatus(w, d) {
 function pauseOptionen(w) {
   const k = neustartWochen(w),
     P = W(w);
-  return `<button class="mitem" data-comeback="einstieg"><span class="mi">↘</span><span class="mt"><b>Wiedereinstieg</b><small>Woche ${w}: Kniebeuge, Bank, Kreuzheben mit RIR +2 und Backoff −5 %</small></span></button>
+  return `<button class="mitem" data-comeback="einstieg"><span class="mi">↘</span><span class="mt"><b>Wiedereinstieg</b><small>Woche ${w}: Kniebeuge, Bank, Kreuzheben leichter (mehr Reserve, Backoff −5 %)</small></span></button>
     ${k > 0 ? `<button class="mitem" data-comeback="block"><span class="mi">↺</span><span class="mt"><b>Block ${P.block} neu starten</b><small>ab Woche ${w} wieder „Einstieg“ · Plan wird ${k} ${k === 1 ? "Woche" : "Wochen"} länger</small></span></button>` : ""}
     <button class="mitem" data-comeback="normal"><span class="mi">→</span><span class="mt"><b>Normal weiter</b><small>wie geplant</small></span></button>`;
 }
@@ -3545,7 +3578,9 @@ function zuletztSatz(k, i) {
 /** Kopf einer Übung: Art, Name, eine Zeile Sätze · RIR · Pause · zuletzt, darunter Hinweise und Anpassungen je eine Zeile. */
 function slotKopf(k, w, d, opt = {}) {
   const { slot, name, r, P, main } = k;
-  const rirInfo = slot.t === "BO" ? "" : r.rirSaetze && r.sets > 1 ? `RIR ${r.rirSaetze.map(fk).join(" · ")}` : main ? `RIR ${fk(r.rir)}` : P.deload ? `RIR ${fk(P.acc)}` : r.sets > 1 ? "RIR 1–2 → 0" : "RIR 1";
+  const mehr = r.leicht || (!main && P.deload && P.acc > P.rmax) ? " oder mehr" : ""; // bewusst leichter als RIR 3
+  const jeSatz = r.rirSaetze && r.sets > 1 && new Set(r.rirSaetze).size > 1;
+  const rirInfo = slot.t === "BO" ? "" : jeSatz ? `RIR ${r.rirSaetze.map(fk).join(" · ")}${mehr}` : main ? `RIR ${fk(r.rir)}${mehr}` : P.deload ? `RIR ${fk(accRir(0, r.sets, P))}${mehr}` : r.sets > 1 ? "RIR 1–2 → 0" : "RIR 1";
   const pause = opt.pause ?? esc(pauseTxt(slot));
   const meta = [`<b>${r.sets} × ${esc(String(r.reps))}</b>`, rirInfo, pause && `⏱ ${pause}`].filter(Boolean).join(" · ");
   const zeilen = [];
@@ -3688,13 +3723,13 @@ function e1Text(slot, w, d) {
   // Vor dem Satz bei Kniebeuge, Bank und Kreuzheben: was es bedeutet, wenn die Vorgabe geschafft wird
   const ziel = () => {
     if (!gross || !r.kg) return "";
-    const e = Math.round((r.kg / pct(r.reps, r.rir)) * 10) / 10;
+    const e = Math.round((r.kg / pct(r.reps, r.stufe)) * 10) / 10;
     return `Geschafft → e1RM <b>${f1(e)} kg</b>${rek && e > rek.e ? ` <span class="pr">· wäre neuer Rekord</span>` : rekText}`;
   };
   if (!L) return ziel();
   let best = null;
   L.sets.forEach((s, i) => {
-    const e = setE1(s, slot.t ? r.reps : parseInt(String(s.reps).split(/[\/·]/)[0]), slot.t ? r.rir : accRir(i, L.sets.length, W(w)));
+    const e = setE1(s, slot.t ? r.reps : parseInt(String(s.reps).split(/[\/·]/)[0]), slot.t ? r.rir : accRir(i, L.sets.length, W(w)), slot.t ? { rmax: W(w).rmax, stufe: r.stufen ? r.stufen[i] ?? r.stufen[0] : r.stufe } : null);
     if (e != null && (best == null || e > best)) best = e;
   });
   if (best == null) return ziel();
@@ -5498,10 +5533,11 @@ const KLICK = {
       L = getLog(ui.w, ui.d, sid),
       cur = L && L.sets[+i] ? num(L.sets[+i].rir) : null;
     const plan = slot.t === "VAR" ? r.rirSaetze[+i] ?? r.rir : slot.t === "TOP" ? r.rir : accRir(+i, r.sets, W(ui.w));
-    const werte = [0, 0.5, 1, 1.5, 2, 2.5, 3, 4, 5, 6];
+    const gekappt = W(ui.w).rmax === RIR_MAX; // ab 12.26.3: mehr als 3 lässt sich nicht schätzen – „3+“ heißt 3 oder mehr
+    const werte = gekappt ? [0, 0.5, 1, 1.5, 2, 2.5, 3] : [0, 0.5, 1, 1.5, 2, 2.5, 3, 4, 5, 6];
     const an = cur ?? (typeof plan === "number" ? plan : null);
     openSheet(`<div class="grab"></div><h3>RIR · Satz ${+i + 1}</h3><p>${esc(exName(slot, ui.w))} – wie viele Wiederholungen wären noch gegangen? Plan: ${esc(rirTxt(plan))}</p>
-      <div class="rirpick">${werte.map((x) => `<button class="${x === an ? "on" : ""}" data-rirset="${sid}|${i}|${x}">${x === 6 ? "6+" : fk(x)}</button>`).join("")}</div>
+      <div class="rirpick">${werte.map((x) => `<button class="${x === an ? "on" : ""}" data-rirset="${sid}|${i}|${x}">${x === 6 ? "6+" : gekappt && x === RIR_MAX ? "3+" : fk(x)}</button>`).join("")}</div>
       ${cur != null ? `<button class="btn" data-rirset="${sid}|${i}|">Eintrag löschen</button>` : ""}<button class="btn" data-act="close">Abbrechen</button>`);
   },
   rirset(t, v) {
@@ -6375,7 +6411,7 @@ function selfTest() {
           .filter((x) => x.t === "VAR")
           .forEach((x) => {
             const r = rx(x, w);
-            ok(r.rirSaetze.length === r.sets && r.rirSaetze[r.sets - 1] === r.rir && r.rirSaetze.every((v, i) => i === 0 || v < r.rirSaetze[i - 1]), `W${w}: RIR-Verlauf der Variante falsch`);
+            ok(r.rirSaetze.length === r.sets && r.rirSaetze[r.sets - 1] === r.rir && r.rirSaetze.every((v, i) => i === 0 || v <= r.rirSaetze[i - 1]) && r.stufen.every((v, i) => i === 0 || v < r.stufen[i - 1]), `W${w}: RIR-Verlauf der Variante falsch`);
           }),
       );
     const orte = ["home", "std", ...st.studios.map((x) => x.id)];
@@ -6393,9 +6429,25 @@ function selfTest() {
     }
     for (const w in st.comeback) ok(["einstieg", "block", "normal"].includes(st.comeback[w].art) && (st.comeback[w].art !== "block" || st.comeback[w].k >= 1), "Pausen-Eintrag Woche " + w + " ungültig");
     [0, 5, 10].forEach((a) => {
-      const v = WK.slice(a, a + 4).map((r) => r[4]);
-      ok(v[0] === 4 && v.every((x, i) => !i || x < v[i - 1]), `Variante Block ${a / 5 + 1}: RIR startet nicht bei 4 oder fällt nicht jede Woche`);
+      const top = WK.slice(a, a + 4).map((r) => r[2]),
+        v = WK.slice(a, a + 4).map((r) => r[4]);
+      ok(top[0] === RIR_MAX && top.every((x, i) => !i || x < top[i - 1]), `Topset Block ${a / 5 + 1}: RIR startet nicht bei ${RIR_MAX} oder fällt nicht jede Woche`);
+      ok(v[0] + 1 === RIR_MAX && v[3] < v[0] && v.every((x, i) => !i || x <= v[i - 1]), `Variante Block ${a / 5 + 1}: erster Satz nicht bei RIR ${RIR_MAX} oder Reserve steigt im Block`);
     });
+    // Ab der Umstellung zeigt keine Vorgabe mehr als RIR 3 – auch nicht im Deload, beim Wiedereinstieg oder bei schwacher Tagesform
+    for (let w = 1; w <= NW; w++) {
+      const P = W(w);
+      if (P.rmax !== RIR_MAX) continue;
+      daysFor(w).forEach((day) =>
+        day.slots.forEach((s) => {
+          const r = rx(s, w);
+          const gezeigt = s.t === "BO" ? [] : s.t === "VAR" ? r.rirSaetze : s.t === "TOP" ? [r.rir] : [...Array(r.sets)].map((_, i) => accRir(i, r.sets, P));
+          ok(gezeigt.every((x) => x <= RIR_MAX), `W${w} ${s.id}: RIR-Vorgabe über ${RIR_MAX}`);
+          if (s.t === "TOP" || s.t === "VAR") ok(r.leicht === (s.t === "VAR" ? r.stufen[0] : r.stufe) > RIR_MAX, `W${w} ${s.id}: „oder mehr“ passt nicht zur Laststufe`);
+        }),
+      );
+    }
+    ok(!st.rirAlt || (st.rirAlt.cy >= 1 && st.rirAlt.w >= 2), "Merker für alte RIR-Vorgaben ungültig");
     for (let w = 1; w <= NW; w++) {
       const DX = daysFor(w);
       ok(DX.length >= 4, "Woche " + w + ": Tage fehlen");
