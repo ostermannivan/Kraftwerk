@@ -583,6 +583,8 @@ body:has(.sheet.show) #timer, body:has(#done.show) #timer{ display:none; }
 .rbvol .ueber b{ color:var(--gold2); }
 .rbh .r{ flex:0 0 auto; white-space:nowrap; }
 .ortwie{ margin:16px 0 0; }
+.uhr{ display:inline-block; width:13px; height:13px; margin-right:4px; vertical-align:-2px; fill:none; stroke:var(--gold); stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+.iosrow .ico .uhr{ width:18px; height:18px; margin:0; vertical-align:0; stroke-width:1.8; }
 </style>
 </head>
 <body>
@@ -663,6 +665,31 @@ const D = {
       {"n":"Bankdrücken (Multipresse)","o":"Studio","h":"Geführte Stange, Bank so stellen, dass die Stange zur unteren Brust geht"},
       {"n":"Schrägbankdrücken (Multipresse)","o":"Studio","h":"Bank 30°, Stange zur oberen Brust"},
       {"n":"Dips (assistiert; Maschine)","o":"Studio","h":"Gegengewicht so wählen, dass die Ziel-Wdh. passen"},
+      {"n":"Schrägbankdrücken (45°; KH)","o":"Homegym","h":"Bank auf 45°, Ellbogen leicht vor dem Körper"},
+      {"n":"Schrägbankdrücken (15°; KH)","o":"Homegym","h":"Flache Schräge, Brust bleibt hoch"},
+      {"n":"Schrägbankdrücken (pausiert; LH)","o":"Homegym","h":"1 s ruhig auf der oberen Brust, dann explosiv"},
+      {"n":"Negativ-Bankdrücken (KH)","o":"Homegym","h":"Bank leicht abwärts, Füße fixieren"},
+      {"n":"Bankdrücken (Neutralgriff; KH)","o":"Homegym","h":"Handflächen zueinander, Ellbogen nah am Körper"},
+      {"n":"Bankdrücken (einarmig; KH)","o":"Homegym","h":"Rumpf fest, nicht zur Seite kippen"},
+      {"n":"Spoto Press (LH)","o":"Homegym","h":"Stange 2–3 cm über der Brust kurz halten"},
+      {"n":"Larsen Press (LH)","o":"Homegym","h":"Beine gestreckt, kein Beinantrieb"},
+      {"n":"Squeeze Press (KH)","o":"Homegym","h":"Kurzhanteln die ganze Zeit fest aneinanderdrücken"},
+      {"n":"Fliegende (Schrägbank 30°; KH)","o":"Homegym","h":"Leichter Bogen, Dehnung unten spüren"},
+      {"n":"Crossover (von oben nach unten; Kabel)","o":"Homegym","h":"Leicht vorgebeugt, Hände vor der Hüfte zusammen"},
+      {"n":"Fliegende (von unten nach oben; Kabel)","o":"Homegym","h":"Zur oberen Brust führen, Ellbogen leicht gebeugt"},
+      {"n":"Fliegende (mittig; Kabel)","o":"Homegym","h":"Rollen auf Brusthöhe, leichter Bogen"},
+      {"n":"Brustdrücken stehend (Kabel)","o":"Homegym","h":"Schrittstellung, nach vorn drücken"},
+      {"n":"Liegestütze (Zusatzgewicht; KG)","o":"Homegym","h":"Scheibe auf dem oberen Rücken, Körper gerade"},
+      {"n":"Liegestütze (Defizit; KG)","o":"Homegym","h":"Hände erhöht, tiefer runter als normal"},
+      {"n":"Dips (brustbetont; KG)","o":"Studio","h":"Oberkörper vorlehnen, Ellbogen leicht nach außen"},
+      {"n":"Dips (Zusatzgewicht; KG)","o":"Studio","h":"Gewicht am Gürtel, kontrolliert tief"},
+      {"n":"Brustpresse (einarmig; Maschine)","o":"Studio","h":"Schulter hinten lassen, langsam zurück"},
+      {"n":"Negativ-Brustpresse (Maschine)","o":"Studio","h":"Zur unteren Brust drücken"},
+      {"n":"Brustpresse (Hantelscheiben; Maschine)","o":"Studio","h":"Schulterblätter fest, voller Weg"},
+      {"n":"Negativ-Bankdrücken (Multipresse)","o":"Studio","h":"Bank leicht abwärts, zur unteren Brust"},
+      {"n":"Fliegende (Schrägbank 30°; Kabelzug)","o":"Studio","h":"Bank zwischen die Rollen, Dehnung unten"},
+      {"n":"Brustdrücken stehend (Kabelzug)","o":"Studio","h":"Schrittstellung, nach vorn drücken"},
+      {"n":"Crossover (Kabelzug)","o":"Studio","h":"Rollen oben, Hände vor der Hüfte zusammen"}
     ],
     "Latissimus": [
       {"n":"Klimmzüge (Obergriff; KG)","o":"Homegym","h":"Voller Bewegungsumfang; ab 12 Wdh. Zusatzgewicht"},
@@ -689,6 +716,24 @@ const D = {
       {"n":"Rudern einarmig (Kabelzug)","o":"Studio","h":"Ellbogen zur Hüfte, lange Dehnung vorne"},
       {"n":"High Row (einarmig; Maschine)","o":"Studio","h":"Von schräg oben ziehen, Ellbogen nach hinten-unten"},
       {"n":"High Row (beidarmig; Maschine)","o":"Studio","h":"Brust ans Polster, Ellbogen nach hinten-unten"},
+      {"n":"Klimmzüge (Neutralgriff; KG)","o":"Homegym","h":"Brust zur Stange, Ellbogen nach unten"},
+      {"n":"Klimmzüge (Zusatzgewicht; KG)","o":"Homegym","h":"Gewicht am Gürtel, ganz runter hängen"},
+      {"n":"Klimmzüge (negativ; KG)","o":"Homegym","h":"Oben starten, 3–5 s ablassen"},
+      {"n":"Latzug (kniend, einarmig; Kabel)","o":"Homegym","h":"Ellbogen zur Hüfte, Dehnung oben"},
+      {"n":"Latzug (breit, Neutralgriff; Kabel)","o":"Homegym","h":"Brust raus, Ellbogen nach unten"},
+      {"n":"Überzüge (Seil; Kabel)","o":"Homegym","h":"Arme fast gestreckt, Seil bis zu den Oberschenkeln"},
+      {"n":"Überzüge (Schrägbank; KH)","o":"Homegym","h":"Leichte Schräge, Dehnung hinter dem Kopf"},
+      {"n":"Überzüge (SZ)","o":"Homegym","h":"Arme leicht gebeugt, Dehnung hinter dem Kopf"},
+      {"n":"Meadows-Rudern (einarmig; LH)","o":"Homegym","h":"Stangenende, Ellbogen hoch und nach hinten"},
+      {"n":"Kroc Rows (KH)","o":"Homegym","h":"Schwer, viele Wdh., etwas Schwung erlaubt"},
+      {"n":"Rudern einarmig (Kabel)","o":"Homegym","h":"Ellbogen zur Hüfte, Schulter nach vorn lassen"},
+      {"n":"Rudern (einarmig, kniend; Kabel)","o":"Homegym","h":"Bogen von vorn oben zur Hüfte"},
+      {"n":"Latzug (einarmig; Maschine)","o":"Studio","h":"Ellbogen zur Hüfte, Dehnung oben"},
+      {"n":"Latzug (Hantelscheiben; Maschine)","o":"Studio","h":"Brust raus, Ellbogen nach unten"},
+      {"n":"Lat-Rudern (Maschine)","o":"Studio","h":"Ellbogen tief, zur Hüfte ziehen"},
+      {"n":"Überzüge (Seil; Kabelzug)","o":"Studio","h":"Arme fast gestreckt, Seil bis zu den Oberschenkeln"},
+      {"n":"Rudern (einarmig, kniend; Kabelzug)","o":"Studio","h":"Bogen von vorn oben zur Hüfte"},
+      {"n":"Latzug (kniend, einarmig; Kabelzug)","o":"Studio","h":"Ellbogen zur Hüfte, Dehnung oben"}
     ],
     "Oberer Rücken": [
       {"n":"Rudern sitzend (eng; Kabel)","o":"Homegym","h":"Brust raus, Schulterblätter zusammen"},
@@ -711,6 +756,26 @@ const D = {
       {"n":"Shrugs (Maschine)","o":"Studio","h":"Schultern gerade hoch, oben halten"},
       {"n":"Rückenstrecker (Hyperextension)","o":"Studio","h":"Hüfte am Polster, kontrolliert hoch bis gerade"},
       {"n":"Rückenstrecker (Maschine)","o":"Studio","h":"Langsam, kein Schwung"},
+      {"n":"Rudern (Untergriff, vorgebeugt; LH)","o":"Homegym","h":"Oberkörper ca. 45°, Ellbogen nah am Körper"},
+      {"n":"Seal Row (Bank; LH)","o":"Homegym","h":"Bauchlage auf hoher Bank, kein Schwung"},
+      {"n":"Seal Row (Bank; KH)","o":"Homegym","h":"Bauchlage auf hoher Bank, kein Schwung"},
+      {"n":"Rudern (brustgestützt, Schrägbank; LH)","o":"Homegym","h":"Brust bleibt auf der Bank"},
+      {"n":"Helms-Rudern (KH)","o":"Homegym","h":"Brust an die Bank gelehnt, im Stehen"},
+      {"n":"T-Bar-Rudern (Landmine; LH)","o":"Homegym","h":"Griff unter der Stange, Brust raus"},
+      {"n":"Inverted Rows (KG)","o":"Homegym","h":"Körper gerade, Brust zur Stange"},
+      {"n":"Rudern sitzend (einarmig; Kabel)","o":"Homegym","h":"Ellbogen nah am Körper, etwas Rotation erlaubt"},
+      {"n":"Rudern zum Gesicht (Seil; Kabel)","o":"Homegym","h":"Ellbogen hoch, Schulterblätter zusammen"},
+      {"n":"Shrugs (Kabel)","o":"Homegym","h":"Oben 1 s halten, nicht rollen"},
+      {"n":"Shrugs (Schrägbank, Bauchlage; KH)","o":"Homegym","h":"Schulterblätter nach oben und zusammen"},
+      {"n":"Rack Pulls (LH)","o":"Homegym","h":"Ab Kniehöhe, Schultern hinten"},
+      {"n":"Rudern (einarmig; Maschine)","o":"Studio","h":"Ellbogen nah am Körper, Brust am Polster"},
+      {"n":"Rudern (Hantelscheiben; Maschine)","o":"Studio","h":"Brust am Polster, voller Weg"},
+      {"n":"Seal Row (Maschine)","o":"Studio","h":"Brust am Polster, kein Schwung"},
+      {"n":"Rudern sitzend (einarmig; Kabelzug)","o":"Studio","h":"Ellbogen nah am Körper, etwas Rotation erlaubt"},
+      {"n":"Rudern zum Gesicht (Seil; Kabelzug)","o":"Studio","h":"Ellbogen hoch, Schulterblätter zusammen"},
+      {"n":"Shrugs (Kabelzug)","o":"Studio","h":"Oben 1 s halten, nicht rollen"},
+      {"n":"Shrugs (Multipresse)","o":"Studio","h":"Oben 1 s halten"},
+      {"n":"Rudern (vorgebeugt; Multipresse)","o":"Studio","h":"Oberkörper ca. 45°, Stange zum Bauchnabel"}
     ],
     "Schulter vorne": [
       {"n":"Schulterdrücken (sitzend; LH)","o":"Homegym","h":"Lehne fast senkrecht, Stange vor dem Gesicht bis Kinnhöhe"},
@@ -729,6 +794,20 @@ const D = {
       {"n":"Frontheben (KH · Studio)","o":"Studio","h":"Bis Augenhöhe, ohne Schwung"},
       {"n":"Schulterdrücken (Multipresse)","o":"Studio","h":"Bank fast senkrecht, Stange vor dem Gesicht"},
       {"n":"Frontheben (Kabelzug)","o":"Studio","h":"Rücken zum Turm, bis Augenhöhe"},
+      {"n":"Schulterdrücken (stehend; KH)","o":"Homegym","h":"Gesäß fest, nicht ins Hohlkreuz"},
+      {"n":"Schulterdrücken (einarmig; KH)","o":"Homegym","h":"Rumpf fest, nicht zur Seite kippen"},
+      {"n":"Push Press (LH)","o":"Homegym","h":"Kurzer Kniestoß, dann durchdrücken"},
+      {"n":"Z-Press (LH)","o":"Homegym","h":"Auf dem Boden sitzend, ohne Lehne"},
+      {"n":"Z-Press (KH)","o":"Homegym","h":"Auf dem Boden sitzend, ohne Lehne"},
+      {"n":"Landmine Press (beidarmig; LH)","o":"Homegym","h":"Stangenende vor der Brust, schräg nach oben"},
+      {"n":"Frontheben (SZ)","o":"Homegym","h":"Bis Augenhöhe, ohne Schwung"},
+      {"n":"Frontheben (Scheibe; KG)","o":"Homegym","h":"Scheibe mit beiden Händen bis Augenhöhe"},
+      {"n":"Pike-Liegestütze (KG)","o":"Homegym","h":"Hüfte hoch, Kopf vor die Hände"},
+      {"n":"Schulterdrücken (Kabel)","o":"Homegym","h":"Sitzend zwischen den Rollen, gleichmäßig drücken"},
+      {"n":"Schulterdrücken (einarmig; Maschine)","o":"Studio","h":"Rumpf fest, voller Weg"},
+      {"n":"Schulterdrücken (Hantelscheiben; Maschine)","o":"Studio","h":"Lehne fast senkrecht, voller Weg"},
+      {"n":"Schulterdrücken (Kabelzug)","o":"Studio","h":"Sitzend zwischen den Rollen, gleichmäßig drücken"},
+      {"n":"Frontheben (Seil; Kabelzug)","o":"Studio","h":"Bis Augenhöhe, ohne Schwung"}
     ],
     "Schulter seitlich": [
       {"n":"Seitheben (KH)","o":"Homegym","h":"Leicht nach vorne lehnen, Ellbogen führt"},
@@ -745,6 +824,20 @@ const D = {
       {"n":"Aufrechtes Rudern (breit; SZ · Studio)","o":"Studio","h":"Breiter Griff, bis Brusthöhe"},
       {"n":"Seitheben (einarmig; Kabelzug)","o":"Studio","h":"Kabel hinter dem Körper, konstante Spannung"},
       {"n":"Aufrechtes Rudern (Kabelzug)","o":"Studio","h":"Breiter Griff, nur bis Brusthöhe"},
+      {"n":"Seitheben (seitlich liegend, Schrägbank; KH)","o":"Homegym","h":"Seitlich auf der Schrägbank, Dehnung unten"},
+      {"n":"Seitheben (angelehnt, einarmig; KH)","o":"Homegym","h":"An einer Stange festhalten und wegkippen"},
+      {"n":"Seitheben (Teilwiederholungen; KH)","o":"Homegym","h":"Nur unteres Drittel, nach dem vollen Satz"},
+      {"n":"Seitheben (beidarmig, überkreuzt; Kabel)","o":"Homegym","h":"Kabel über Kreuz, Ellbogen führen"},
+      {"n":"Seitheben (hinter dem Rücken; Kabel)","o":"Homegym","h":"Kabel hinter dem Körper, Dehnung unten"},
+      {"n":"Y-Raise (Kabel)","o":"Homegym","h":"Daumen nach oben, schräg vor dem Körper"},
+      {"n":"Aufrechtes Rudern (breit; LH)","o":"Homegym","h":"Ellbogen führen, bis Brusthöhe"},
+      {"n":"Aufrechtes Rudern (KH)","o":"Homegym","h":"Ellbogen führen, bis Brusthöhe"},
+      {"n":"Aufrechtes Rudern (Seil; Kabel)","o":"Homegym","h":"Ellbogen führen, bis Brusthöhe"},
+      {"n":"Seitheben (einarmig; Maschine)","o":"Studio","h":"Ellbogen führen, oben kurz halten"},
+      {"n":"Seitheben (beidarmig, überkreuzt; Kabelzug)","o":"Studio","h":"Kabel über Kreuz, Ellbogen führen"},
+      {"n":"Seitheben (hinter dem Rücken; Kabelzug)","o":"Studio","h":"Kabel hinter dem Körper, Dehnung unten"},
+      {"n":"Y-Raise (Kabelzug)","o":"Studio","h":"Daumen nach oben, schräg vor dem Körper"},
+      {"n":"Aufrechtes Rudern (Multipresse)","o":"Studio","h":"Ellbogen führen, bis Brusthöhe"}
     ],
     "Schulter hinten": [
       {"n":"Face Pulls (Seil; Kabel)","o":"Homegym","h":"Auf Stirnhöhe ziehen, Daumen nach hinten"},
@@ -757,6 +850,15 @@ const D = {
       {"n":"Reverse Flys (einarmig; Kabelzug)","o":"Studio","h":"Kabel auf Schulterhöhe, Arm weit öffnen"},
       {"n":"Face Pulls (Seil; Kabelzug)","o":"Studio","h":"Auf Stirnhöhe ziehen, Daumen nach hinten"},
       {"n":"Reverse Flys (überkreuzt; Kabelzug)","o":"Studio","h":"Kabel überkreuzt, Arme weit öffnen"},
+      {"n":"Reverse Flys (sitzend, vorgebeugt; KH)","o":"Homegym","h":"Brust auf den Oberschenkeln, Arme weit"},
+      {"n":"Reverse Flys (beidarmig, überkreuzt; Kabel)","o":"Homegym","h":"Kabel über Kreuz, Arme weit auseinander"},
+      {"n":"Rear Delt Rows (KH)","o":"Homegym","h":"Ellbogen weit nach außen ziehen"},
+      {"n":"Rear Delt Rows (Kabel)","o":"Homegym","h":"Ellbogen weit nach außen, auf Schulterhöhe"},
+      {"n":"Face Pulls (Stange; Kabel)","o":"Homegym","h":"Zur Stirn ziehen, Ellbogen hoch"},
+      {"n":"W-Raise (Schrägbank; KH)","o":"Homegym","h":"Bauchlage, Ellbogen zur W-Form zurück"},
+      {"n":"Rear Delt Rows (Kabelzug)","o":"Studio","h":"Ellbogen weit nach außen, auf Schulterhöhe"},
+      {"n":"Rear Delt Row (Maschine)","o":"Studio","h":"Ellbogen weit nach außen, Brust am Polster"},
+      {"n":"Face Pulls (Stange; Kabelzug)","o":"Studio","h":"Zur Stirn ziehen, Ellbogen hoch"}
     ],
     "Bizeps": [
       {"n":"Bizeps-Curls (KH)","o":"Homegym","h":"Supinieren, kein Schwung"},
@@ -780,6 +882,21 @@ const D = {
       {"n":"Bizeps-Curls (Stange; Kabelzug)","o":"Studio","h":"Konstante Spannung, oben kurz halten"},
       {"n":"Bayesian Curls (Kabelzug)","o":"Studio","h":"Rücken zum Turm, Arm hinter dem Körper – starke Dehnung"},
       {"n":"Hammer Curls (Seil; Kabelzug)","o":"Studio","h":"Daumen oben, Ellbogen fixiert"},
+      {"n":"Spider Curls (Schrägbank; SZ)","o":"Homegym","h":"Bauchlage auf Schrägbank, Arme hängen senkrecht"},
+      {"n":"Spider Curls (Schrägbank; KH)","o":"Homegym","h":"Bauchlage auf Schrägbank, Arme hängen senkrecht"},
+      {"n":"Preacher Curls (Schrägbank; KH)","o":"Homegym","h":"Arm auf der Lehne, unten fast strecken"},
+      {"n":"Reverse Curls (SZ)","o":"Homegym","h":"Obergriff, Ellbogen fest am Körper"},
+      {"n":"Zottman Curls (KH)","o":"Homegym","h":"Hoch im Untergriff, runter im Obergriff"},
+      {"n":"Drag Curls (LH)","o":"Homegym","h":"Stange am Körper hochziehen, Ellbogen nach hinten"},
+      {"n":"Cross-Body Hammer Curls (KH)","o":"Homegym","h":"Zur gegenüberliegenden Schulter"},
+      {"n":"21er Curls (SZ)","o":"Homegym","h":"7 unten, 7 oben, 7 voll"},
+      {"n":"Bayesian Curls (Kabel)","o":"Homegym","h":"Rücken zum Kabel, Arm hinter dem Körper"},
+      {"n":"Bizeps-Curls (einarmig; Kabel)","o":"Homegym","h":"Ellbogen fest, oben kurz drücken"},
+      {"n":"Bizeps-Curls (Überkopf; Kabel)","o":"Homegym","h":"Arme auf Schulterhöhe, zum Kopf beugen"},
+      {"n":"Preacher Curls (einarmig; Maschine)","o":"Studio","h":"Arm auf dem Polster, unten fast strecken"},
+      {"n":"Bizeps-Curls (Überkopf; Kabelzug)","o":"Studio","h":"Arme auf Schulterhöhe, zum Kopf beugen"},
+      {"n":"Bizeps-Curls (einarmig; Kabelzug)","o":"Studio","h":"Ellbogen fest, oben kurz drücken"},
+      {"n":"Preacher Curls (Kabelzug)","o":"Studio","h":"Bank vor den Kabelzug, Arm auf der Lehne"}
     ],
     "Trizeps": [
       {"n":"Trizepsdrücken (SZ-Stange; Kabel)","o":"Homegym","h":"Ellbogen fixiert, unten voll strecken"},
@@ -805,6 +922,21 @@ const D = {
       {"n":"Trizepsdrücken (Seil; Kabelzug)","o":"Studio","h":"Unten Seil auseinanderziehen"},
       {"n":"Trizepsdrücken (Stange; Kabelzug)","o":"Studio","h":"Ellbogen fixiert, unten voll strecken"},
       {"n":"Überkopf-Trizepsstrecken (Seil; Kabelzug)","o":"Studio","h":"Langer Kopf – tiefe Dehnung"},
+      {"n":"Trizepsdrücken (einarmig, Untergriff; Kabel)","o":"Homegym","h":"Ellbogen fest am Körper"},
+      {"n":"Überkopf-Trizepsstrecken (SZ)","o":"Homegym","h":"Ellbogen zeigen nach vorn, tiefe Dehnung"},
+      {"n":"Überkopf-Trizepsstrecken (einarmig; KH)","o":"Homegym","h":"Ellbogen zeigt nach oben, tiefe Dehnung"},
+      {"n":"Überkopf-Trizepsstrecken (Stange; Kabel)","o":"Homegym","h":"Rücken zum Kabel, Ellbogen nach vorn"},
+      {"n":"Stirndrücken (Schrägbank; SZ)","o":"Homegym","h":"Ellbogen leicht nach hinten, tiefe Dehnung"},
+      {"n":"Stirndrücken (LH)","o":"Homegym","h":"Stange hinter die Stirn senken"},
+      {"n":"Stirndrücken (Seil; Kabel)","o":"Homegym","h":"Liegend vor dem Kabel, Ellbogen fest"},
+      {"n":"JM Press (LH)","o":"Homegym","h":"Mischung aus engem Bankdrücken und Stirndrücken"},
+      {"n":"Tate Press (KH)","o":"Homegym","h":"Ellbogen nach außen, KH zur Brust senken"},
+      {"n":"Trizepsstrecken über Kreuz (Kabel)","o":"Homegym","h":"Beidarmig, Kabel über Kreuz, nach außen strecken"},
+      {"n":"Liegestütze (eng; KG)","o":"Homegym","h":"Hände unter den Schultern, Ellbogen am Körper"},
+      {"n":"Trizepsdrücken (einarmig; Kabelzug)","o":"Studio","h":"Ellbogen fest am Körper"},
+      {"n":"Trizepsstrecken über Kreuz (Kabelzug)","o":"Studio","h":"Beidarmig, Kabel über Kreuz, nach außen strecken"},
+      {"n":"JM Press (Multipresse)","o":"Studio","h":"Mischung aus engem Bankdrücken und Stirndrücken"},
+      {"n":"Dips (trizepsbetont; KG)","o":"Studio","h":"Oberkörper aufrecht, Ellbogen nach hinten"}
     ],
     "Quadrizeps": [
       {"n":"Kniebeuge (LH)","o":"Homegym","h":"Bracing vor jeder Wdh., kontrolliert runter, explosiv hoch"},
@@ -833,6 +965,28 @@ const D = {
       {"n":"V-Squat (Maschine)","o":"Studio","h":"Rücken am Polster, tief und kontrolliert"},
       {"n":"Kniebeuge (Multipresse)","o":"Studio","h":"Füße leicht vor der Stange"},
       {"n":"Ausfallschritte (Multipresse)","o":"Studio","h":"Langer Schritt, hinteres Knie fast am Boden"},
+      {"n":"Kniebeuge (Box; LH)","o":"Homegym","h":"Kurz auf der Box absetzen, Spannung halten"},
+      {"n":"Kniebeuge (Fersen erhöht; LH)","o":"Homegym","h":"Fersen auf Scheiben, aufrecht und tief"},
+      {"n":"Frontkniebeuge (pausiert; LH)","o":"Homegym","h":"2 s Pause unten, Ellbogen hoch"},
+      {"n":"Zercher-Kniebeuge (LH)","o":"Homegym","h":"Stange in der Armbeuge, aufrecht bleiben"},
+      {"n":"Goblet Squat (Fersen erhöht; KH)","o":"Homegym","h":"Fersen auf Scheiben, aufrecht und tief"},
+      {"n":"Cyclist Squat (KH)","o":"Homegym","h":"Fersen hoch, Füße eng, Knie weit nach vorn"},
+      {"n":"Split Squat (KH)","o":"Homegym","h":"Schrittstellung, hinteres Knie fast zum Boden"},
+      {"n":"Ausfallschritte (gehend; KH)","o":"Homegym","h":"Lange Schritte, aufrecht bleiben"},
+      {"n":"Ausfallschritte (LH)","o":"Homegym","h":"Stange auf dem Rücken, aufrecht bleiben"},
+      {"n":"Step-ups (Bank; LH)","o":"Homegym","h":"Vorderes Bein arbeitet, nicht abdrücken"},
+      {"n":"Sissy Squat (KG)","o":"Homegym","h":"Knie nach vorn, Körper gerade nach hinten"},
+      {"n":"Pistol Squats (KG)","o":"Homegym","h":"Einbeinig, kontrolliert tief"},
+      {"n":"Beinstrecker (einbeinig; Anbau)","o":"Homegym","h":"Oben 1 s halten"},
+      {"n":"Beinpresse (einbeinig; Maschine)","o":"Studio","h":"Knie in Richtung Fußspitze, tief"},
+      {"n":"Beinpresse (45°; Maschine)","o":"Studio","h":"Füße schulterbreit, unten nicht abrunden"},
+      {"n":"Beinpresse (horizontal; Maschine)","o":"Studio","h":"Füße schulterbreit, unten nicht abrunden"},
+      {"n":"Hackenschmidt rückwärts (Maschine)","o":"Studio","h":"Brust zum Polster, tief runter"},
+      {"n":"Belt Squat (Maschine)","o":"Studio","h":"Aufrecht, tief, Knie nach vorn"},
+      {"n":"Beinstrecker (einbeinig; Maschine)","o":"Studio","h":"Oben 1 s halten"},
+      {"n":"Bulgarian Split Squat (Multipresse)","o":"Studio","h":"Hinterer Fuß auf der Bank, tief runter"},
+      {"n":"Frontkniebeuge (Multipresse)","o":"Studio","h":"Aufrecht, Füße etwas vor der Stange"},
+      {"n":"Sissy Squat (Maschine)","o":"Studio","h":"Knie nach vorn, Körper gerade nach hinten"}
     ],
     "Beinbeuger": [
       {"n":"Rumänisches Kreuzheben (LH)","o":"Homegym","h":"Hüfte nach hinten, Knie leicht gebeugt, Dehnung spüren"},
@@ -850,6 +1004,16 @@ const D = {
       {"n":"Beinbeuger liegend (Maschine)","o":"Studio","h":"Hüfte am Polster, langsam ablassen"},
       {"n":"Beinbeuger stehend (einbeinig; Maschine)","o":"Studio","h":"Oberschenkel ruhig, voll beugen"},
       {"n":"Glute-Ham-Raise (GHD)","o":"Studio","h":"Exzentrisch kontrolliert, Hüfte gestreckt"},
+      {"n":"Rumänisches Kreuzheben (einbeinig; KH)","o":"Homegym","h":"Hüfte gerade, Dehnung im Standbein"},
+      {"n":"Steifbeiniges Kreuzheben (LH)","o":"Homegym","h":"Knie fast gestreckt, Rücken gerade"},
+      {"n":"Beinbeuger (einbeinig; Anbau)","o":"Homegym","h":"Langsam ablassen (2–3 s)"},
+      {"n":"Beinbeuger (liegend; KH)","o":"Homegym","h":"KH zwischen den Füßen, kontrolliert"},
+      {"n":"Rumänisches Kreuzheben (Kabel)","o":"Homegym","h":"Hüfte nach hinten, Dehnung spüren"},
+      {"n":"Beinbeuger sitzend (einbeinig; Maschine)","o":"Studio","h":"Oberkörper leicht vor, langsam ablassen"},
+      {"n":"Beinbeuger liegend (einbeinig; Maschine)","o":"Studio","h":"Hüfte bleibt unten, langsam ablassen"},
+      {"n":"Rumänisches Kreuzheben (Multipresse)","o":"Studio","h":"Hüfte nach hinten, Dehnung spüren"},
+      {"n":"Good Mornings (Multipresse)","o":"Studio","h":"Knie leicht gebeugt, Hüfte nach hinten"},
+      {"n":"Rückenstrecker (beinbeugerbetont; Hyperextension)","o":"Studio","h":"Rücken gerade, aus der Hüfte beugen"}
     ],
     "Gesäß": [
       {"n":"Kreuzheben (LH)","o":"Homegym","h":"Stange am Körper, Lat fest, Boden wegdrücken"},
@@ -867,6 +1031,21 @@ const D = {
       {"n":"Glute Kickback (Maschine)","o":"Studio","h":"Becken stabil, nicht ins Hohlkreuz"},
       {"n":"Abduktoren (Maschine)","o":"Studio","h":"Kontrolliert öffnen, Oberkörper leicht nach vorne"},
       {"n":"Adduktoren (Maschine)","o":"Studio","h":"Langsam schließen, Dehnung kontrollieren"},
+      {"n":"Kreuzheben (Defizit; LH)","o":"Homegym","h":"Auf erhöhter Fläche, Rücken gerade"},
+      {"n":"Kreuzheben (pausiert unter dem Knie; LH)","o":"Homegym","h":"1 s unter dem Knie halten"},
+      {"n":"Hip Thrust (KH)","o":"Homegym","h":"Oben 1 s halten, Kinn zur Brust"},
+      {"n":"Hip Thrust (einbeinig; KG)","o":"Homegym","h":"Becken gerade, oben halten"},
+      {"n":"Hip Thrust (B-Stance; LH)","o":"Homegym","h":"Ein Bein trägt, das andere stützt nur"},
+      {"n":"Glute Bridge (einbeinig; KG)","o":"Homegym","h":"Becken gerade, oben halten"},
+      {"n":"Cable Pull-Through (Kabel)","o":"Homegym","h":"Rücken zum Kabel, Hüfte nach vorn schieben"},
+      {"n":"Adduktion (stehend; Kabel)","o":"Homegym","h":"Bein zur Mitte ziehen, aufrecht"},
+      {"n":"Frog Pumps (KH)","o":"Homegym","h":"Fußsohlen zusammen, Becken hoch"},
+      {"n":"Kreuzheben (Trap-Bar)","o":"Studio","h":"Hüfte tiefer als beim Kreuzheben, gerade hoch"},
+      {"n":"Hip Thrust (Multipresse)","o":"Studio","h":"Oben 1 s halten, Kinn zur Brust"},
+      {"n":"Reverse Hyper (Maschine)","o":"Studio","h":"Beine aus der Hüfte hochschwingen, nicht ins Hohlkreuz"},
+      {"n":"Cable Pull-Through (Kabelzug)","o":"Studio","h":"Rücken zum Kabel, Hüfte nach vorn schieben"},
+      {"n":"Adduktion (stehend; Kabelzug)","o":"Studio","h":"Bein zur Mitte ziehen, aufrecht"},
+      {"n":"Rückenstrecker (gesäßbetont; Hyperextension)","o":"Studio","h":"Leicht runder Rücken, Gesäß anspannen"}
     ],
     "Waden": [
       {"n":"Wadenheben (stehend; LH)","o":"Homegym","h":"Unten 1–2 s Dehnung, oben 1 s halten"},
@@ -880,6 +1059,13 @@ const D = {
       {"n":"Wadenheben (sitzend; KH · Studio)","o":"Studio","h":"Hanteln auf den Knien, Vorfuß erhöht"},
       {"n":"Wadenheben stehend (Maschine)","o":"Studio","h":"Unten Dehnung halten, oben 1 s"},
       {"n":"Wadenheben sitzend (Maschine)","o":"Studio","h":"Soleus – langsam und voll"},
+      {"n":"Wadenheben (einbeinig, Stufe; KG)","o":"Homegym","h":"Tief dehnen, oben 1 s halten"},
+      {"n":"Wadenheben (Stufe; LH)","o":"Homegym","h":"Tief dehnen, oben 1 s halten"},
+      {"n":"Tibialis Raises (KG)","o":"Homegym","h":"Rücken an der Wand, Fußspitzen hochziehen"},
+      {"n":"Wadenheben (Multipresse)","o":"Studio","h":"Tief dehnen, oben 1 s halten"},
+      {"n":"Wadenheben (Hackenschmidt; Maschine)","o":"Studio","h":"Tief dehnen, oben 1 s halten"},
+      {"n":"Donkey Calf Raises (Maschine)","o":"Studio","h":"Vorgebeugt, tief dehnen"},
+      {"n":"Wadenheben (einbeinig; Beinpresse)","o":"Studio","h":"Tief dehnen, oben 1 s halten"}
     ],
     "Bauch": [
       {"n":"Cable Crunch (kniend; Kabel)","o":"Homegym","h":"Wirbelsäule einrollen, nicht aus der Hüfte ziehen"},
@@ -905,6 +1091,25 @@ const D = {
       {"n":"Beinheben (Captain's Chair)","o":"Studio","h":"Rücken am Polster, Becken einrollen"},
       {"n":"Rotation (Maschine)","o":"Studio","h":"Langsam, Rotation aus dem Rumpf"},
       {"n":"Cable Crunch (kniend; Kabelzug)","o":"Studio","h":"Wirbelsäule einrollen"},
+      {"n":"Cable Crunch (stehend; Kabel)","o":"Homegym","h":"Rippen zum Becken, Hüfte bleibt"},
+      {"n":"Crunches (KG)","o":"Homegym","h":"Rippen zum Becken, Lendenwirbel am Boden"},
+      {"n":"Reverse Crunches (KG)","o":"Homegym","h":"Becken einrollen, nicht schwingen"},
+      {"n":"Sit-ups (Negativbank; KG)","o":"Homegym","h":"Kontrolliert ablassen"},
+      {"n":"Unterarmstütz (Sekunden; KG)","o":"Homegym","h":"Gesäß und Bauch fest, Wiederholungen = Sekunden"},
+      {"n":"Seitstütz (Sekunden; KG)","o":"Homegym","h":"Hüfte hoch, Wiederholungen = Sekunden"},
+      {"n":"Hollow Hold (Sekunden; KG)","o":"Homegym","h":"Lendenwirbel am Boden, Wiederholungen = Sekunden"},
+      {"n":"Toes to Bar (KG)","o":"Homegym","h":"Füße zur Stange, nicht schwingen"},
+      {"n":"Scheibenwischer hängend (KG)","o":"Homegym","h":"Beine oben von Seite zu Seite"},
+      {"n":"Dragon Flag (KG)","o":"Homegym","h":"Körper gerade, langsam ablassen"},
+      {"n":"V-Ups (KG)","o":"Homegym","h":"Hände und Füße treffen sich oben"},
+      {"n":"Farmer's Walk (KH)","o":"Homegym","h":"Aufrecht, kurze Schritte, Wiederholungen = Meter"},
+      {"n":"Suitcase Carry (KH)","o":"Homegym","h":"Einseitig tragen, nicht zur Seite kippen"},
+      {"n":"Landmine Rotation (LH)","o":"Homegym","h":"Arme lang, aus dem Rumpf drehen"},
+      {"n":"Seitbeugen (Kabel)","o":"Homegym","h":"Nur zur Seite, nicht nach vorn"},
+      {"n":"Pallof Press (kniend; Kabel)","o":"Homegym","h":"Gegen die Drehung halten"},
+      {"n":"Cable Crunch (stehend; Kabelzug)","o":"Studio","h":"Rippen zum Becken, Hüfte bleibt"},
+      {"n":"Seitbeugen (Kabelzug)","o":"Studio","h":"Nur zur Seite, nicht nach vorn"},
+      {"n":"Seitbeugen (Hyperextension)","o":"Studio","h":"Seitlich auf dem Polster, aus der Taille"}
     ],
   },
   // Hauptübungen
@@ -1484,7 +1689,7 @@ const KEY_KOPIE = "kraftwerk.v1.vor-11.26.2"; // Kopie des Zustands vor der Umwa
 const KEY_KOPIE3 = "kraftwerk.v1.vor-12.26.2"; // … und vor der Umwandlung von Datenformat 2 auf 3
 const KEY_KOPIE4 = "kraftwerk.v1.vor-12.26.3"; // … und von Datenformat 3 auf 4
 const KEY_DEFEKT = "kraftwerk.v1.defekt"; // nicht lesbarer Speicherinhalt wird hierhin gerettet
-const APPVER = "12.26.3";
+const APPVER = "12.26.4";
 const SCHEMA = 4; // Datenformat: 1 = bis 11.26.1, 2 = ab 11.26.2, 3 = ab 12.26.2 (ohne leere Einträge), 4 = ab 12.26.3 (RIR höchstens 3)
 
 function iso(d) {
@@ -1564,6 +1769,7 @@ function DEF() {
     curStudio: "std",
     rirAlt: null, // { cy, w }: Wochen dieses Zyklus vor w liefen noch mit den RIR-Vorgaben bis 4
     ortWie: {}, // Studio → Studio, mit dem es Gewichte und Verlauf teilt (z. B. das frühere „Studio“ ohne Namen)
+    namen: {}, // umbenannte Übungen: alter Name → neuer Name (gilt überall, auch für den Verlauf)
     hiddenEx: [], // ausgeblendete Übungen im Homegym
     hiddenBy: {}, // … und je Studio
     // Hinweise und Körpergewicht
@@ -2101,10 +2307,16 @@ function baseOf(n) {
 function canon(n) {
   if (!n) return n;
   const b = baseOf(n);
-  if (b !== n && isFree(b) && !(st.locMode[b] === "split")) return b;
+  const c = b !== n && isFree(b) && !(st.locMode[b] === "split") ? b : n;
+  return st.namen[c] || c;
+}
+/** Ursprünglicher Name einer umbenannten Übung (für Bibliothek, Gerät und Gewichtsschritte), sonst der Name selbst. */
+function urName(n) {
+  if (!n) return n;
+  for (const k in st.namen) if (st.namen[k] === n && libRoh(k)) return k;
   return n;
 }
-const isMachine = (n) => /Maschine/.test(n || "");
+const isMachine = (n) => /Maschine/.test(n || "") || /Maschine/.test(urName(n) || "");
 function locOf(w, d) {
   return st.studio[w + "|" + d] ? st.studioId[w + "|" + d] || "std" : "home";
 }
@@ -2119,13 +2331,40 @@ function studioName(id) {
   const s = st.studios.find((x) => x.id === id);
   return s ? s.name : "Studio";
 }
-function libEntry(name) {
+function libRoh(name) {
   for (const g of GROUPS) {
     const e = LIB[g].find((x) => x.n === name);
     if (e) return { ...e, g };
   }
   const c = st.custom.find((x) => x.n === name);
   return c ? { ...c, o: "eigene", h: "" } : null;
+}
+function libEntry(name) {
+  const e = libRoh(name);
+  if (e) return e;
+  const u = urName(name);
+  return u !== name ? { ...libRoh(u), n: name } : null;
+}
+/** Benennt eine Übung überall um: Anzeige, Verlauf, Hinweise, Einstellungen. Gespeicherte Sätze bleiben unverändert. */
+function umbenennen(alt, neu) {
+  for (const k in st.namen) if (st.namen[k] === alt) st.namen[k] = neu;
+  st.namen[alt] = neu;
+  for (const k in st.namen) if (st.namen[k] === k) delete st.namen[k];
+  // nach Namen gespeicherte Einstellungen mitnehmen (was der neue Name schon hat, bleibt)
+  const zieh = (o) => {
+    for (const k of Object.keys(o)) {
+      const m = k === alt ? neu : k.startsWith(alt + "@") ? neu + k.slice(alt.length) : null;
+      if (m == null) continue;
+      if (o[m] == null) o[m] = o[k];
+      delete o[k];
+    }
+  };
+  [st.hints, st.exnotes, st.repMax, st.locMode, st.groupOv, st.hintHide].forEach((o) => o && zieh(o));
+  const tausch = (a) => a.forEach((x, i) => x === alt && (a[i] = neu));
+  tausch(st.set.tracked);
+  st.set.tracked = [...new Set(st.set.tracked)];
+  tausch(st.hiddenEx);
+  Object.values(st.hiddenBy).forEach(tausch);
 }
 function exPrimary(name, slot) {
   if (st.groupOv[name]) return st.groupOv[name];
@@ -2139,6 +2378,7 @@ function isSmall(name) {
   return !!(e && SMALL.includes(e.g)) || st.custom.some((c) => c.n === name && SMALL.includes(c.g));
 }
 function stepFor(name) {
+  name = urName(name);
   if (/KG\)/.test(name)) return 0;
   if (isSmall(name)) return 1.25;
   return /Kabel/.test(name) ? 1.25 : 2.5;
@@ -3582,7 +3822,7 @@ function slotKopf(k, w, d, opt = {}) {
   const jeSatz = r.rirSaetze && r.sets > 1 && new Set(r.rirSaetze).size > 1;
   const rirInfo = slot.t === "BO" ? "" : jeSatz ? `RIR ${r.rirSaetze.map(fk).join(" · ")}${mehr}` : main ? `RIR ${fk(r.rir)}${mehr}` : P.deload ? `RIR ${fk(accRir(0, r.sets, P))}${mehr}` : r.sets > 1 ? "RIR 1–2 → 0" : "RIR 1";
   const pause = opt.pause ?? esc(pauseTxt(slot));
-  const meta = [`<b>${r.sets} × ${esc(String(r.reps))}</b>`, rirInfo, pause && `⏱ ${pause}`].filter(Boolean).join(" · ");
+  const meta = [`<b>${r.sets} × ${esc(String(r.reps))}</b>`, rirInfo, pause && `${UHR}${pause}`].filter(Boolean).join(" · ");
   const zeilen = [];
   if (r.vorwoche) zeilen.push(`<div class="info up">↑ angepasst – in Woche ${r.vorwoche.w} ${fk(r.vorwoche.kg)} kg × ${r.vorwoche.reps} geschafft</div>`);
   if (r.anpassung && r.kg !== r.planKg)
@@ -4210,9 +4450,11 @@ function unhideRow() {
 }
 
 /* ---------- Einstellungen: Liste und vier Unterseiten ---------- */
+/** Stoppuhr als Strichsymbol (statt des bunten Emojis). */
+const UHR = `<svg class="uhr" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 9v4l2.5 2.5M9 2h6M12 2v3M20 13a8 8 0 1 1-16 0 8 8 0 0 1 16 0z"/></svg>`;
 const SEITEN = [
   ["Plan", "▦", "Startwerte, Zyklus"],
-  ["Training", "⏱", "Ton, Display, Rekorde"],
+  ["Training", UHR, "Ton, Display, Rekorde"],
   ["Studios & Ziele", "◎", "Studios, Ziele, Körpergewicht"],
   ["Daten", "⇅", "Sicherung, Export, Import"],
 ];
@@ -4462,6 +4704,11 @@ function openSwap(sid) {
   $("#sheet").innerHTML = `<div class="grab"></div><h3>Übung anpassen</h3><p>${esc(slot.g)} · Änderungen gelten ab Woche ${w}.</p>
    <div class="frow2"><span>Sätze (normale Woche)</span></div><div class="setsel">${[1, 2, 3, 4, 5, 6].map((v) => `<button class="chip ${v === n ? "on" : ""}" data-setn="${v}">${v}</button>`).join("")}</div>
    ${next ? `<div class="frow2"><span>Supersatz mit „${esc(exName(next, w))}“<br><small class="muted">keine Pause dazwischen</small></span><button class="toggle ${c.ss ? "on" : ""}" data-ss="1" aria-label="Supersatz"></button></div>` : ""}
+   ${
+     MAIN_NAMES.includes(cur)
+       ? ""
+       : `<p style="margin-top:14px">Name – gilt überall, auch im Verlauf:</p><div class="addrow"><input id="renameIn" value="${esc(cur)}" autocapitalize="sentences"><button data-rename="${esc(cur)}">Umbenennen</button></div>`
+   }
    <div class="frow sel"><span>Muskelgruppe</span><select data-grpsel="${esc(cur)}">${GROUPS.map((g) => `<option value="${esc(g)}" ${exPrimary(cur, slot) === g ? "selected" : ""}>${esc(g)}</option>`).join("")}</select></div>
    ${locModeRow(cur)}
    <div class="frow sel"><span>Höchstens Wdh. pro Satz${st.repMax[cur] && st.repMax[cur].from > st.cycle ? `<small>ab Zyklus ${st.repMax[cur].from}</small>` : ""}</span><select data-repsel="${esc(cur)}">${[
@@ -5348,6 +5595,19 @@ const EINHEIT = {
 
 /** Antippen: data-Attribut → Aktion(Element, Wert). */
 const KLICK = {
+  async rename(t, alt) {
+    const neu = $("#renameIn").value.trim().replace(/\s+/g, " ");
+    if (!neu || neu === alt) return;
+    if (MAIN_NAMES.includes(neu)) return toast("So heißt schon eine Hauptübung");
+    const gibts = libEntry(neu) || exStats().some((e) => e.name === neu);
+    if (gibts && !(await ask(`„${neu}“ gibt es schon. Zusammenführen? Beide Übungen laufen dann unter diesem Namen, auch ihr Verlauf.`))) return;
+    snapUndo("Übung umbenannt");
+    umbenennen(alt, neu);
+    save();
+    render();
+    reopenPicker();
+    toast("Umbenannt in „" + neu + "“");
+  },
   act(t, v) {
     if (AKTION[v]) AKTION[v](t);
   },
@@ -6416,6 +6676,7 @@ function selfTest() {
       );
     const orte = ["home", "std", ...st.studios.map((x) => x.id)];
     for (const d in st.extra) (st.extra[d] || []).forEach((x) => ok(!x.ort || orte.includes(x.ort), `Eigene Übung ${x.ex}: unbekannter Ort ${x.ort}`));
+    for (const k in st.namen) ok(typeof st.namen[k] === "string" && st.namen[k].trim() && st.namen[k] !== k && !(st.namen[k] in st.namen) && !MAIN_NAMES.includes(k), `Umbenennung „${k}“ ungültig oder verkettet`);
     for (const k in st.ortWie) ok(st.studios.some((x) => x.id === st.ortWie[k]), `Studio-Gleichstellung ${k} zeigt auf ein Studio, das es nicht mehr gibt`);
     // Frühere Zyklen: Jeder archivierte Eintrag mit Gewicht und Namen ist für „zuletzt“ erreichbar, das Archiv bleibt lesbar
     const altN = Object.values(frueher().nach).reduce((a, l) => a + l.length, 0);
