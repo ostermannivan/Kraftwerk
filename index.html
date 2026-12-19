@@ -1689,7 +1689,7 @@ const KEY_KOPIE = "kraftwerk.v1.vor-11.26.2"; // Kopie des Zustands vor der Umwa
 const KEY_KOPIE3 = "kraftwerk.v1.vor-12.26.2"; // … und vor der Umwandlung von Datenformat 2 auf 3
 const KEY_KOPIE4 = "kraftwerk.v1.vor-12.26.3"; // … und von Datenformat 3 auf 4
 const KEY_DEFEKT = "kraftwerk.v1.defekt"; // nicht lesbarer Speicherinhalt wird hierhin gerettet
-const APPVER = "12.26.4";
+const APPVER = "12.26.5";
 const SCHEMA = 4; // Datenformat: 1 = bis 11.26.1, 2 = ab 11.26.2, 3 = ab 12.26.2 (ohne leere Einträge), 4 = ab 12.26.3 (RIR höchstens 3)
 
 function iso(d) {
@@ -2377,11 +2377,39 @@ function isSmall(name) {
   const e = libEntry(name);
   return !!(e && SMALL.includes(e.g)) || st.custom.some((c) => c.n === name && SMALL.includes(c.g));
 }
-function stepFor(name) {
+/**
+ * Gewichtsschritt einer Übung. loc: Ort der Einheit ("home" oder Studio-ID). Im Studio gibt es nur volle Raster:
+ * Maschinen in 5-kg-Stufen, Kurzhanteln in 2-kg-Stufen (20, 22, 24 …). Ohne loc gilt das Homegym.
+ */
+function stepFor(name, loc) {
+  const roh = name;
   name = urName(name);
   if (/KG\)/.test(name)) return 0;
+  const r = studioRaster(roh, loc);
+  if (r) return r;
   if (isSmall(name)) return 1.25;
   return /Kabel/.test(name) ? 1.25 : 2.5;
+}
+/** Feste Gewichtsstufen im Studio: 5 kg an Maschinen, 2 kg bei Kurzhanteln – sonst 0 (kein festes Raster). */
+function studioRaster(name, loc) {
+  if (!loc || loc === "home") return 0;
+  if (isMachine(name)) return 5;
+  if (/\bKH\b/.test(urName(name))) return 2;
+  return 0;
+}
+/**
+ * Setzt ein Gewicht auf das Studio-Raster. richtung: +1 nächste Stufe über alt, −1 nächste darunter, 0 nächstgelegene
+ * (bei Gleichstand die leichtere). Ohne Raster bleibt das Gewicht, wie es ist.
+ */
+function aufRaster(kg, name, loc, richtung, alt) {
+  const r = studioRaster(name, loc);
+  if (!r || kg == null) return kg;
+  const eps = 1e-9;
+  if (richtung > 0) return Math.floor(alt / r + eps) * r + r;
+  if (richtung < 0) return Math.max(0, Math.ceil(alt / r - eps) * r - r);
+  const u = Math.floor(kg / r + eps) * r,
+    o = u + r;
+  return kg - u <= o - kg + eps ? u : o;
 }
 function capReps(rg, name) {
   const c = st.repMax[name];
@@ -3157,14 +3185,25 @@ function suggest(name, lt, range, w, d) {
   if (!lt) return null;
   const um = zyklusStart(name, lt, range);
   if (um) return um;
-  const v = suggestRoh(name, lt, range, w, d);
+  let v = suggestRoh(name, lt, range, w, d);
+  // Im Studio auf die festen Stufen der Maschine bzw. der Kurzhanteln setzen
+  if (v && w) {
+    const loc = locOf(w, d ?? ui.d);
+    const ri = v.kg > lt.kg ? 1 : v.kg < lt.kg ? -1 : 0;
+    const kg = aufRaster(v.kg, name, loc, ri, lt.kg);
+    if (kg !== v.kg) {
+      const dk = kg - lt.kg;
+      v = { ...v, kg, d: dk > 0 ? "+" + fk(dk) : dk < 0 ? "−" + fk(-dk) : "±0", raster: true };
+    }
+  }
   // Erste Einheit nach einer Pause: schwächer ist erlaubt – kein Rückschritt, kein neuer Anlauf
   if (lt.nachPause && v && v.kg < lt.kg) return { kg: lt.kg, d: "±0 · nach der Pause" };
   return v;
 }
 function suggestRoh(name, lt, range, w, d) {
+  const loc = w ? locOf(w, d ?? ui.d) : null;
   if (w && stalled(name, w)) {
-    const st_ = stepFor(name);
+    const st_ = stepFor(name, loc);
     return { kg: Math.floor((lt.kg * 0.9) / st_) * st_, d: "Setback −10 %", setback: true };
   }
   const pr = String(range)
@@ -3172,7 +3211,7 @@ function suggestRoh(name, lt, range, w, d) {
     .map((x) => parseInt(x));
   const lo = pr[0],
     hi = pr[1] ?? pr[0];
-  const st_ = stepFor(name);
+  const st_ = stepFor(name, loc);
   if (st_ > 0 && lt.reduziert)
     return lt.first >= hi ? { kg: lt.kg, d: "±0 · alle Sätze mit diesem Gewicht schaffen" } : { kg: Math.max(0, lt.kg - st_), d: "−" + fk(st_) + " · letztes Mal nicht alle Sätze geschafft", reduziert: true };
   if (isSmall(name) && st_ > 0) {
@@ -4980,7 +5019,7 @@ function toggleSet(sid, i, kgDefault, force) {
           .map((x) => parseInt(x)),
         lo = rr[0],
         hi = rr[1] ?? rr[0],
-        stp = stepFor(exName(slot, ui.w)),
+        stp = stepFor(exName(slot, ui.w), locOf(ui.w, ui.d)),
         ri = num(s.rir);
       const key = ui.w + "|" + ui.d + "|" + sid;
       let nk = null,
@@ -4994,6 +5033,7 @@ function toggleSet(sid, i, kgDefault, force) {
           why = `Satz 1 war leicht (${rp} Wdh.${ri != null ? ", RIR " + fk(ri) : ""})`;
         }
       }
+      if (nk != null) nk = aufRaster(nk, exName(slot, ui.w), locOf(ui.w, ui.d), nk > kg ? 1 : -1, kg);
       if (nk != null && r.sets > 1) ui.adj[key] = { kg: nk, why };
       else delete ui.adj[key];
     }
@@ -5224,9 +5264,11 @@ function startTimer(sec, label) {
 }
 function tick() {
   if (!$("#timer").classList.contains("show")) return;
-  const r = Math.max(0, Math.round((tEnd - Date.now()) / 1000));
-  $("#tval").textContent = Math.floor(r / 60) + ":" + String(r % 60).padStart(2, "0");
-  $("#tbar").style.width = 100 * (1 - r / tTot) + "%";
+  // Nach Ablauf zählt die Uhr weiter: „−0:23“ heißt 23 Sekunden über der geplanten Pause
+  const r = Math.round((tEnd - Date.now()) / 1000),
+    a = Math.abs(r);
+  $("#tval").textContent = (r < 0 ? "−" : "") + Math.floor(a / 60) + ":" + String(a % 60).padStart(2, "0");
+  $("#tbar").style.width = 100 * Math.min(1, 1 - Math.max(0, r) / tTot) + "%";
   if (r <= 0 && !$("#timer").classList.contains("end")) {
     $("#timer").classList.add("end");
     $("#tlbl").textContent = "Pause vorbei – nächster Satz";
@@ -5857,7 +5899,7 @@ const KLICK = {
         r = rx(slot, ui.w),
         L = ensureLog(ui.w, ui.d, sid, r.sets);
       const nm = exName(slot, ui.w),
-        stp = Math.max(stepFor(nm), 1.25);
+        stp = Math.max(stepFor(nm, locOf(ui.w, ui.d)), 1.25);
       const ls = [...L.sets].reverse().find((z) => num(z.kg) != null);
       const base = ls ? num(ls.kg) : num(suggest(nm, lastTime(nm, ui.w, ui.d, sid), r.reps, ui.w, ui.d)?.kg);
       const dk = base ? Math.max(0, Math.round((base * 0.75) / stp) * stp) : null;
