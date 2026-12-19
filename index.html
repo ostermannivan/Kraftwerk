@@ -585,6 +585,9 @@ body:has(.sheet.show) #timer, body:has(#done.show) #timer{ display:none; }
 .ortwie{ margin:16px 0 0; }
 .uhr{ display:inline-block; width:13px; height:13px; margin-right:4px; vertical-align:-2px; fill:none; stroke:var(--gold); stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
 .iosrow .ico .uhr{ width:18px; height:18px; margin:0; vertical-align:0; stroke-width:1.8; }
+.erw{ margin:4px auto 14px; }
+.row .l{ min-width:0; }
+.row > .chip{ flex-shrink:0; margin-left:10px; }
 </style>
 </head>
 <body>
@@ -1689,7 +1692,7 @@ const KEY_KOPIE = "kraftwerk.v1.vor-11.26.2"; // Kopie des Zustands vor der Umwa
 const KEY_KOPIE3 = "kraftwerk.v1.vor-12.26.2"; // … und vor der Umwandlung von Datenformat 2 auf 3
 const KEY_KOPIE4 = "kraftwerk.v1.vor-12.26.3"; // … und von Datenformat 3 auf 4
 const KEY_DEFEKT = "kraftwerk.v1.defekt"; // nicht lesbarer Speicherinhalt wird hierhin gerettet
-const APPVER = "12.26.5";
+const APPVER = "12.26.6";
 const SCHEMA = 4; // Datenformat: 1 = bis 11.26.1, 2 = ab 11.26.2, 3 = ab 12.26.2 (ohne leere Einträge), 4 = ab 12.26.3 (RIR höchstens 3)
 
 function iso(d) {
@@ -2019,14 +2022,19 @@ function ladeZustand() {
   if (raw && (raw.schema || 1) < SCHEMA && !umwandlungFehler.length) flush();
 }
 
-let saveT = null;
-function flush() {
+let saveT = null,
+  _gespeichert = null;
+/** Schreibt den Zustand sofort. still = vom Abgleich selbst, löst keinen neuen Abgleich aus. */
+function flush(still) {
   clearTimeout(saveT);
+  const text = JSON.stringify(st);
   try {
-    localStorage.setItem(KEY, JSON.stringify(st));
+    localStorage.setItem(KEY, text);
   } catch (e) {
     toast("Speichern nicht möglich – Speicher voll?");
   }
+  if (!still && _gespeichert !== null && text !== _gespeichert) nachSpeichern();
+  _gespeichert = text;
 }
 function save() {
   clearTimeout(saveT);
@@ -3759,6 +3767,9 @@ function vBackupNote() {
   const now = new Date(),
     today = iso(now);
   if (st.backupSnooze === today) return "";
+  // Mit funktionierendem Abgleich liegt ohnehin eine Kopie auf GitHub – dann keine Erinnerung
+  const sy = syncInfo();
+  if (syncDaten() && sy.zuletzt && !sy.fehler && now - new Date(sy.zuletzt) < 8 * 864e5) return "";
   const last = st.lastBackup ? new Date(st.lastBackup) : null;
   const days = last ? Math.floor((now - last) / 864e5) : null;
   const due =
@@ -4492,10 +4503,11 @@ function unhideRow() {
 /** Stoppuhr als Strichsymbol (statt des bunten Emojis). */
 const UHR = `<svg class="uhr" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 9v4l2.5 2.5M9 2h6M12 2v3M20 13a8 8 0 1 1-16 0 8 8 0 0 1 16 0z"/></svg>`;
 const SEITEN = [
-  ["Plan", "▦", "Startwerte, Zyklus"],
-  ["Training", UHR, "Ton, Display, Rekorde"],
-  ["Studios & Ziele", "◎", "Studios, Ziele, Körpergewicht"],
-  ["Daten", "⇅", "Sicherung, Export, Import"],
+  ["Training", UHR, "Hinweise, Display, Ton, Zusatz-Rekorde"],
+  ["Plan & Zyklus", "▦", "Startwerte, Pause, Zyklus"],
+  ["Ziele & Körpergewicht", "◎", "Ziel-1RM, Gewichtsverlauf"],
+  ["Studios", "⌂", "Orte und ihre Geräte"],
+  ["Daten & Abgleich", "⇅", "Automatische Sicherung, iPad, Export"],
 ];
 function setInput(k, lab, sub, ph = "") {
   const s = st.set;
@@ -4516,7 +4528,6 @@ function secStartwerte() {
   return `<div class="sec form"><h3>Startwerte</h3>
    <div class="frow"><span>Startdatum<small>ein Montag</small></span><input type="date" data-set="start" value="${esc(s.start)}"></div>
    ${setInput("kb", "1RM Kniebeuge", "kg")}${setInput("bd", "1RM Bankdrücken", "kg")}${setInput("kh", "1RM Kreuzheben", "kg")}
-   ${setInput("round", "Rundung", "kleinster Gewichtsschritt in kg")}${setInput("wustart", "Aufwärm-Start", "kg – z. B. Stange + 2 × 25 kg")}
    <div class="frow"><span>Dein Name<small>für die Begrüßung</small></span><input data-set="name" value="${esc(s.name || "")}" placeholder="optional" style="text-align:left"></div>
 </div>`;
 }
@@ -4525,10 +4536,11 @@ function secRechen1RM() {
     const best = blockBest(l, b - 1);
     return best == null ? "noch offen" : f1(Math.round(blockBase(l, b) * 10) / 10) + " (bestes im Block " + (b - 1) + ": " + f1(Math.round(best * 10) / 10) + ")";
   };
-  return `<div class="sec form"><h3>Rechen-1RM Block 2 & 3</h3><p class="lead">Leer lassen = automatisch wie bei Rise'n'Grind: dein bestes geschätztes 1RM aus den Topsets des Vorblocks – nur wenn es gestiegen ist, höchstens + 5 %.</p>
+  return `<div class="sec form"><h3>Rechen-1RM Block 2 & 3</h3><p class="lead">Leer lassen = automatisch: dein bestes geschätztes 1RM aus den Topsets des Vorblocks – nur wenn es gestiegen ist, höchstens + 5 %.</p>
    ${setInput("kb2", "Kniebeuge Block 2", "automatisch: " + auto("kb", 2), "auto")}${setInput("bd2", "Bankdrücken Block 2", "automatisch: " + auto("bd", 2), "auto")}${setInput("kh2", "Kreuzheben Block 2", "automatisch: " + auto("kh", 2), "auto")}
    ${setInput("kb3", "Kniebeuge Block 3", "automatisch: " + auto("kb", 3), "auto")}${setInput("bd3", "Bankdrücken Block 3", "automatisch: " + auto("bd", 3), "auto")}${setInput("kh3", "Kreuzheben Block 3", "automatisch: " + auto("kh", 3), "auto")}
-   ${setInput("fpkb", "Faktor pausierte Kniebeuge", "Anteil vom Kniebeuge-1RM")}${setInput("fpbd", "Faktor pausiertes Bankdrücken", "Anteil vom Bank-1RM")}</div>`;
+   ${setInput("fpkb", "Faktor pausierte Kniebeuge", "Anteil vom Kniebeuge-1RM")}${setInput("fpbd", "Faktor pausiertes Bankdrücken", "Anteil vom Bank-1RM")}
+   ${setInput("round", "Rundung", "kleinster Gewichtsschritt in kg")}${setInput("wustart", "Aufwärm-Start", "kg – z. B. Stange + 2 × 25 kg")}</div>`;
 }
 function secZiele() {
   return `<div class="sec form"><h3>Ziele</h3><p class="lead">Ziel-1RM je Hauptübung. Optional mit Zieldatum – sonst gilt das Ende von Woche 15.</p>
@@ -4557,27 +4569,34 @@ function secImTraining() {
    <div class="frow"><span>Ton am Pausenende</span><button class="toggle ${s.sound ? "on" : ""}" data-toggle="sound" aria-label="Ton am Pausenende"></button></div></div>`;
 }
 function secSicherung() {
-  return `<div class="sec"><h3>Sicherung</h3><p class="lead">Die Daten liegen nur auf diesem Gerät. Exportiere regelmäßig eine Sicherung – z. B. nach jedem Block.</p>
-   <button class="btn gold" data-act="export">Sicherung exportieren</button>
+  return `<div class="sec"><h3>Sicherung als Datei</h3><p class="lead">Zum Aufheben außerhalb der App, z. B. in iCloud Drive.</p>
+   <button class="btn" data-act="export">Sicherung exportieren</button>
    <button class="btn" data-act="import">Sicherung importieren</button><input type="file" id="impfile" accept="application/json,.json" hidden>
-   <button class="btn" data-act="csv">Trainingsdaten als CSV (für Excel)</button>
+   <button class="btn" data-act="csv">Trainingsdaten als CSV (für Excel)</button></div>`;
+}
+/** Selten gebraucht: aufgeklappt nur auf Wunsch. */
+function erweitert(k, inhalt) {
+  return `<button class="linkbtn mehrzu erw" data-mehr="${k}">${ui.mehr[k] ? "Erweitert ausblenden" : "Erweitert …"}</button>${ui.mehr[k] ? inhalt : ""}`;
+}
+function secGefahr() {
+  return `<div class="sec"><h3>Zurücksetzen</h3>
    <button class="btn" data-act="cfgreset">Sätze & Supersätze zurücksetzen</button>
-   <button class="btn danger" data-act="reset">Alle Trainingsdaten löschen</button>
-   </div>`;
+   <button class="btn danger" data-act="reset">Alle Trainingsdaten löschen</button></div>`;
 }
 const SEITE = {
-  Plan: () => secPause() + secStartwerte() + secRechen1RM() + vCycles(),
-  Training: () => secZusatzRekorde() + secImTraining(),
-  "Studios & Ziele": () => vBody() + secZiele() + vStudios(),
-  Daten: () => secSicherung(),
+  Training: () => secImTraining() + secZusatzRekorde(),
+  "Plan & Zyklus": () => secStartwerte() + secPause() + vCycles() + erweitert("plan", secRechen1RM()),
+  "Ziele & Körpergewicht": () => secZiele() + vBody(),
+  Studios: () => vStudios(),
+  "Daten & Abgleich": () => secAbgleich() + secAutoSicherung() + secSicherung() + erweitert("daten", secGefahr()),
 };
 function vSet() {
   const g = ui.sgPage;
   if (g)
     return `<button class="iosback" data-sgp="">‹ Einstellungen</button><header class="top"><div class="weekhead"><h2>${esc(g)}</h2></div></header><div class="iospage">${SEITE[g]()}</div>`;
-  return `<header class="top"><div class="brand"><h1>Kraftwerk</h1></div><div class="weekhead"><h2>Einstellungen</h2><div class="sub">Alle Daten bleiben auf diesem iPhone.</div></div></header>
+  return `<header class="top"><div class="brand"><h1>Kraftwerk</h1></div><div class="weekhead"><h2>Einstellungen</h2><div class="sub">${esc(syncZeile())}</div></div></header>
   <div class="ioslist">${SEITEN.map(([n, ico, sub]) => `<button class="iosrow" data-sgp="${esc(n)}"><i class="ico">${ico}</i><span><b>${esc(n)}</b><small>${sub}</small></span><em>›</em></button>`).join("")}</div>
-  <div class="about"><span>Über Kraftwerk</span><small>15-Wochen-Powerbuilding · Version ${APPVER} · Daten nur auf diesem Gerät</small><button class="linkbtn" data-act="selftest">Selbsttest</button></div>`;
+  <div class="about"><span>Über Kraftwerk</span><small>15-Wochen-Powerbuilding · Version ${APPVER}</small><button class="linkbtn" data-act="selftest">Selbsttest</button></div>`;
 }
 
 /** Zeichnet die gewählte Ansicht neu. Ansichten lesen den Zustand nur – geschrieben wird ausschließlich in der Bedienung. */
@@ -5464,6 +5483,8 @@ function finishSession() {
   const s = st.sess[ui.w + "|" + ui.d];
   if (s) s.e = new Date().toISOString();
   flush();
+  autoSicherung(`Nach dem Training · Woche ${ui.w} · ${DAYS[ui.d].tag}`);
+  abgleichPlanen(1500);
 }
 function afterFinish() {
   clearInterval(tInt);
@@ -5525,6 +5546,44 @@ const AKTION = {
   // Sicherung
   export() {
     doExport();
+  },
+  async syncan() {
+    const repo = $("#syncRepo").value.trim().replace(/^https?:\/\/github\.com\//, "").replace(/\.git$/, "").replace(/\/+$/, ""),
+      token = $("#syncToken").value.trim();
+    if (!/^[\w.-]+\/[\w.-]+$/.test(repo)) return toast("Repository bitte als name/repository angeben");
+    if (!token) return toast("Bitte den Zugangsschlüssel einfügen");
+    const c = { repo, token };
+    toast("Verbinde …");
+    try {
+      await ghRepoPruefen(c);
+    } catch (e) {
+      return toast(String(e.message || e));
+    }
+    try {
+      localStorage.setItem(KEY_SYNC, JSON.stringify(c));
+      localStorage.removeItem(KEY_BASIS);
+      localStorage.removeItem(KEY_SYNCINFO);
+    } catch (e) {}
+    const r = await abgleichen({
+      frage: (rn) =>
+        ask(`Stand von GitHub übernehmen? Dort liegen ${Object.keys(rn.sess || {}).length} Einheiten. „Abbrechen“ führt beide Stände zusammen – bei Unterschieden gilt dieses Gerät. Dein jetziger Stand wird vorher automatisch gesichert.`),
+    });
+    render();
+    toast(r === "geholt" ? "Verbunden – Stand von GitHub übernommen" : r === "ok" ? "Verbunden – Stand hochgeladen" : r === "offline" ? "Verbunden – Abgleich, sobald Internet da ist" : "Verbunden, aber: " + (syncInfo().fehler || "Fehler"));
+  },
+  async syncjetzt() {
+    const r = await abgleichen();
+    toast(r === "geholt" ? "Neuer Stand vom anderen Gerät geholt" : r === "ok" ? "Alles abgeglichen" : r === "offline" ? "Kein Internet – später erneut" : "Abgleich fehlgeschlagen");
+    render();
+  },
+  async syncaus() {
+    if (!(await ask("Abgleich auf diesem Gerät beenden? Deine Daten bleiben hier und auf GitHub erhalten, der Schlüssel wird von diesem Gerät entfernt."))) return;
+    try {
+      [KEY_SYNC, KEY_BASIS, KEY_SYNCINFO].forEach((k) => localStorage.removeItem(k));
+    } catch (e) {}
+    clearTimeout(syncT);
+    render();
+    toast("Abgleich beendet");
   },
   neuladen() {
     flush();
@@ -5637,6 +5696,9 @@ const EINHEIT = {
 
 /** Antippen: data-Attribut → Aktion(Element, Wert). */
 const KLICK = {
+  autozurueck(t, i) {
+    autoZurueck(+i);
+  },
   async rename(t, alt) {
     const neu = $("#renameIn").value.trim().replace(/\s+/g, " ");
     if (!neu || neu === alt) return;
@@ -6259,6 +6321,314 @@ function leseSicherung(datei) {
   fr.readAsText(datei);
 }
 
+/* ==========================================================================
+   AUTOMATISCHE SICHERUNG UND ABGLEICH ZWISCHEN GERÄTEN
+   · Automatische Sicherung: Kopien des Zustands im eigenen Speicher der App (nach jedem Training, einmal täglich,
+     vor dem Wiederherstellen und bevor ein Abgleich etwas überschreibt). Die letzten AUTO_MAX bleiben.
+   · Abgleich: Der Zustand liegt als Datei kraftwerk.json in einem privaten GitHub-Repository. Zugangsschlüssel und
+     Repository stehen in einem eigenen Speicherschlüssel – nie in st, also auch nie in exportierten Sicherungen.
+     Ohne Internet (Keller) merkt sich die App, dass etwas offen ist, und gleicht ab, sobald wieder Netz da ist.
+     Zusammengeführt wird pro Eintrag gegen den zuletzt gemeinsamen Stand (Basis): Was nur auf einer Seite geändert
+     wurde, wird übernommen; ändern beide Seiten denselben Eintrag verschieden, gewinnt dieses Gerät.
+   ========================================================================== */
+const KEY_AUTO = "kraftwerk.v1.auto"; // Liste automatischer Sicherungen
+const KEY_SYNC = "kraftwerk.abgleich"; // { repo, token } – nur auf diesem Gerät
+const KEY_BASIS = "kraftwerk.abgleich.basis"; // zuletzt abgeglichener Stand (Text)
+const KEY_SYNCINFO = "kraftwerk.abgleich.info"; // { zuletzt, geholt, fehler, offen }
+const AUTO_MAX = 10;
+const SYNC_DATEI = "kraftwerk.json";
+
+/* ---------- Automatische Sicherung ---------- */
+function autoListe() {
+  try {
+    const l = JSON.parse(localStorage.getItem(KEY_AUTO) || "[]");
+    return Array.isArray(l) ? l : [];
+  } catch (e) {
+    return [];
+  }
+}
+/** Legt eine Kopie des aktuellen Zustands ab. Bei vollem Speicher fallen die ältesten Kopien zuerst weg. */
+function autoSicherung(grund) {
+  let l = autoListe();
+  const daten = JSON.stringify(st);
+  if (l[0] && l[0].daten === daten) return false; // nichts geändert seit der letzten Kopie
+  l.unshift({ t: new Date().toISOString(), grund, daten });
+  l = l.slice(0, AUTO_MAX);
+  while (l.length) {
+    try {
+      localStorage.setItem(KEY_AUTO, JSON.stringify(l));
+      return true;
+    } catch (e) {
+      l.pop();
+    }
+  }
+  return false;
+}
+/** Einmal am Tag beim Öffnen eine Kopie. */
+function autoSicherungTaeglich() {
+  const l = autoListe();
+  if (!st.onboarded || (l[0] && Date.now() - new Date(l[0].t) < 20 * 36e5)) return;
+  autoSicherung("Tägliche Sicherung");
+}
+function autoKurz(daten) {
+  try {
+    const d = JSON.parse(daten);
+    const n = Object.keys(d.sess || {}).length;
+    return `${n} ${n === 1 ? "Einheit" : "Einheiten"} · Zyklus ${d.cycle || 1}`;
+  } catch (e) {
+    return "nicht lesbar";
+  }
+}
+function secAutoSicherung() {
+  const l = autoListe();
+  const zeit = (t) => new Date(t).toLocaleString("de-DE", { weekday: "short", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+  return `<div class="sec"><h3>Automatische Sicherung</h3><p class="lead">Nach jedem Training und einmal am Tag legt die App selbst eine Kopie an – die letzten ${AUTO_MAX} bleiben. Sie schützt vor Fehlern und versehentlichem Löschen, nicht vor dem Verlust des Geräts. Dafür ist der Abgleich da.</p>
+   ${
+     l.length
+       ? l.map((x, i) => `<div class="row"><div class="l">${esc(zeit(x.t))}<small>${esc(x.grund)} · ${esc(autoKurz(x.daten))}</small></div><button class="chip" data-autozurueck="${i}">Zurückholen</button></div>`).join("")
+       : `<p class="lead small">Noch keine – die erste entsteht nach dem nächsten Training.</p>`
+   }</div>`;
+}
+async function autoZurueck(i) {
+  const x = autoListe()[i];
+  if (!x) return;
+  const zeit = new Date(x.t).toLocaleString("de-DE", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+  if (!(await ask(`Stand vom ${zeit} zurückholen? Der jetzige Stand wird vorher selbst gesichert.`))) return;
+  autoSicherung("Vor dem Zurückholen");
+  if (!importiere(x.daten)) return toast("Diese Sicherung ist nicht lesbar");
+  buildDays();
+  ui.w = currentWeek();
+  pickDay();
+  render();
+  toast("Stand vom " + zeit + " ist zurück");
+  abgleichPlanen(1000);
+}
+
+/* ---------- Abgleich: Hilfen ---------- */
+/** JSON mit sortierten Schlüsseln – zwei gleiche Stände ergeben denselben Text, egal in welcher Reihenfolge. */
+function festJSON(x) {
+  if (x === undefined) return "undefined";
+  if (x === null || typeof x !== "object") return JSON.stringify(x);
+  if (Array.isArray(x)) return "[" + x.map(festJSON).join(",") + "]";
+  return "{" + Object.keys(x).sort().filter((k) => x[k] !== undefined).map((k) => JSON.stringify(k) + ":" + festJSON(x[k])).join(",") + "}";
+}
+const gleichJ = (a, b) => festJSON(a) === festJSON(b);
+const istObjekt = (x) => x && typeof x === "object" && !Array.isArray(x);
+/**
+ * Dreiwege-Zusammenführung: b = gemeinsamer Stand, l = dieses Gerät, r = anderes Gerät.
+ * Geändert ist, was nicht mehr wie in b ist. Nur auf einer Seite geändert → diese Seite; beide gleich → egal;
+ * beide verschieden geändert → in Objekten eine Ebene tiefer weiter, sonst gewinnt l.
+ */
+function zusammenfuehren(b, l, r) {
+  if (gleichJ(l, r)) return l;
+  if (gleichJ(l, b)) return r;
+  if (gleichJ(r, b)) return l;
+  if (istObjekt(l) && istObjekt(r)) {
+    const bb = istObjekt(b) ? b : {},
+      m = {};
+    for (const k of new Set([...Object.keys(l), ...Object.keys(r)])) {
+      const v = zusammenfuehren(bb[k], l[k], r[k]);
+      if (v !== undefined) m[k] = v;
+    }
+    return m;
+  }
+  return l;
+}
+function syncDaten() {
+  try {
+    const c = JSON.parse(localStorage.getItem(KEY_SYNC) || "null");
+    return c && c.repo && c.token ? c : null;
+  } catch (e) {
+    return null;
+  }
+}
+function syncInfo() {
+  try {
+    return JSON.parse(localStorage.getItem(KEY_SYNCINFO) || "{}") || {};
+  } catch (e) {
+    return {};
+  }
+}
+function setzeSyncInfo(neu) {
+  try {
+    localStorage.setItem(KEY_SYNCINFO, JSON.stringify({ ...syncInfo(), ...neu }));
+  } catch (e) {}
+}
+function base64Text(text) {
+  const b = new TextEncoder().encode(text);
+  let s = "";
+  for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000));
+  return btoa(s);
+}
+const geraet = () => (/iPad/.test(navigator.userAgent) ? "iPad" : /iPhone/.test(navigator.userAgent) ? "iPhone" : "Browser");
+
+/* ---------- Abgleich: GitHub ---------- */
+// Gelesen wird über die GraphQL-Schnittstelle (POST): Service-Worker älterer Versionen speichern GET-Anfragen
+// zwischen und könnten sonst einen alten Stand liefern.
+async function ghFrage(c, query, variables) {
+  const res = await fetch("https://api.github.com/graphql", {
+    method: "POST",
+    cache: "no-store",
+    headers: { Authorization: "Bearer " + c.token, "Content-Type": "application/json" },
+    body: JSON.stringify({ query, variables }),
+  });
+  if (res.status === 401) throw new Error("Zugangsschlüssel ungültig oder abgelaufen");
+  if (!res.ok) throw new Error("GitHub antwortet mit Fehler " + res.status);
+  const j = await res.json();
+  if (j.errors && j.errors.length) throw new Error(j.errors[0].message || "GitHub-Fehler");
+  return j.data;
+}
+const repoTeile = (c) => {
+  const [owner, name] = c.repo.split("/");
+  return { owner, name };
+};
+async function ghRepoPruefen(c) {
+  const d = await ghFrage(c, "query($owner:String!,$name:String!){repository(owner:$owner,name:$name){isPrivate viewerPermission}}", repoTeile(c));
+  if (!d.repository) throw new Error("Repository nicht gefunden – Name richtig und Schlüssel dafür freigegeben?");
+  if (!d.repository.isPrivate) throw new Error("Das Repository ist öffentlich. Bitte ein privates nehmen – deine Trainingsdaten gehören nicht ins Netz.");
+  if (!["WRITE", "MAINTAIN", "ADMIN"].includes(d.repository.viewerPermission)) throw new Error("Der Schlüssel darf in diesem Repository nicht schreiben");
+}
+async function ghHole(c) {
+  const d = await ghFrage(
+    c,
+    `query($owner:String!,$name:String!,$expr:String!){repository(owner:$owner,name:$name){object(expression:$expr){... on Blob{oid text isTruncated}}}}`,
+    { ...repoTeile(c), expr: "HEAD:" + SYNC_DATEI },
+  );
+  if (!d.repository) throw new Error("Repository nicht gefunden");
+  const o = d.repository.object;
+  if (!o) return null;
+  if (o.isTruncated || o.text == null) throw new Error("Datei auf GitHub zu groß oder beschädigt");
+  return { sha: o.oid, text: o.text };
+}
+async function ghSchreibe(c, text, sha) {
+  const zeit = new Date().toLocaleString("de-DE", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+  const res = await fetch(`https://api.github.com/repos/${c.repo}/contents/${SYNC_DATEI}`, {
+    method: "PUT",
+    cache: "no-store",
+    headers: { Authorization: "Bearer " + c.token, Accept: "application/vnd.github+json", "Content-Type": "application/json" },
+    body: JSON.stringify({ message: `Abgleich · ${geraet()} · ${zeit} · Version ${APPVER}`, content: base64Text(text), ...(sha ? { sha } : {}) }),
+  });
+  if (res.status === 409 || res.status === 422) return "konflikt"; // inzwischen hat ein anderes Gerät geschrieben
+  if (res.status === 401) throw new Error("Zugangsschlüssel ungültig oder abgelaufen");
+  if (!res.ok) throw new Error("Hochladen fehlgeschlagen (" + res.status + ")");
+  return "ok";
+}
+
+/* ---------- Abgleich: Ablauf ---------- */
+let syncLaeuft = null,
+  syncT = null;
+/** Abgleich in ms Millisekunden anstoßen (mehrere Anstöße fallen zusammen). */
+function abgleichPlanen(ms) {
+  if (!syncDaten()) return;
+  clearTimeout(syncT);
+  syncT = setTimeout(() => abgleichen(), ms);
+}
+/** Gleicht ab. frage(text) entscheidet beim allerersten Abgleich, ob ein Stand von GitHub übernommen wird. */
+function abgleichen(opt = {}) {
+  if (!syncDaten()) return Promise.resolve("aus");
+  if (syncLaeuft) return syncLaeuft.then(() => abgleichen(opt));
+  syncLaeuft = abgleichSchritt(opt)
+    .catch((e) => {
+      const offline = !navigator.onLine || e instanceof TypeError; // fetch scheitert ohne Netz mit TypeError
+      setzeSyncInfo({ offen: true, fehler: offline ? null : String(e.message || e), offline });
+      return offline ? "offline" : "fehler";
+    })
+    .finally(() => {
+      syncLaeuft = null;
+      if (ui.tab === "set" && ui.sgPage === "Daten & Abgleich" && !document.querySelector("#app input:focus")) render();
+    });
+  return syncLaeuft;
+}
+async function abgleichSchritt(opt, versuch = 0) {
+  const c = syncDaten();
+  flush(true);
+  const fern = await ghHole(c);
+  const lokal = JSON.parse(JSON.stringify(st));
+  let basisText = null;
+  try {
+    basisText = localStorage.getItem(KEY_BASIS);
+  } catch (e) {}
+  let ziel,
+    geholt = false;
+  if (!fern) ziel = lokal;
+  else {
+    const r = JSON.parse(fern.text);
+    if ((r.schema || 1) > SCHEMA) throw new Error("Auf dem anderen Gerät läuft eine neuere Version – bitte diese App neu laden");
+    const rn = normalize(r);
+    if (!basisText) {
+      // Erster Abgleich auf diesem Gerät: Ist hier noch nichts trainiert, wird der Stand von GitHub übernommen.
+      const hierLeer = !Object.keys(st.sess).length;
+      const nimm = hierLeer || (opt.frage ? await opt.frage(rn) : false);
+      ziel = nimm ? rn : zusammenfuehren({}, lokal, rn);
+    } else {
+      const b = normalize(JSON.parse(basisText));
+      ziel = zusammenfuehren(b, lokal, rn);
+    }
+    if (!gleichJ(ziel, lokal)) {
+      // Etwas kommt vom anderen Gerät: vorher sichern, dann übernehmen
+      autoSicherung("Vor dem Abgleich");
+      st = normalize(ziel);
+      setzePlanLaenge();
+      ziel = JSON.parse(JSON.stringify(st));
+      flush(true);
+      buildDays();
+      geholt = true;
+      if (!document.querySelector("#sheet.show")) render();
+    }
+  }
+  const text = JSON.stringify(ziel);
+  if (!fern || !gleichJ(ziel, JSON.parse(fern.text))) {
+    const r = await ghSchreibe(c, text, fern && fern.sha);
+    if (r === "konflikt") {
+      if (versuch >= 2) throw new Error("Abgleich kollidiert mehrfach – später erneut versuchen");
+      return abgleichSchritt(opt, versuch + 1);
+    }
+  }
+  try {
+    localStorage.setItem(KEY_BASIS, text);
+  } catch (e) {}
+  setzeSyncInfo({ zuletzt: new Date().toISOString(), offen: false, fehler: null, offline: false, geholt: geholt ? new Date().toISOString() : syncInfo().geholt || null });
+  return geholt ? "geholt" : "ok";
+}
+/** Merkt sich nach jedem Speichern, dass etwas offen ist, und gleicht nach einer Weile ab. */
+function nachSpeichern() {
+  if (!syncDaten()) return;
+  setzeSyncInfo({ offen: true });
+  abgleichPlanen(20000);
+}
+
+/* ---------- Abgleich: Einstellungen ---------- */
+function syncZeile() {
+  const c = syncDaten(),
+    i = syncInfo();
+  if (!c) return "Alle Daten bleiben auf diesem Gerät.";
+  if (i.fehler) return "Abgleich: Problem – siehe Daten & Abgleich";
+  if (i.offen && i.offline) return "Abgleich wartet auf Internet";
+  return i.zuletzt ? "Abgleich mit GitHub · zuletzt " + new Date(i.zuletzt).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" }) : "Abgleich mit GitHub eingerichtet";
+}
+function secAbgleich() {
+  const c = syncDaten(),
+    i = syncInfo();
+  if (!c)
+    return `<div class="sec form"><h3>Abgleich iPhone ↔ iPad</h3><p class="lead">Dein Stand wird in einem privaten GitHub-Repository abgelegt. Jedes Gerät mit demselben Zugang holt ihn sich beim Öffnen. Ohne Internet trainierst du ganz normal – abgeglichen wird, sobald wieder Netz da ist. Jeder Abgleich ist dort zugleich eine Sicherung mit Verlauf.</p>
+   <div class="frow"><span>Repository<small>privat, z. B. name/kraftwerk-daten</small></span><input id="syncRepo" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="name/kraftwerk-daten" style="text-align:left"></div>
+   <div class="frow"><span>Zugangsschlüssel<small>GitHub-Token, nur „Contents“</small></span><input id="syncToken" type="password" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="github_pat_…" style="text-align:left"></div>
+   <button class="btn gold" data-act="syncan">Verbinden</button>
+   <p class="lead small" style="margin-top:8px">Der Schlüssel bleibt auf diesem Gerät und steht in keiner exportierten Sicherung.</p></div>`;
+  const zeit = (t) => (t ? new Date(t).toLocaleString("de-DE", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "noch nie");
+  const status = i.fehler
+    ? `<div class="info down">${esc(i.fehler)}</div>`
+    : i.offen && i.offline
+      ? `<div class="info">Ohne Internet – Änderungen werden hochgeladen, sobald wieder Netz da ist.</div>`
+      : i.offen
+        ? `<div class="info">Änderungen werden gleich hochgeladen.</div>`
+        : `<div class="info up">Alles abgeglichen.</div>`;
+  return `<div class="sec"><h3>Abgleich iPhone ↔ iPad</h3>
+   <div class="row"><div class="l">${esc(c.repo)}<small>zuletzt abgeglichen: ${zeit(i.zuletzt)}${i.geholt ? " · zuletzt etwas geholt: " + zeit(i.geholt) : ""}</small></div></div>
+   ${status}
+   <button class="btn gold" data-act="syncjetzt">Jetzt abgleichen</button>
+   <button class="btn" data-act="syncaus">Abgleich auf diesem Gerät beenden</button></div>`;
+}
 /* ---------- Ereignisse an die Tabellen binden ---------- */
 const HAPTIK = "[data-chk],[data-tkok],.day,.wk,[data-formstart],.fp,.mitem,.as-btn";
 function waehle(tabelle, el) {
@@ -6327,12 +6697,16 @@ function zeigePanne(e) {
 window.addEventListener("error", (e) => zeigePanne(e.error));
 window.addEventListener("unhandledrejection", (e) => zeigePanne(e.reason));
 document.addEventListener("visibilitychange", () => {
-  if (document.visibilityState === "hidden") flush();
-  else {
+  if (document.visibilityState === "hidden") {
+    flush();
+    if (syncInfo().offen) abgleichen();
+  } else {
     wake();
     tick();
+    abgleichPlanen(800); // beim Zurückkommen holen, was das andere Gerät inzwischen gemacht hat
   }
 });
+window.addEventListener("online", () => syncInfo().offen && abgleichPlanen(1500));
 
 /* ---------- Blatt nach unten ziehen (schließen) oder hochziehen (volle Höhe) ---------- */
 (function () {
@@ -6718,6 +7092,18 @@ function selfTest() {
       );
     const orte = ["home", "std", ...st.studios.map((x) => x.id)];
     for (const d in st.extra) (st.extra[d] || []).forEach((x) => ok(!x.ort || orte.includes(x.ort), `Eigene Übung ${x.ex}: unbekannter Ort ${x.ort}`));
+    // Abgleich: Zusammenführen pro Eintrag, Schlüssel nie im Zustand
+    {
+      const b = { log: { a: 1, b: 2 }, x: 1 },
+        l = { log: { a: 1, b: 3, c: 9 }, x: 1 },
+        r = { log: { a: 5, b: 2 }, x: 2 };
+      ok(gleichJ(zusammenfuehren(b, l, r), { log: { a: 5, b: 3, c: 9 }, x: 2 }), "Abgleich: Änderungen beider Geräte werden nicht zusammengeführt");
+      ok(gleichJ(zusammenfuehren(b, { log: { a: 1 }, x: 1 }, b), { log: { a: 1 }, x: 1 }), "Abgleich: Löschen auf einem Gerät geht verloren");
+      ok(gleichJ(zusammenfuehren(b, { log: { a: 7, b: 2 }, x: 1 }, { log: { a: 8, b: 2 }, x: 1 }), { log: { a: 7, b: 2 }, x: 1 }), "Abgleich: Bei Gleichzeitigkeit gewinnt nicht dieses Gerät");
+      ok(festJSON({ b: 1, a: [2, { d: 1, c: 2 }] }) === festJSON({ a: [2, { c: 2, d: 1 }], b: 1 }), "Abgleich: Reihenfolge der Felder verfälscht den Vergleich");
+      ok(!/github_pat_|ghp_/.test(JSON.stringify(st)), "Zugangsschlüssel steht im Zustand – er darf nicht in Sicherungen landen");
+      ok(autoListe().length <= AUTO_MAX && autoListe().every((x) => x.t && x.daten), "Automatische Sicherungen unvollständig");
+    }
     for (const k in st.namen) ok(typeof st.namen[k] === "string" && st.namen[k].trim() && st.namen[k] !== k && !(st.namen[k] in st.namen) && !MAIN_NAMES.includes(k), `Umbenennung „${k}“ ungültig oder verkettet`);
     for (const k in st.ortWie) ok(st.studios.some((x) => x.id === st.ortWie[k]), `Studio-Gleichstellung ${k} zeigt auf ein Studio, das es nicht mehr gibt`);
     // Frühere Zyklen: Jeder archivierte Eintrag mit Gewicht und Namen ist für „zuletzt“ erreichbar, das Archiv bleibt lesbar
@@ -6876,6 +7262,8 @@ if (navigator.storage && navigator.storage.persist) navigator.storage.persist().
 
 render();
 wake();
+autoSicherungTaeglich();
+abgleichPlanen(1200);
 if (umwandlungFehler.length) setTimeout(() => toast("Umwandlung auffällig – bitte Selbsttest öffnen"), 3600);
 </script>
 </body>

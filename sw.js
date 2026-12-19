@@ -1,5 +1,5 @@
 // Kraftwerk – Offline-Cache. Bei Updates die Versionsnummer erhöhen.
-const CACHE = "kraftwerk-12.26.5";
+const CACHE = "kraftwerk-12.26.6";
 const ASSETS = ["./", "./index.html", "./manifest.webmanifest", "./icon-180.png", "./icon-192.png", "./icon-512.png", "./splash-1080x2340.png", "./splash-1170x2532.png", "./splash-1179x2556.png", "./splash-1206x2622.png", "./splash-1284x2778.png", "./splash-1290x2796.png", "./splash-1320x2868.png", "./splash-750x1334.png"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting())); });
 self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
@@ -11,6 +11,8 @@ function networkFirst(req) {
 }
 self.addEventListener("fetch", e => {
   if (e.request.method !== "GET") return;
+  // Nur eigene Dateien zwischenspeichern – Anfragen an andere Seiten (z. B. GitHub für den Abgleich) immer frisch aus dem Netz
+  if (new URL(e.request.url).origin !== self.location.origin) return;
   if (e.request.mode === "navigate") { e.respondWith(networkFirst(e.request)); return; }
   e.respondWith(caches.match(e.request, { ignoreSearch: true }).then(hit => hit || fetch(e.request).then(res => {
     const copy = res.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)); return res;
