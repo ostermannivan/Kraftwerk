@@ -34,7 +34,7 @@ function chartBody(vals, nx) {
     Y = (v) => py + (Hd - 2 * py) * (1 - (v - mn) / (mx - mn));
   let g = `<svg class="chart" viewBox="0 0 ${Wd} ${Hd}" role="img" aria-label="Gewichtsverlauf">`;
   [mn + 1, (mn + mx) / 2, mx - 1].forEach((v) => {
-    g += `<line x1="${px}" x2="${Wd - 8}" y1="${Y(v)}" y2="${Y(v)}" stroke="#262A31"/><text x="${px - 4}" y="${Y(v) + 4}" fill="#8A8D94" font-size="10" text-anchor="end">${Math.round(v)}</text>`;
+    g += `<line x1="${px}" x2="${Wd - 8}" y1="${Y(v)}" y2="${Y(v)}" stroke="#38383A"/><text x="${px - 4}" y="${Y(v) + 4}" fill="#8D8D93" font-size="10" text-anchor="end">${Math.round(v)}</text>`;
   });
   g += `<polyline fill="none" stroke="var(--gold)" stroke-width="2" points="${vals.map(([w, v]) => X(w) + "," + Y(v)).join(" ")}"/>`;
   vals.forEach(([w, v]) => {
@@ -90,12 +90,16 @@ function unhideRow() {
 /* ---------- Einstellungen: Liste und vier Unterseiten ---------- */
 /** Stoppuhr als Strichsymbol (statt des bunten Emojis). */
 const UHR = `<svg class="uhr" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 9v4l2.5 2.5M9 2h6M12 2v3M20 13a8 8 0 1 1-16 0 8 8 0 0 1 16 0z"/></svg>`;
+const SYM = (p) => `<svg viewBox="0 0 24 24" aria-hidden="true">${p}</svg>`;
+const PFEIL_R = `<svg viewBox="0 0 9 15" aria-hidden="true"><path d="M1.5 1.5L7.5 7.5 1.5 13.5"/></svg>`;
+const PFEIL_L = `<svg viewBox="0 0 12 20" aria-hidden="true"><path d="M10 2L2 10l8 8"/></svg>`;
+// Name, Symbol, Untertitel, Farbe der Kachel
 const SEITEN = [
-  ["Training", UHR, "Hinweise, Display, Ton, Zusatz-Rekorde"],
-  ["Plan & Zyklus", "▦", "Startwerte, Pause, Zyklus"],
-  ["Ziele & Körpergewicht", "◎", "Ziel-1RM, Gewichtsverlauf"],
-  ["Studios", "⌂", "Orte und ihre Geräte"],
-  ["Daten & Abgleich", "⇅", "Automatische Sicherung, iPad, Export"],
+  ["Training", UHR, "Hinweise, Display, Ton, Zusatz-Rekorde", "orange"],
+  ["Plan & Zyklus", SYM('<rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/>'), "Startwerte, Pause, Zyklus", "blau"],
+  ["Ziele & Körpergewicht", SYM('<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r=".8" fill="#fff"/>'), "Ziel-1RM, Gewichtsverlauf", "rot"],
+  ["Studios", SYM('<path d="M3.5 11L12 4l8.5 7"/><path d="M5.5 9.5V20h13V9.5"/><path d="M10 20v-5h4v5"/>'), "Orte und ihre Geräte", "gruen"],
+  ["Daten & Abgleich", SYM('<path d="M8 20V5M4 9l4-4 4 4M16 4v15M12 15l4 4 4-4"/>'), "Automatische Sicherung, iPad, Export", "grau"],
 ];
 function setInput(k, lab, sub, ph = "") {
   const s = st.set;
@@ -181,9 +185,9 @@ const SEITE = {
 function vSet() {
   const g = ui.sgPage;
   if (g)
-    return `<button class="iosback" data-sgp="">‹ Einstellungen</button><header class="top"><div class="weekhead"><h2>${esc(g)}</h2></div></header><div class="iospage">${SEITE[g]()}</div>`;
+    return `<button class="iosback" data-sgp="">${PFEIL_L}Einstellungen</button><header class="top"><div class="weekhead"><h2>${esc(g)}</h2></div></header><div class="iospage">${SEITE[g]()}</div>`;
   return `<header class="top"><div class="brand"><h1>Kraftwerk</h1></div><div class="weekhead"><h2>Einstellungen</h2><div class="sub">${esc(syncZeile())}</div></div></header>
-  <div class="ioslist">${SEITEN.map(([n, ico, sub]) => `<button class="iosrow" data-sgp="${esc(n)}"><i class="ico">${ico}</i><span><b>${esc(n)}</b><small>${sub}</small></span><em>›</em></button>`).join("")}</div>
+  <div class="ioslist">${SEITEN.map(([n, ico, sub, farbe]) => `<button class="iosrow" data-sgp="${esc(n)}"><i class="ico c-${farbe}">${ico}</i><span><b>${esc(n)}</b><small>${sub}</small></span><em>${PFEIL_R}</em></button>`).join("")}</div>
   <div class="about"><span>Über Kraftwerk</span><small>15-Wochen-Powerbuilding · Version ${APPVER}</small><button class="linkbtn" data-act="selftest">Selbsttest</button></div>`;
 }
 

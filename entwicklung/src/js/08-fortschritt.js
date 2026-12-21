@@ -224,10 +224,10 @@ function chartE1() {
     Y = (v) => py + (Hd - 2 * py) * (1 - (v - min) / (max - min || 1));
   let g = `<svg class="chart" viewBox="0 0 ${Wd} ${Hd}" role="img" aria-label="e1RM-Verlauf">`;
   for (let v = min; v <= max; v += Math.max(10, Math.round((max - min) / 40) * 10)) {
-    g += `<line x1="${px}" x2="${Wd - 8}" y1="${Y(v)}" y2="${Y(v)}" stroke="#262A31" stroke-width="1"/><text x="${px - 4}" y="${Y(v) + 4}" fill="#8A8D94" font-size="10" text-anchor="end">${v}</text>`;
+    g += `<line x1="${px}" x2="${Wd - 8}" y1="${Y(v)}" y2="${Y(v)}" stroke="#38383A" stroke-width="1"/><text x="${px - 4}" y="${Y(v) + 4}" fill="#8D8D93" font-size="10" text-anchor="end">${v}</text>`;
   }
   [5, 10].forEach((w) => {
-    g += `<line x1="${X(w)}" x2="${X(w)}" y1="${py}" y2="${Hd - py}" stroke="#7F9CB8" stroke-opacity=".35" stroke-dasharray="3 3"/>`;
+    g += `<line x1="${X(w)}" x2="${X(w)}" y1="${py}" y2="${Hd - py}" stroke="#64D2FF" stroke-opacity=".35" stroke-dasharray="3 3"/>`;
   });
   series.forEach(([k, c]) => {
     const gl = num(st.set["goal" + k]);
@@ -237,7 +237,7 @@ function chartE1() {
   series.forEach(([k, c]) => {
     g += `<polyline fill="none" stroke="${c}" stroke-width="2" stroke-linejoin="round" points="${pts[k].map((v, i) => X(i) + "," + Y(v)).join(" ")}"/><circle cx="${X(pts[k].length - 1)}" cy="${Y(pts[k][pts[k].length - 1])}" r="3.5" fill="${c}"/>`;
   });
-  g += `<text x="${X(0)}" y="${Hd - 1}" fill="#8A8D94" font-size="10">Start</text><text x="${X(NW)}" y="${Hd - 1}" fill="#8A8D94" font-size="10" text-anchor="end">W${NW}</text></svg>`;
+  g += `<text x="${X(0)}" y="${Hd - 1}" fill="#8D8D93" font-size="10">Start</text><text x="${X(NW)}" y="${Hd - 1}" fill="#8D8D93" font-size="10" text-anchor="end">W${NW}</text></svg>`;
   return g + `<div class="legend">${series.map(([k, c, n]) => `<span><i style="background:${c}"></i>${n}</span>`).join("")}</div>`;
 }
 function vVolume() {

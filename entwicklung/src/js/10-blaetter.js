@@ -258,12 +258,12 @@ function openExDetail(name) {
     Y = (v) => py + (Hd - 2 * py) * (1 - (v - mn) / (mx - mn || 1));
   let g = `<svg class="chart" viewBox="0 0 ${Wd} ${Hd}">`;
   [...new Set([mn, mx])].forEach((v) => {
-    g += `<line x1="${px}" x2="${Wd - 8}" y1="${Y(v)}" y2="${Y(v)}" stroke="#262A31"/><text x="${px - 4}" y="${Y(v) + 4}" fill="#8A8D94" font-size="10" text-anchor="end">${fk(v)}</text>`;
+    g += `<line x1="${px}" x2="${Wd - 8}" y1="${Y(v)}" y2="${Y(v)}" stroke="#38383A"/><text x="${px - 4}" y="${Y(v) + 4}" fill="#8D8D93" font-size="10" text-anchor="end">${fk(v)}</text>`;
   });
   g +=
     `<polyline fill="none" stroke="var(--gold)" stroke-width="2" points="${ws.map((w) => X(w) + "," + Y(e.weeks[w].kg)).join(" ")}"/>` +
     ws.map((w) => `<circle cx="${X(w)}" cy="${Y(e.weeks[w].kg)}" r="3.5" fill="var(--gold2)"/>`).join("");
-  g += `<text x="${px}" y="${Hd - 1}" fill="#8A8D94" font-size="10">W1</text><text x="${Wd - 8}" y="${Hd - 1}" fill="#8A8D94" font-size="10" text-anchor="end">W${NW}</text></svg>`;
+  g += `<text x="${px}" y="${Hd - 1}" fill="#8D8D93" font-size="10">W1</text><text x="${Wd - 8}" y="${Hd - 1}" fill="#8D8D93" font-size="10" text-anchor="end">W${NW}</text></svg>`;
   $("#sheet").innerHTML = `<div class="grab"></div><h3>${esc(name)}</h3><p>${esc(e.g)} · Bestwert ${fk(e.best)} kg · ${e.n} Sätze</p>${g}
    <div style="margin-top:8px">${ws
      .slice()

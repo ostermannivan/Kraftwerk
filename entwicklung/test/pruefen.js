@@ -114,7 +114,7 @@ function falschesGitHub() {
         ui.tab = "rec";
         ui.ptab = t;
         render();
-        v.push(document.querySelector("#app").innerText);
+        v.push(document.querySelector("#app").textContent); // Inhalt, unabhängig von der Gestaltung (z. B. Großbuchstaben per CSS)
       }
       ui.tab = "train";
       render();
@@ -157,9 +157,9 @@ function falschesGitHub() {
       ui.sgPage = "Plan & Zyklus";
       ui.mehr = {};
       render();
-      const zu = !/Rechen-1RM/.test(document.querySelector("#app").innerText);
+      const zu = !/Rechen-1RM/.test(document.querySelector("#app").textContent);
       document.querySelector('[data-mehr="plan"]').click();
-      const auf = /Rechen-1RM/.test(document.querySelector("#app").innerText);
+      const auf = /Rechen-1RM/.test(document.querySelector("#app").textContent);
       ui.sgPage = null;
       return { seiten, aus, zu, auf };
     });
