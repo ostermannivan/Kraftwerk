@@ -1736,7 +1736,7 @@ const KEY_KOPIE = "kraftwerk.v1.vor-11.26.2"; // Kopie des Zustands vor der Umwa
 const KEY_KOPIE3 = "kraftwerk.v1.vor-12.26.2"; // … und vor der Umwandlung von Datenformat 2 auf 3
 const KEY_KOPIE4 = "kraftwerk.v1.vor-12.26.3"; // … und von Datenformat 3 auf 4
 const KEY_DEFEKT = "kraftwerk.v1.defekt"; // nicht lesbarer Speicherinhalt wird hierhin gerettet
-const APPVER = "12.26.8";
+const APPVER = "12.26.9";
 const SCHEMA = 4; // Datenformat: 1 = bis 11.26.1, 2 = ab 11.26.2, 3 = ab 12.26.2 (ohne leere Einträge), 4 = ab 12.26.3 (RIR höchstens 3)
 
 function iso(d) {
@@ -5017,7 +5017,7 @@ function openMore(sid) {
   const I = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
   openSheet(`<div class="grab"></div><h3>${esc(nm)}</h3>
     ${it("hint", I("M12 11v6M12 7.5h.01M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z"), "Hinweise und Technik", erste ? esc(erste) : "eigene Notizen eintragen")}
-    ${main ? "" : it("swap", I("M7 4L3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7"), "Übung tauschen", "Sätze, Supersatz, Muskelgruppe")}
+    ${main ? "" : it("swap", I("M7 4L3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7"), "Übung anpassen", "Sätze, Supersatz, Muskelgruppe")}
     ${slot.t === "TOP" ? "" : it("add", I("M12 5v14M5 12h14"), "Satz hinzufügen", `jetzt ${r.sets} ${r.sets === 1 ? "Satz" : "Sätze"}`)}
     ${slot.t === "TOP" || r.sets <= 1 ? "" : it("sub", I("M5 12h14"), "Satz entfernen", "")}
     ${it("pause", I("M12 9v4l2.5 2.5M9 2h6M20 13a8 8 0 1 1-16 0 8 8 0 0 1 16 0z"), "Pause ändern", "jetzt " + esc(pauseTxt(slot)))}
