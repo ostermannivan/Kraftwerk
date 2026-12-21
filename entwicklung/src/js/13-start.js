@@ -619,11 +619,14 @@ if (navigator.storage && navigator.storage.persist) navigator.storage.persist().
   const h = new Date().getHours();
   const gruss = h < 11 ? "Guten Morgen" : h < 17 ? "Hallo" : h < 22 ? "Guten Abend" : "Späte Einheit";
   const name = (st.set.name || "").trim();
-  $("#spw").innerHTML = "<span>Kraftwerk</span>";
+  $("#spw").innerHTML = "KRAFTWERK"
+    .split("")
+    .map((c, i) => `<span style="animation-delay:${i * 45}ms">${c}</span>`)
+    .join("");
   $("#spg").textContent = gruss + (name ? ", " + name : "") + ".";
   if (st.onboarded) $("#spd").textContent = "Woche " + ui.w + " · " + DAYS[ui.d].tag + (W(ui.w).deload ? " · Deload" : "");
   sp.addEventListener("click", () => sp.remove());
-  setTimeout(() => sp.remove(), 1400);
+  setTimeout(() => sp.remove(), 3400);
 })();
 
 render();
