@@ -513,7 +513,6 @@ body.typing #jumpset{ display:none; }
 .info.down{ color:var(--bronze); }
 .ex.aktiv{ box-shadow:inset 0 0 0 1.5px rgba(var(--gold-rgb),.6); background:var(--s1); }
 .ex.fertig{ background:var(--s1); }
-.ex.fertig .exname::after{ content:""; display:inline-block; width:20px; height:20px; margin-left:8px; border-radius:50%; vertical-align:-2px; background:var(--sage) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M5.5 10.5l3 3 6-7' stroke='%23fff' stroke-width='2.4' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/20px no-repeat; }
 .ex .sets{ margin-top:12px; }
 .rirb{ font:inherit; font-weight:600; }
 .rirb.ph{ color:var(--dim); font-weight:500; }
