@@ -350,6 +350,7 @@ function falschesGitHub() {
         for (let w = 1; w <= NW; w++) for (let d = 0; d < 4; d++) o[w + "|" + d] = locOf(w, d);
         return o;
       };
+      st.hauptort = { art: "home", ab: 1 }; // Ausgangslage, egal was in der Sicherung eingestellt ist
       const vorher = orte(),
         ab = currentWeek();
       const begonnen = (k) => st.studio[k] !== undefined || st.sess[k] || st.dates[k] || Object.keys(st.log).some((x) => x.startsWith(k + "|") && st.log[x].sets.some((z) => z.ok));
