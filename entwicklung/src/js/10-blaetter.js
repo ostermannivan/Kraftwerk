@@ -140,7 +140,7 @@ function openAdd(g) {
   const loc = DAYS[ui.d].studio ? "Studio" : "Homegym";
   const list = ortsListe(g, loc).filter((e) => !hidList().includes(e.n));
   ui.sheetCtx = ["add", g];
-  const hier = DAYS[ui.d].studio ? studioName(st.studioId[ui.w + "|" + ui.d]) : "Homegym";
+  const hier = DAYS[ui.d].studio ? studioName(studioVon(ui.w, ui.d)) : "Homegym";
   $("#sheet").innerHTML = `<div class="grab"></div><h3>Übung hinzufügen</h3><p>Zu „${esc(DAYS[ui.d].name)}“ ab Woche ${ui.w}.</p>
    <div class="addlbl">Gilt für</div><div class="chips cwrap addort"><button class="chip ${ui.addAlle ? "" : "on"}" data-addort="hier">Nur ${esc(hier)}</button><button class="chip ${ui.addAlle ? "on" : ""}" data-addort="alle">Homegym und alle Studios</button></div><div class="addlbl">Muskelgruppe</div>
    <div class="chips cwrap">${GROUPS.map((x) => `<button class="chip ${x === g ? "on" : ""}" data-addg="${esc(x)}">${esc(x)}</button>`).join("")}</div>
@@ -217,7 +217,7 @@ function openStudioPick() {
   const list = st.studios;
   $("#sheet").innerHTML =
     `<div class="grab"></div><h3>Wo trainierst du heute?</h3><p>Maschinen haben pro Studio eigene Gewichte, Hinweise und Geräteliste.</p>
-   ${list.map((s) => `<button class="opt" data-studiopick="${s.id}"><span class="n">${esc(s.name)}</span><span class="o">${s.id === st.curStudio ? "zuletzt" : ""}</span></button>`).join("")}
+   ${list.map((s) => `<button class="opt" data-studiopick="${s.id}"><span class="n">${esc(s.name)}</span>${s.id === st.curStudio ? `<span class="o">zuletzt</span>` : ""}</button>`).join("")}
    <div class="newrow"><input id="newStudio" placeholder="Neues Studio, z. B. FitX Nordhorn"><button class="chip on" data-act="studionew">Anlegen</button></div>
    ${list.length ? "" : `<button class="btn" data-studiopick="std">Ohne Namen weiter</button>`}<button class="btn" data-act="close">Abbrechen</button>`;
   showSheet();

@@ -29,6 +29,7 @@ function toggleSet(sid, i, kgDefault, force) {
   const L = ensureLog(ui.w, ui.d, sid, r.sets);
   const s = L.sets[i];
   s.ok = force ?? !s.ok;
+  if (s.ok) ortFesthalten(ui.w, ui.d);
   ui.pop = s.ok ? sid + "|" + i : null;
   let prevBest = null;
   const isMain = slot.t === "TOP" && ["kb", "bd", "kh"].includes(slot.lift) && !W(ui.w).deload;
@@ -154,7 +155,7 @@ function addExercise(name, g) {
   const G = ["Brust", "Latissimus", "Oberer Rücken", "Schulter vorne", "Quadrizeps", "Beinbeuger", "Gesäß"];
   const rt = G.includes(g) && /(LH|KH)\)/.test(name) ? "G" : "I";
   const s = { id: "x" + Date.now().toString(36), art: "Assistenz", g, ex: name, n: 2, rt, p: rt === "G" ? "2 min" : "1–1,5 min", from: ui.w };
-  if (!ui.addAlle) s.ort = DAYS[ui.d].studio ? st.studioId[ui.w + "|" + ui.d] || "std" : "home";
+  if (!ui.addAlle) s.ort = DAYS[ui.d].studio ? studioVon(ui.w, ui.d) : "home";
   st.extra[ui.d] = (st.extra[ui.d] || []).concat([s]);
   save();
   closeSheet();
@@ -221,6 +222,7 @@ function startCycle() {
   clearTraining();
   st.studio = {};
   st.studioId = {};
+  st.hauptort = { ...st.hauptort, ab: 1 };
   Object.assign(st.set, vals, { kb2: null, bd2: null, kh2: null, kb3: null, bd3: null, kh3: null, start: $("#nc_start").value || iso(nextMonday()) });
   st.cycle = cy + 1;
   flush();

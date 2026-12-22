@@ -163,6 +163,12 @@ const AKTION = {
   studionew() {
     addStudio($("#newStudio"), true);
   },
+  studiosort() {
+    st.studios = studiosNachBesuchen();
+    save();
+    render();
+    toast("Nach Besuchen sortiert");
+  },
   studioadd() {
     addStudio($("#newStudio2"), false);
   },
@@ -195,6 +201,7 @@ const EINHEIT = {
     if (!st.sess[k]) return;
     if (!started(ui.w, ui.d)) {
       delete st.sess[k];
+      ortLoesen(ui.w, ui.d);
       flush();
       render();
       toast("Training verworfen – keine Sätze erledigt");
@@ -343,6 +350,7 @@ const KLICK = {
     const k = ui.w + "|" + ui.d;
     if (+v) st.form[k] = +v;
     else delete st.form[k];
+    ortFesthalten(ui.w, ui.d);
     st.sess[k] = { s: new Date().toISOString(), e: null };
     save();
     closeSheet();
@@ -359,7 +367,8 @@ const KLICK = {
       openStudioPick();
       return;
     }
-    delete st.studio[k];
+    if (st.hauptort.art === "studio") st.studio[k] = false;
+    else delete st.studio[k];
     delete st.studioId[k];
     save();
     render();
@@ -367,6 +376,24 @@ const KLICK = {
   },
   studiopick(t, v) {
     if (!started(ui.w, ui.d)) applyStudio(v);
+  },
+  hauptort(t, v) {
+    if (v === st.hauptort.art) return;
+    setzeHauptort(v);
+    save();
+    render();
+    toast("Hauptort: " + (v === "studio" ? studioName(hauptStudio()) : "Homegym"));
+  },
+  studiorang(t, v) {
+    const [id, um] = v.split("|"),
+      i = st.studios.findIndex((s) => s.id === id),
+      j = i + +um;
+    if (i < 0 || j < 0 || j >= st.studios.length) return;
+    const l = st.studios.slice();
+    [l[i], l[j]] = [l[j], l[i]];
+    st.studios = l;
+    save();
+    render();
   },
   async studiodel(t, v) {
     if (!(await ask("Studio entfernen? Bisherige Einträge bleiben im Verlauf."))) return;

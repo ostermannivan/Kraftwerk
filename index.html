@@ -88,7 +88,13 @@ input, textarea, select{ font:inherit; color:var(--text); }
 .row .r{ text-align:right; }
 .row .r b{ font-family:var(--rund); font-weight:600; font-size:22px; color:var(--gold2); font-variant-numeric:tabular-nums; }
 .row .r small{ display:block; font-size:var(--fs-s); color:var(--muted); }
+.studiorow{ gap:8px; }
+.studiorow .l{ flex:1; overflow-wrap:anywhere; }
+.studiorow .rang{ flex:0 0 20px; font-family:var(--rund); font-size:var(--fs-xl); font-weight:600; color:var(--muted); }
+.studiorow .rang.eins{ color:var(--gold2); }
+.studiorow .chip:disabled{ opacity:.3; }
 .row > .chip{ flex-shrink:0; margin-left:10px; }
+.studiorow > .chip{ margin-left:0; }
 .form .frow{ display:flex; justify-content:space-between; align-items:center; gap:12px; padding:8px 0; min-height:44px; border-bottom:.5px solid var(--line); }
 .form .frow span{ font-size:var(--fs-xl); }
 .form .frow small{ display:block; font-size:var(--fs-sm); color:var(--muted); margin-top:1px; }
@@ -122,6 +128,7 @@ input, textarea, select{ font:inherit; color:var(--text); }
 /* Segment-Umschalter wie UISegmentedControl (iOS 26: Kapsel) */
 .seg{ display:grid; grid-template-columns:repeat(4,1fr); background:var(--fill); border-radius:var(--kapsel); padding:3px; margin:6px 0 18px; }
 .seg button{ height:32px; border-radius:var(--kapsel); font-size:var(--fs-sm); font-weight:500; color:var(--text); }
+.seg.zwei{ grid-template-columns:1fr 1fr; margin:6px 0 10px; }
 .seg button.on{ background:#636366; font-weight:600; box-shadow:0 3px 8px rgba(0,0,0,.12), 0 3px 1px rgba(0,0,0,.04); }
 .stats{ display:grid; grid-template-columns:repeat(3,1fr); gap:10px; }
 .stats div{ background:var(--s1); border-radius:var(--r3); padding:12px 12px 10px; text-align:left; display:flex; flex-direction:column-reverse; }
@@ -1735,7 +1742,7 @@ const KEY_KOPIE = "kraftwerk.v1.vor-11.26.2"; // Kopie des Zustands vor der Umwa
 const KEY_KOPIE3 = "kraftwerk.v1.vor-12.26.2"; // … und vor der Umwandlung von Datenformat 2 auf 3
 const KEY_KOPIE4 = "kraftwerk.v1.vor-12.26.3"; // … und von Datenformat 3 auf 4
 const KEY_DEFEKT = "kraftwerk.v1.defekt"; // nicht lesbarer Speicherinhalt wird hierhin gerettet
-const APPVER = "12.26.10";
+const APPVER = "12.26.11";
 const SCHEMA = 4; // Datenformat: 1 = bis 11.26.1, 2 = ab 11.26.2, 3 = ab 12.26.2 (ohne leere Einträge), 4 = ab 12.26.3 (RIR höchstens 3)
 
 function iso(d) {
@@ -1809,8 +1816,9 @@ function DEF() {
     comeback: {}, // nach einer Pause, je Trainingswoche: { art: "einstieg" | "block" | "normal", am, k (wiederholte Wochen) }
     tech: {}, // Intensitätstechniken
     // Orte
-    studios: [],
-    studio: {}, // "Woche|Tag": true = Studio-Variante
+    hauptort: { art: "home", ab: 1 }, // wo offene Einheiten ab Woche ab von selbst stattfinden: "home" | "studio" (= erstes Studio der Rangliste)
+    studios: [], // Reihenfolge = Rangliste
+    studio: {}, // "Woche|Tag": true = Studio-Variante, false = bewusst Homegym, ohne Eintrag = Hauptort
     studioId: {}, // "Woche|Tag": Studio
     curStudio: "std",
     rirAlt: null, // { cy, w }: Wochen dieses Zyklus vor w liefen noch mit den RIR-Vorgaben bis 4
@@ -2254,7 +2262,7 @@ function daysFor(w) {
     "|" +
     JSON.stringify(st.order) +
     "|" +
-    [0, 1, 2, 3].map((i) => (st.studio[w + "|" + i] ? st.studioId[w + "|" + i] || "std" : 0)).join("|");
+    [0, 1, 2, 3].map((i) => (studioAn(w, i) ? studioVon(w, i) : 0)).join("|");
   if (_dc[key]) return _dc[key];
   const ord = (key, list) => {
     const o = st.order[key];
@@ -2267,8 +2275,8 @@ function daysFor(w) {
   };
   const eigene = (i, stu) => extraFuer(w, i, stu);
   const out = BASE_DAYS.slice(0, 4).map((b, i) => {
-    const stu = sp !== i && !!st.studio[w + "|" + i] && b.studio;
-    const okey = sp === i ? b.id + "-push" : stu ? b.id + "-studio-" + (st.studioId[w + "|" + i] || "std") : b.id;
+    const stu = sp !== i && studioAn(w, i) && b.studio;
+    const okey = sp === i ? b.id + "-push" : stu ? b.id + "-studio-" + studioVon(w, i) : b.id;
     return {
       id: b.id,
       okey,
@@ -2285,7 +2293,7 @@ function daysFor(w) {
     out.push({ id: b.id, okey: "pul", name: "Pull", tag: "PULL", pull: true, slots: ord("pul", [...b.mix, ...eigene(4, false)]) });
   }
   if (gk != null) {
-    const stu = !!st.studio[w + "|" + gk];
+    const stu = studioAn(w, gk);
     out[gk] = { ...out[gk], okey: "gk" + gk + (stu ? "-studio" : ""), name: "Ganzkörper", tag: "GK", optional: false, studio: stu, gk: [gk, gk + 1] };
     out[gk].slots = ord(out[gk].okey, ganzkoerper(w, gk, stu));
     out[gk + 1] = { ...out[gk + 1], inGK: gk, slots: [] };
@@ -2337,7 +2345,7 @@ function tagFolge(w) {
 }
 /** Eigene Übungen eines Tages, die an diesem Ort gelten (ohne Ort = überall). */
 function extraFuer(w, i, stu) {
-  const ort = stu ? st.studioId[w + "|" + i] || "std" : "home";
+  const ort = stu ? studioVon(w, i) : "home";
   return (st.extra[i] || []).filter((x) => !x.ort || x.ort === ort);
 }
 function buildDays() {
@@ -2368,8 +2376,69 @@ function urName(n) {
   return n;
 }
 const isMachine = (n) => /Maschine/.test(n || "") || /Maschine/.test(urName(n) || "");
+/** Das Studio auf Platz 1 der Rangliste. */
+const hauptStudio = () => (st.studios[0] || {}).id || "std";
+/**
+ * Findet die Einheit im Studio statt? Ausdrücklich gewählte und begonnene Einheiten haben einen festen Eintrag (true/false).
+ * Ohne Eintrag gilt der Hauptort – aber nie für schon Trainiertes und nicht für Push/Pull-Tage (die gibt es nur im Homegym).
+ */
+function studioAn(w, d) {
+  const k = w + "|" + d,
+    v = st.studio[k];
+  if (v !== undefined) return !!v;
+  const h = st.hauptort;
+  return h.art === "studio" && w >= h.ab && d < 4 && st.wsplit[w] !== d && !st.sess[k] && !st.dates[k];
+}
+const studioVon = (w, d) => (st.studio[w + "|" + d] ? st.studioId[w + "|" + d] || "std" : hauptStudio());
+/** Hält den Ort einer Einheit fest, sobald sie beginnt – spätere Änderungen an Hauptort oder Rangliste lassen sie dann in Ruhe. */
+function ortFesthalten(w, d) {
+  const k = w + "|" + d;
+  if (st.studio[k] !== undefined) return;
+  const an = studioAn(w, d);
+  if (an) st.studioId[k] = hauptStudio();
+  st.studio[k] = an;
+}
+/** Verworfene Einheit: Entspricht ihr Ort dem Hauptort, folgt sie ihm wieder von selbst. */
+function ortLoesen(w, d) {
+  const k = w + "|" + d,
+    ort = locOf(w, d);
+  if (ort !== (st.hauptort.art === "studio" ? hauptStudio() : "home")) return;
+  delete st.studio[k];
+  delete st.studioId[k];
+}
+/** Hauptort umstellen: gilt ab der aktuellen Woche für alles, was noch nicht begonnen ist. */
+function setzeHauptort(art) {
+  const ab = currentWeek();
+  for (const k in st.log) {
+    const [w, d] = k.split("|").map(Number);
+    if (w >= ab && st.log[k].sets.some((z) => z.ok)) ortFesthalten(w, d);
+  }
+  st.hauptort = { art, ab };
+}
+/** Besuche je Studio über alle Zyklen: { id: { n, zuletzt } } */
+function studioBesuche() {
+  const out = {};
+  [...st.archive.map((a) => a.data || {}), st].forEach((D) => {
+    for (const k in D.studio || {}) {
+      const tag = ((D.sess || {})[k] || {}).s || (D.dates || {})[k];
+      if (!D.studio[k] || !tag) continue;
+      const id = ortGleich((D.studioId || {})[k] || "std"),
+        t = new Date(tag).getTime();
+      const b = out[id] || (out[id] = { n: 0, zuletzt: 0 });
+      b.n++;
+      b.zuletzt = Math.max(b.zuletzt, t);
+    }
+  });
+  return out;
+}
+/** Studios nach Zahl der Besuche, bei Gleichstand bleibt die bisherige Reihenfolge. */
+function studiosNachBesuchen() {
+  const b = studioBesuche(),
+    n = (s) => (b[s.id] || { n: 0 }).n;
+  return [...st.studios].sort((x, y) => n(y) - n(x));
+}
 function locOf(w, d) {
-  return st.studio[w + "|" + d] ? st.studioId[w + "|" + d] || "std" : "home";
+  return studioAn(w, d) ? studioVon(w, d) : "home";
 }
 /** Ort, unter dem Gewichte und Verlauf geführt werden: Ein Studio kann einem anderen gleichgestellt sein. */
 function ortGleich(loc) {
@@ -2507,7 +2576,7 @@ BASE_DAYS.forEach((b, d) => (b.studio || []).forEach((s) => (STUDIO_SLOT[s.id] =
 function swapOrt(sid, w) {
   const d = STUDIO_SLOT[sid];
   if (d === undefined) return null;
-  return st.studio[w + "|" + d] ? st.studioId[w + "|" + d] || "std" : st.curStudio;
+  return studioAn(w, d) ? studioVon(w, d) : st.curStudio;
 }
 /** Tag einer selbst hinzugefügten Übung (sonst undefined). */
 function extraTag(sid) {
@@ -3657,7 +3726,7 @@ function vTrain() {
   if (ss0 && !ss0.e) return vTrainLaeuft(w, d);
   let h = `<header class="top"><div class="brand"><h1>Kraftwerk</h1><span class="today">${dshort(from)} – ${dshort(to)}</span></div>${plateRing(coreDone)}
    <div class="weekhead"><h2><button class="wkpick" data-wkpick="1">Woche ${w} <i>▾</i></button>${P.deload ? ' <span class="dl">Deload</span>' : ""}</h2>
-   <div class="sub">${st.cycle > 1 ? "Zyklus " + st.cycle + " · " : ""}Block ${P.block} – ${P.deload ? "Erholung" : P.phase}${st.studio[w + "|" + d] && !DAYS[d].split && !DAYS[d].pull ? ` <span class="trialpill studio">${esc(studioName(locOf(w, d)))}</span>` : ""}</div></div>
+   <div class="sub">${st.cycle > 1 ? "Zyklus " + st.cycle + " · " : ""}Block ${P.block} – ${P.deload ? "Erholung" : P.phase}${studioAn(w, d) && !DAYS[d].split && !DAYS[d].pull ? ` <span class="trialpill studio">${esc(studioName(locOf(w, d)))}</span>` : ""}</div></div>
 </header>`;
   h +=
     `<div class="navsticky"><div class="navtitle">Woche ${w} · ${esc(DAYS[d].pull ? "Pull" : DAYS[d].split ? "Push" : DAYS[d].tag)}</div>${runBanner(w, d)}<div class="weeks">` +
@@ -3688,7 +3757,7 @@ function vTrain() {
     h += `<p class="lead small pausehinweis">${st.comeback[w].art === "einstieg" ? "Wiedereinstieg nach der Pause: Hauptübungen diese Woche leichter (mehr Reserve, Backoff −5 %)." : `Block ${W(w).block} nach der Pause neu gestartet – der Plan ist ${st.comeback[w].k} ${st.comeback[w].k === 1 ? "Woche" : "Wochen"} länger.`}</p>`;
   if (day.gk) h += `<p class="lead small">${day.gk.map((i) => BASE_DAYS[i].tag).join(" und ")} dieser Woche zusammengelegt: beide Hauptübungen und die Grundübungen, ungefähr so viele Sätze wie ein Training.</p>`;
   const canPlace = !day.pull && !day.split && BASE_DAYS[d].studio;
-  const onS = !!st.studio[w + "|" + d];
+  const onS = studioAn(w, d);
   if (weekDone(NW))
     h += `<div class="cyclecard"><b>Zyklus ${st.cycle} geschafft.</b><span>Bereit für die nächste Runde mit neuen Startwerten?</span><button class="chip on" data-act="cycle">Nächsten Zyklus starten</button></div>`;
   h += vBackupNote();
@@ -3699,7 +3768,7 @@ function vTrain() {
   h += vSessionFoot(w, d);
   if (canPlace && !started(w, d))
     h += onS
-      ? `<button class="linkbtn" data-place="home">Zurück zur Homegym-Variante</button>`
+      ? `<button class="linkbtn" data-place="home">${st.hauptort.art === "studio" ? "Heute im Homegym trainieren?" : "Zurück zur Homegym-Variante"}</button><button class="linkbtn" data-place="studio">Anderes Studio wählen</button>`
       : `<button class="linkbtn" data-place="studio">Heute im Studio trainieren?</button>`;
   const sp = st.wsplit[w],
     gk = st.wmerge[w];
@@ -4447,7 +4516,7 @@ function vHistory() {
       h += `<div class="grp">${esc(m)}</div>`;
       m0 = m;
     }
-    h += `<button class="exrow" data-sess-open="${s.w}|${s.d}"><div><b>${esc(s.tag)} · Woche ${s.w}${st.studio[s.w + "|" + s.d] ? " · " + esc(studioName(locOf(s.w, s.d))) : ""}</b><span>${s.date ? s.date.toLocaleDateString("de-DE", { weekday: "short", day: "2-digit", month: "2-digit" }) : ""}${s.dur ? " · " + fmtDur(s.dur) : ""}</span></div>
+    h += `<button class="exrow" data-sess-open="${s.w}|${s.d}"><div><b>${esc(s.tag)} · Woche ${s.w}${studioAn(s.w, s.d) ? " · " + esc(studioName(locOf(s.w, s.d))) : ""}</b><span>${s.date ? s.date.toLocaleDateString("de-DE", { weekday: "short", day: "2-digit", month: "2-digit" }) : ""}${s.dur ? " · " + fmtDur(s.dur) : ""}</span></div>
       <div class="r"><b class="${s.done ? "gain" : ""}">${s.done ? "✓" : s.ok + "/" + s.all}</b></div></button>`;
   });
   return h + vHistoryFrueher();
@@ -4500,8 +4569,24 @@ function chartBody(vals, nx) {
 function vStudios() {
   const list = st.studios;
   const ohne = Object.keys(st.studio).filter((k) => st.studio[k] && (st.studioId[k] || "std") === "std").length;
-  return `<div class="sec"><h3>Studios</h3><p class="lead small">Maschinen führen pro Studio eigene Gewichte, Hinweise und eine eigene Geräteliste.</p>
-   ${list.map((s) => `<div class="row"><div class="l">${esc(s.name)}</div><button class="chip" data-studiodel="${s.id}">Entfernen</button></div>`).join("")}
+  const imStudio = st.hauptort.art === "studio",
+    besuche = studioBesuche(),
+    mehrere = list.length > 1;
+  const info = (id) => {
+    const b = besuche[id];
+    return b ? `${b.n} ${b.n === 1 ? "Besuch" : "Besuche"} · zuletzt ${new Date(b.zuletzt).toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit" })}` : "noch kein Besuch";
+  };
+  return `<div class="sec"><h3>Hauptort</h3>
+   <div class="seg zwei" role="group" aria-label="Hauptort"><button class="${imStudio ? "" : "on"}" data-hauptort="home" aria-pressed="${!imStudio}">Homegym</button><button class="${imStudio ? "on" : ""}" data-hauptort="studio" aria-pressed="${imStudio}">Studio</button></div>
+   <p class="lead small">Offene Trainings stehen von selbst auf <b>${imStudio ? esc(studioName(hauptStudio())) : "Homegym"}</b>. Einen einzelnen Tag stellst du unten in der Trainingsansicht um.</p></div>
+  <div class="sec"><h3>${mehrere ? "Studios – deine Rangliste" : "Studios"}</h3><p class="lead small">${mehrere ? "Platz 1 ist dein Haupt-Studio, die Auswahl beim Training folgt dieser Reihenfolge. " : ""}Maschinen führen pro Studio eigene Gewichte, Hinweise und eine eigene Geräteliste.</p>
+   ${list
+     .map(
+       (s, i) =>
+         `<div class="row studiorow">${mehrere ? `<b class="rang ${i ? "" : "eins"}">${i + 1}</b>` : ""}<div class="l">${esc(s.name)}<small>${info(s.id)}</small></div>${mehrere ? `<button class="chip x" data-studiorang="${s.id}|-1" ${i ? "" : "disabled"} aria-label="${esc(s.name)} nach oben">↑</button><button class="chip x" data-studiorang="${s.id}|1" ${i < list.length - 1 ? "" : "disabled"} aria-label="${esc(s.name)} nach unten">↓</button>` : ""}<button class="chip x" data-studiodel="${s.id}" aria-label="${esc(s.name)} entfernen">✕</button></div>`,
+     )
+     .join("")}
+   ${mehrere && studiosNachBesuchen().some((s, i) => s !== list[i]) ? `<button class="linkbtn" data-act="studiosort">Nach Besuchen sortieren</button>` : ""}
    <div class="newrow"><input id="newStudio2" placeholder="Neues Studio"><button class="chip on" data-act="studioadd">Anlegen</button></div>
    ${
      ohne && list.length
@@ -4553,7 +4638,7 @@ const SEITEN = [
   ["Training", UHR, "Hinweise, Display, Ton, Zusatz-Rekorde", "orange"],
   ["Plan & Zyklus", SYM('<rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/>'), "Startwerte, Pause, Zyklus", "blau"],
   ["Ziele & Körpergewicht", SYM('<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r=".8" fill="#fff"/>'), "Ziel-1RM, Gewichtsverlauf", "rot"],
-  ["Studios", SYM('<path d="M3.5 11L12 4l8.5 7"/><path d="M5.5 9.5V20h13V9.5"/><path d="M10 20v-5h4v5"/>'), "Orte und ihre Geräte", "gruen"],
+  ["Studios", SYM('<path d="M3.5 11L12 4l8.5 7"/><path d="M5.5 9.5V20h13V9.5"/><path d="M10 20v-5h4v5"/>'), "Hauptort, Rangliste, Geräte", "gruen"],
   ["Daten & Abgleich", SYM('<path d="M8 20V5M4 9l4-4 4 4M16 4v15M12 15l4 4 4-4"/>'), "Automatische Sicherung, iPad, Export", "grau"],
 ];
 function setInput(k, lab, sub, ph = "") {
@@ -4843,7 +4928,7 @@ function openAdd(g) {
   const loc = DAYS[ui.d].studio ? "Studio" : "Homegym";
   const list = ortsListe(g, loc).filter((e) => !hidList().includes(e.n));
   ui.sheetCtx = ["add", g];
-  const hier = DAYS[ui.d].studio ? studioName(st.studioId[ui.w + "|" + ui.d]) : "Homegym";
+  const hier = DAYS[ui.d].studio ? studioName(studioVon(ui.w, ui.d)) : "Homegym";
   $("#sheet").innerHTML = `<div class="grab"></div><h3>Übung hinzufügen</h3><p>Zu „${esc(DAYS[ui.d].name)}“ ab Woche ${ui.w}.</p>
    <div class="addlbl">Gilt für</div><div class="chips cwrap addort"><button class="chip ${ui.addAlle ? "" : "on"}" data-addort="hier">Nur ${esc(hier)}</button><button class="chip ${ui.addAlle ? "on" : ""}" data-addort="alle">Homegym und alle Studios</button></div><div class="addlbl">Muskelgruppe</div>
    <div class="chips cwrap">${GROUPS.map((x) => `<button class="chip ${x === g ? "on" : ""}" data-addg="${esc(x)}">${esc(x)}</button>`).join("")}</div>
@@ -4920,7 +5005,7 @@ function openStudioPick() {
   const list = st.studios;
   $("#sheet").innerHTML =
     `<div class="grab"></div><h3>Wo trainierst du heute?</h3><p>Maschinen haben pro Studio eigene Gewichte, Hinweise und Geräteliste.</p>
-   ${list.map((s) => `<button class="opt" data-studiopick="${s.id}"><span class="n">${esc(s.name)}</span><span class="o">${s.id === st.curStudio ? "zuletzt" : ""}</span></button>`).join("")}
+   ${list.map((s) => `<button class="opt" data-studiopick="${s.id}"><span class="n">${esc(s.name)}</span>${s.id === st.curStudio ? `<span class="o">zuletzt</span>` : ""}</button>`).join("")}
    <div class="newrow"><input id="newStudio" placeholder="Neues Studio, z. B. FitX Nordhorn"><button class="chip on" data-act="studionew">Anlegen</button></div>
    ${list.length ? "" : `<button class="btn" data-studiopick="std">Ohne Namen weiter</button>`}<button class="btn" data-act="close">Abbrechen</button>`;
   showSheet();
@@ -5062,6 +5147,7 @@ function toggleSet(sid, i, kgDefault, force) {
   const L = ensureLog(ui.w, ui.d, sid, r.sets);
   const s = L.sets[i];
   s.ok = force ?? !s.ok;
+  if (s.ok) ortFesthalten(ui.w, ui.d);
   ui.pop = s.ok ? sid + "|" + i : null;
   let prevBest = null;
   const isMain = slot.t === "TOP" && ["kb", "bd", "kh"].includes(slot.lift) && !W(ui.w).deload;
@@ -5187,7 +5273,7 @@ function addExercise(name, g) {
   const G = ["Brust", "Latissimus", "Oberer Rücken", "Schulter vorne", "Quadrizeps", "Beinbeuger", "Gesäß"];
   const rt = G.includes(g) && /(LH|KH)\)/.test(name) ? "G" : "I";
   const s = { id: "x" + Date.now().toString(36), art: "Assistenz", g, ex: name, n: 2, rt, p: rt === "G" ? "2 min" : "1–1,5 min", from: ui.w };
-  if (!ui.addAlle) s.ort = DAYS[ui.d].studio ? st.studioId[ui.w + "|" + ui.d] || "std" : "home";
+  if (!ui.addAlle) s.ort = DAYS[ui.d].studio ? studioVon(ui.w, ui.d) : "home";
   st.extra[ui.d] = (st.extra[ui.d] || []).concat([s]);
   save();
   closeSheet();
@@ -5254,6 +5340,7 @@ function startCycle() {
   clearTraining();
   st.studio = {};
   st.studioId = {};
+  st.hauptort = { ...st.hauptort, ab: 1 };
   Object.assign(st.set, vals, { kb2: null, bd2: null, kh2: null, kb3: null, bd3: null, kh3: null, start: $("#nc_start").value || iso(nextMonday()) });
   st.cycle = cy + 1;
   flush();
@@ -5677,6 +5764,12 @@ const AKTION = {
   studionew() {
     addStudio($("#newStudio"), true);
   },
+  studiosort() {
+    st.studios = studiosNachBesuchen();
+    save();
+    render();
+    toast("Nach Besuchen sortiert");
+  },
   studioadd() {
     addStudio($("#newStudio2"), false);
   },
@@ -5709,6 +5802,7 @@ const EINHEIT = {
     if (!st.sess[k]) return;
     if (!started(ui.w, ui.d)) {
       delete st.sess[k];
+      ortLoesen(ui.w, ui.d);
       flush();
       render();
       toast("Training verworfen – keine Sätze erledigt");
@@ -5857,6 +5951,7 @@ const KLICK = {
     const k = ui.w + "|" + ui.d;
     if (+v) st.form[k] = +v;
     else delete st.form[k];
+    ortFesthalten(ui.w, ui.d);
     st.sess[k] = { s: new Date().toISOString(), e: null };
     save();
     closeSheet();
@@ -5873,7 +5968,8 @@ const KLICK = {
       openStudioPick();
       return;
     }
-    delete st.studio[k];
+    if (st.hauptort.art === "studio") st.studio[k] = false;
+    else delete st.studio[k];
     delete st.studioId[k];
     save();
     render();
@@ -5881,6 +5977,24 @@ const KLICK = {
   },
   studiopick(t, v) {
     if (!started(ui.w, ui.d)) applyStudio(v);
+  },
+  hauptort(t, v) {
+    if (v === st.hauptort.art) return;
+    setzeHauptort(v);
+    save();
+    render();
+    toast("Hauptort: " + (v === "studio" ? studioName(hauptStudio()) : "Homegym"));
+  },
+  studiorang(t, v) {
+    const [id, um] = v.split("|"),
+      i = st.studios.findIndex((s) => s.id === id),
+      j = i + +um;
+    if (i < 0 || j < 0 || j >= st.studios.length) return;
+    const l = st.studios.slice();
+    [l[i], l[j]] = [l[j], l[i]];
+    st.studios = l;
+    save();
+    render();
   },
   async studiodel(t, v) {
     if (!(await ask("Studio entfernen? Bisherige Einträge bleiben im Verlauf."))) return;
@@ -7137,6 +7251,7 @@ function selfTest() {
             ok(r.rirSaetze.length === r.sets && r.rirSaetze[r.sets - 1] === r.rir && r.rirSaetze.every((v, i) => i === 0 || v <= r.rirSaetze[i - 1]) && r.stufen.every((v, i) => i === 0 || v < r.stufen[i - 1]), `W${w}: RIR-Verlauf der Variante falsch`);
           }),
       );
+    ok(["home", "studio"].includes(st.hauptort.art) && st.hauptort.ab >= 1, "Hauptort ungültig");
     const orte = ["home", "std", ...st.studios.map((x) => x.id)];
     for (const d in st.extra) (st.extra[d] || []).forEach((x) => ok(!x.ort || orte.includes(x.ort), `Eigene Übung ${x.ex}: unbekannter Ort ${x.ort}`));
     // Abgleich: Zusammenführen pro Eintrag, Schlüssel nie im Zustand

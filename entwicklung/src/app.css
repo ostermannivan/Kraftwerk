@@ -66,7 +66,13 @@ input, textarea, select{ font:inherit; color:var(--text); }
 .row .r{ text-align:right; }
 .row .r b{ font-family:var(--rund); font-weight:600; font-size:22px; color:var(--gold2); font-variant-numeric:tabular-nums; }
 .row .r small{ display:block; font-size:var(--fs-s); color:var(--muted); }
+.studiorow{ gap:8px; }
+.studiorow .l{ flex:1; overflow-wrap:anywhere; }
+.studiorow .rang{ flex:0 0 20px; font-family:var(--rund); font-size:var(--fs-xl); font-weight:600; color:var(--muted); }
+.studiorow .rang.eins{ color:var(--gold2); }
+.studiorow .chip:disabled{ opacity:.3; }
 .row > .chip{ flex-shrink:0; margin-left:10px; }
+.studiorow > .chip{ margin-left:0; }
 .form .frow{ display:flex; justify-content:space-between; align-items:center; gap:12px; padding:8px 0; min-height:44px; border-bottom:.5px solid var(--line); }
 .form .frow span{ font-size:var(--fs-xl); }
 .form .frow small{ display:block; font-size:var(--fs-sm); color:var(--muted); margin-top:1px; }
@@ -100,6 +106,7 @@ input, textarea, select{ font:inherit; color:var(--text); }
 /* Segment-Umschalter wie UISegmentedControl (iOS 26: Kapsel) */
 .seg{ display:grid; grid-template-columns:repeat(4,1fr); background:var(--fill); border-radius:var(--kapsel); padding:3px; margin:6px 0 18px; }
 .seg button{ height:32px; border-radius:var(--kapsel); font-size:var(--fs-sm); font-weight:500; color:var(--text); }
+.seg.zwei{ grid-template-columns:1fr 1fr; margin:6px 0 10px; }
 .seg button.on{ background:#636366; font-weight:600; box-shadow:0 3px 8px rgba(0,0,0,.12), 0 3px 1px rgba(0,0,0,.04); }
 .stats{ display:grid; grid-template-columns:repeat(3,1fr); gap:10px; }
 .stats div{ background:var(--s1); border-radius:var(--r3); padding:12px 12px 10px; text-align:left; display:flex; flex-direction:column-reverse; }

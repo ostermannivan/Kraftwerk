@@ -459,6 +459,7 @@ function selfTest() {
             ok(r.rirSaetze.length === r.sets && r.rirSaetze[r.sets - 1] === r.rir && r.rirSaetze.every((v, i) => i === 0 || v <= r.rirSaetze[i - 1]) && r.stufen.every((v, i) => i === 0 || v < r.stufen[i - 1]), `W${w}: RIR-Verlauf der Variante falsch`);
           }),
       );
+    ok(["home", "studio"].includes(st.hauptort.art) && st.hauptort.ab >= 1, "Hauptort ungültig");
     const orte = ["home", "std", ...st.studios.map((x) => x.id)];
     for (const d in st.extra) (st.extra[d] || []).forEach((x) => ok(!x.ort || orte.includes(x.ort), `Eigene Übung ${x.ex}: unbekannter Ort ${x.ort}`));
     // Abgleich: Zusammenführen pro Eintrag, Schlüssel nie im Zustand

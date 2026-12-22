@@ -336,6 +336,78 @@ function falschesGitHub() {
     ok(sw.includes(`"kraftwerk-${ver}"`), "Cache-Name passt zur Version " + ver);
   }
 
+  teil("6 · Hauptort und Rangliste der Studios");
+  {
+    const p = await oeffne(8131, SICHERUNG);
+    const r = await p.evaluate(async () => {
+      const aus = {};
+      window.ask = async () => true;
+      st.onboarded = true;
+      const klick = (s) => document.querySelector("#app " + s).click();
+      const seite = () => ((ui.tab = "set"), (ui.sgPage = "Studios"), render());
+      const orte = () => {
+        const o = {};
+        for (let w = 1; w <= NW; w++) for (let d = 0; d < 4; d++) o[w + "|" + d] = locOf(w, d);
+        return o;
+      };
+      const vorher = orte(),
+        ab = currentWeek();
+      const begonnen = (k) => st.studio[k] !== undefined || st.sess[k] || st.dates[k] || Object.keys(st.log).some((x) => x.startsWith(k + "|") && st.log[x].sets.some((z) => z.ok));
+      const fest = Object.keys(vorher).filter(begonnen);
+      if (!st.studios.length) st.studios.push({ id: "sA", name: "Studio A" });
+      const erstes = st.studios[0].id;
+      st.studios.push({ id: "sB", name: "Studio B" });
+      seite();
+      klick('[data-hauptort="studio"]');
+      let o = orte();
+      aus.festBleibt = fest.every((k) => o[k] === vorher[k]);
+      aus.frueher = Object.keys(o).every((k) => parseInt(k) >= ab || o[k] === vorher[k]);
+      aus.offen = Object.keys(o).filter((k) => parseInt(k) >= ab && !fest.includes(k)).every((k) => o[k] === erstes);
+      // Rangliste: Studio B nach oben → offene Tage folgen, begonnene nicht
+      const w = NW - 1;
+      ui.w = w;
+      ui.d = 0;
+      buildDays();
+      aus.studioPlan = !!DAYS[0].studio;
+      ortFesthalten(w, 0);
+      st.sess[w + "|0"] = { s: new Date().toISOString(), e: null };
+      seite();
+      klick('[data-studiorang="sB|-1"]');
+      if (st.studios[0].id !== "sB") klick('[data-studiorang="sB|-1"]');
+      aus.rang = st.studios[0].id === "sB" && locOf(w, 1) === "sB" && locOf(w, 0) === erstes;
+      // Nach Besuchen: das gerade besuchte steht wieder oben
+      klick('[data-act="studiosort"]');
+      aus.sortiert = st.studios[0].id === erstes && !document.querySelector('#app [data-act="studiosort"]');
+      // einzelner Tag im Homegym trotz Hauptort Studio, überlebt Speichern und Laden
+      ui.tab = "train";
+      ui.w = w;
+      ui.d = 1;
+      render();
+      klick('[data-place="home"]');
+      flush();
+      uebernimm(JSON.parse(localStorage.getItem(KEY)));
+      aus.einzeln = locOf(w, 1) === "home" && locOf(w, 2) === erstes && st.hauptort.art === "studio";
+      // verworfene Einheit folgt wieder dem Hauptort
+      delete st.sess[w + "|0"];
+      ortLoesen(w, 0);
+      seite();
+      klick('[data-hauptort="home"]');
+      o = orte();
+      aus.zurueck = Object.keys(vorher).every((k) => o[k] === vorher[k]);
+      aus.breit = [...document.querySelectorAll("#app *")].filter((e) => e.getBoundingClientRect().right > innerWidth + 1).length;
+      aus.selbst = selfTest().errs;
+      return aus;
+    });
+    ok(r.festBleibt && r.frueher, "Hauptort Studio: Trainiertes, ausdrücklich Gewähltes und frühere Wochen bleiben");
+    ok(r.offen && r.studioPlan, "Hauptort Studio: offene Einheiten stehen auf Platz 1 der Rangliste, mit Studio-Übungen");
+    ok(r.rang, "Rangliste ändern: offene Einheiten folgen, die begonnene bleibt");
+    ok(r.sortiert, "nach Besuchen sortieren");
+    ok(r.einzeln, "einzelner Tag im Homegym, auch nach dem Laden");
+    ok(r.zurueck, "zurück auf Homegym: alles wie vorher");
+    ok(r.breit === 0 && r.selbst.length === 0 && p.fehler.length === 0, "nichts ragt über den Rand, Selbsttest und Laufzeit ohne Befund", JSON.stringify([r.breit, r.selbst.slice(0, 3), p.fehler]));
+    await p.ctx.close();
+  }
+
   console.log(`\n${zahl} Prüfungen · ${befunde.length} Befunde`);
   await browser.close();
   server.forEach((s) => s.close());

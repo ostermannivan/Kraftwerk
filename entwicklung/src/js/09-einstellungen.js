@@ -45,8 +45,24 @@ function chartBody(vals, nx) {
 function vStudios() {
   const list = st.studios;
   const ohne = Object.keys(st.studio).filter((k) => st.studio[k] && (st.studioId[k] || "std") === "std").length;
-  return `<div class="sec"><h3>Studios</h3><p class="lead small">Maschinen führen pro Studio eigene Gewichte, Hinweise und eine eigene Geräteliste.</p>
-   ${list.map((s) => `<div class="row"><div class="l">${esc(s.name)}</div><button class="chip" data-studiodel="${s.id}">Entfernen</button></div>`).join("")}
+  const imStudio = st.hauptort.art === "studio",
+    besuche = studioBesuche(),
+    mehrere = list.length > 1;
+  const info = (id) => {
+    const b = besuche[id];
+    return b ? `${b.n} ${b.n === 1 ? "Besuch" : "Besuche"} · zuletzt ${new Date(b.zuletzt).toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit" })}` : "noch kein Besuch";
+  };
+  return `<div class="sec"><h3>Hauptort</h3>
+   <div class="seg zwei" role="group" aria-label="Hauptort"><button class="${imStudio ? "" : "on"}" data-hauptort="home" aria-pressed="${!imStudio}">Homegym</button><button class="${imStudio ? "on" : ""}" data-hauptort="studio" aria-pressed="${imStudio}">Studio</button></div>
+   <p class="lead small">Offene Trainings stehen von selbst auf <b>${imStudio ? esc(studioName(hauptStudio())) : "Homegym"}</b>. Einen einzelnen Tag stellst du unten in der Trainingsansicht um.</p></div>
+  <div class="sec"><h3>${mehrere ? "Studios – deine Rangliste" : "Studios"}</h3><p class="lead small">${mehrere ? "Platz 1 ist dein Haupt-Studio, die Auswahl beim Training folgt dieser Reihenfolge. " : ""}Maschinen führen pro Studio eigene Gewichte, Hinweise und eine eigene Geräteliste.</p>
+   ${list
+     .map(
+       (s, i) =>
+         `<div class="row studiorow">${mehrere ? `<b class="rang ${i ? "" : "eins"}">${i + 1}</b>` : ""}<div class="l">${esc(s.name)}<small>${info(s.id)}</small></div>${mehrere ? `<button class="chip x" data-studiorang="${s.id}|-1" ${i ? "" : "disabled"} aria-label="${esc(s.name)} nach oben">↑</button><button class="chip x" data-studiorang="${s.id}|1" ${i < list.length - 1 ? "" : "disabled"} aria-label="${esc(s.name)} nach unten">↓</button>` : ""}<button class="chip x" data-studiodel="${s.id}" aria-label="${esc(s.name)} entfernen">✕</button></div>`,
+     )
+     .join("")}
+   ${mehrere && studiosNachBesuchen().some((s, i) => s !== list[i]) ? `<button class="linkbtn" data-act="studiosort">Nach Besuchen sortieren</button>` : ""}
    <div class="newrow"><input id="newStudio2" placeholder="Neues Studio"><button class="chip on" data-act="studioadd">Anlegen</button></div>
    ${
      ohne && list.length
@@ -98,7 +114,7 @@ const SEITEN = [
   ["Training", UHR, "Hinweise, Display, Ton, Zusatz-Rekorde", "orange"],
   ["Plan & Zyklus", SYM('<rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/>'), "Startwerte, Pause, Zyklus", "blau"],
   ["Ziele & Körpergewicht", SYM('<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r=".8" fill="#fff"/>'), "Ziel-1RM, Gewichtsverlauf", "rot"],
-  ["Studios", SYM('<path d="M3.5 11L12 4l8.5 7"/><path d="M5.5 9.5V20h13V9.5"/><path d="M10 20v-5h4v5"/>'), "Orte und ihre Geräte", "gruen"],
+  ["Studios", SYM('<path d="M3.5 11L12 4l8.5 7"/><path d="M5.5 9.5V20h13V9.5"/><path d="M10 20v-5h4v5"/>'), "Hauptort, Rangliste, Geräte", "gruen"],
   ["Daten & Abgleich", SYM('<path d="M8 20V5M4 9l4-4 4 4M16 4v15M12 15l4 4 4-4"/>'), "Automatische Sicherung, iPad, Export", "grau"],
 ];
 function setInput(k, lab, sub, ph = "") {

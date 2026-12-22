@@ -113,7 +113,7 @@ function daysFor(w) {
     "|" +
     JSON.stringify(st.order) +
     "|" +
-    [0, 1, 2, 3].map((i) => (st.studio[w + "|" + i] ? st.studioId[w + "|" + i] || "std" : 0)).join("|");
+    [0, 1, 2, 3].map((i) => (studioAn(w, i) ? studioVon(w, i) : 0)).join("|");
   if (_dc[key]) return _dc[key];
   const ord = (key, list) => {
     const o = st.order[key];
@@ -126,8 +126,8 @@ function daysFor(w) {
   };
   const eigene = (i, stu) => extraFuer(w, i, stu);
   const out = BASE_DAYS.slice(0, 4).map((b, i) => {
-    const stu = sp !== i && !!st.studio[w + "|" + i] && b.studio;
-    const okey = sp === i ? b.id + "-push" : stu ? b.id + "-studio-" + (st.studioId[w + "|" + i] || "std") : b.id;
+    const stu = sp !== i && studioAn(w, i) && b.studio;
+    const okey = sp === i ? b.id + "-push" : stu ? b.id + "-studio-" + studioVon(w, i) : b.id;
     return {
       id: b.id,
       okey,
@@ -144,7 +144,7 @@ function daysFor(w) {
     out.push({ id: b.id, okey: "pul", name: "Pull", tag: "PULL", pull: true, slots: ord("pul", [...b.mix, ...eigene(4, false)]) });
   }
   if (gk != null) {
-    const stu = !!st.studio[w + "|" + gk];
+    const stu = studioAn(w, gk);
     out[gk] = { ...out[gk], okey: "gk" + gk + (stu ? "-studio" : ""), name: "Ganzkörper", tag: "GK", optional: false, studio: stu, gk: [gk, gk + 1] };
     out[gk].slots = ord(out[gk].okey, ganzkoerper(w, gk, stu));
     out[gk + 1] = { ...out[gk + 1], inGK: gk, slots: [] };
@@ -196,7 +196,7 @@ function tagFolge(w) {
 }
 /** Eigene Übungen eines Tages, die an diesem Ort gelten (ohne Ort = überall). */
 function extraFuer(w, i, stu) {
-  const ort = stu ? st.studioId[w + "|" + i] || "std" : "home";
+  const ort = stu ? studioVon(w, i) : "home";
   return (st.extra[i] || []).filter((x) => !x.ort || x.ort === ort);
 }
 function buildDays() {
@@ -227,8 +227,69 @@ function urName(n) {
   return n;
 }
 const isMachine = (n) => /Maschine/.test(n || "") || /Maschine/.test(urName(n) || "");
+/** Das Studio auf Platz 1 der Rangliste. */
+const hauptStudio = () => (st.studios[0] || {}).id || "std";
+/**
+ * Findet die Einheit im Studio statt? Ausdrücklich gewählte und begonnene Einheiten haben einen festen Eintrag (true/false).
+ * Ohne Eintrag gilt der Hauptort – aber nie für schon Trainiertes und nicht für Push/Pull-Tage (die gibt es nur im Homegym).
+ */
+function studioAn(w, d) {
+  const k = w + "|" + d,
+    v = st.studio[k];
+  if (v !== undefined) return !!v;
+  const h = st.hauptort;
+  return h.art === "studio" && w >= h.ab && d < 4 && st.wsplit[w] !== d && !st.sess[k] && !st.dates[k];
+}
+const studioVon = (w, d) => (st.studio[w + "|" + d] ? st.studioId[w + "|" + d] || "std" : hauptStudio());
+/** Hält den Ort einer Einheit fest, sobald sie beginnt – spätere Änderungen an Hauptort oder Rangliste lassen sie dann in Ruhe. */
+function ortFesthalten(w, d) {
+  const k = w + "|" + d;
+  if (st.studio[k] !== undefined) return;
+  const an = studioAn(w, d);
+  if (an) st.studioId[k] = hauptStudio();
+  st.studio[k] = an;
+}
+/** Verworfene Einheit: Entspricht ihr Ort dem Hauptort, folgt sie ihm wieder von selbst. */
+function ortLoesen(w, d) {
+  const k = w + "|" + d,
+    ort = locOf(w, d);
+  if (ort !== (st.hauptort.art === "studio" ? hauptStudio() : "home")) return;
+  delete st.studio[k];
+  delete st.studioId[k];
+}
+/** Hauptort umstellen: gilt ab der aktuellen Woche für alles, was noch nicht begonnen ist. */
+function setzeHauptort(art) {
+  const ab = currentWeek();
+  for (const k in st.log) {
+    const [w, d] = k.split("|").map(Number);
+    if (w >= ab && st.log[k].sets.some((z) => z.ok)) ortFesthalten(w, d);
+  }
+  st.hauptort = { art, ab };
+}
+/** Besuche je Studio über alle Zyklen: { id: { n, zuletzt } } */
+function studioBesuche() {
+  const out = {};
+  [...st.archive.map((a) => a.data || {}), st].forEach((D) => {
+    for (const k in D.studio || {}) {
+      const tag = ((D.sess || {})[k] || {}).s || (D.dates || {})[k];
+      if (!D.studio[k] || !tag) continue;
+      const id = ortGleich((D.studioId || {})[k] || "std"),
+        t = new Date(tag).getTime();
+      const b = out[id] || (out[id] = { n: 0, zuletzt: 0 });
+      b.n++;
+      b.zuletzt = Math.max(b.zuletzt, t);
+    }
+  });
+  return out;
+}
+/** Studios nach Zahl der Besuche, bei Gleichstand bleibt die bisherige Reihenfolge. */
+function studiosNachBesuchen() {
+  const b = studioBesuche(),
+    n = (s) => (b[s.id] || { n: 0 }).n;
+  return [...st.studios].sort((x, y) => n(y) - n(x));
+}
 function locOf(w, d) {
-  return st.studio[w + "|" + d] ? st.studioId[w + "|" + d] || "std" : "home";
+  return studioAn(w, d) ? studioVon(w, d) : "home";
 }
 /** Ort, unter dem Gewichte und Verlauf geführt werden: Ein Studio kann einem anderen gleichgestellt sein. */
 function ortGleich(loc) {
@@ -366,7 +427,7 @@ BASE_DAYS.forEach((b, d) => (b.studio || []).forEach((s) => (STUDIO_SLOT[s.id] =
 function swapOrt(sid, w) {
   const d = STUDIO_SLOT[sid];
   if (d === undefined) return null;
-  return st.studio[w + "|" + d] ? st.studioId[w + "|" + d] || "std" : st.curStudio;
+  return studioAn(w, d) ? studioVon(w, d) : st.curStudio;
 }
 /** Tag einer selbst hinzugefügten Übung (sonst undefined). */
 function extraTag(sid) {

@@ -322,7 +322,7 @@ function vHistory() {
       h += `<div class="grp">${esc(m)}</div>`;
       m0 = m;
     }
-    h += `<button class="exrow" data-sess-open="${s.w}|${s.d}"><div><b>${esc(s.tag)} · Woche ${s.w}${st.studio[s.w + "|" + s.d] ? " · " + esc(studioName(locOf(s.w, s.d))) : ""}</b><span>${s.date ? s.date.toLocaleDateString("de-DE", { weekday: "short", day: "2-digit", month: "2-digit" }) : ""}${s.dur ? " · " + fmtDur(s.dur) : ""}</span></div>
+    h += `<button class="exrow" data-sess-open="${s.w}|${s.d}"><div><b>${esc(s.tag)} · Woche ${s.w}${studioAn(s.w, s.d) ? " · " + esc(studioName(locOf(s.w, s.d))) : ""}</b><span>${s.date ? s.date.toLocaleDateString("de-DE", { weekday: "short", day: "2-digit", month: "2-digit" }) : ""}${s.dur ? " · " + fmtDur(s.dur) : ""}</span></div>
       <div class="r"><b class="${s.done ? "gain" : ""}">${s.done ? "✓" : s.ok + "/" + s.all}</b></div></button>`;
   });
   return h + vHistoryFrueher();

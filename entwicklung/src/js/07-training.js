@@ -12,7 +12,7 @@ function vTrain() {
   if (ss0 && !ss0.e) return vTrainLaeuft(w, d);
   let h = `<header class="top"><div class="brand"><h1>Kraftwerk</h1><span class="today">${dshort(from)} – ${dshort(to)}</span></div>${plateRing(coreDone)}
    <div class="weekhead"><h2><button class="wkpick" data-wkpick="1">Woche ${w} <i>▾</i></button>${P.deload ? ' <span class="dl">Deload</span>' : ""}</h2>
-   <div class="sub">${st.cycle > 1 ? "Zyklus " + st.cycle + " · " : ""}Block ${P.block} – ${P.deload ? "Erholung" : P.phase}${st.studio[w + "|" + d] && !DAYS[d].split && !DAYS[d].pull ? ` <span class="trialpill studio">${esc(studioName(locOf(w, d)))}</span>` : ""}</div></div>
+   <div class="sub">${st.cycle > 1 ? "Zyklus " + st.cycle + " · " : ""}Block ${P.block} – ${P.deload ? "Erholung" : P.phase}${studioAn(w, d) && !DAYS[d].split && !DAYS[d].pull ? ` <span class="trialpill studio">${esc(studioName(locOf(w, d)))}</span>` : ""}</div></div>
 </header>`;
   h +=
     `<div class="navsticky"><div class="navtitle">Woche ${w} · ${esc(DAYS[d].pull ? "Pull" : DAYS[d].split ? "Push" : DAYS[d].tag)}</div>${runBanner(w, d)}<div class="weeks">` +
@@ -43,7 +43,7 @@ function vTrain() {
     h += `<p class="lead small pausehinweis">${st.comeback[w].art === "einstieg" ? "Wiedereinstieg nach der Pause: Hauptübungen diese Woche leichter (mehr Reserve, Backoff −5 %)." : `Block ${W(w).block} nach der Pause neu gestartet – der Plan ist ${st.comeback[w].k} ${st.comeback[w].k === 1 ? "Woche" : "Wochen"} länger.`}</p>`;
   if (day.gk) h += `<p class="lead small">${day.gk.map((i) => BASE_DAYS[i].tag).join(" und ")} dieser Woche zusammengelegt: beide Hauptübungen und die Grundübungen, ungefähr so viele Sätze wie ein Training.</p>`;
   const canPlace = !day.pull && !day.split && BASE_DAYS[d].studio;
-  const onS = !!st.studio[w + "|" + d];
+  const onS = studioAn(w, d);
   if (weekDone(NW))
     h += `<div class="cyclecard"><b>Zyklus ${st.cycle} geschafft.</b><span>Bereit für die nächste Runde mit neuen Startwerten?</span><button class="chip on" data-act="cycle">Nächsten Zyklus starten</button></div>`;
   h += vBackupNote();
@@ -54,7 +54,7 @@ function vTrain() {
   h += vSessionFoot(w, d);
   if (canPlace && !started(w, d))
     h += onS
-      ? `<button class="linkbtn" data-place="home">Zurück zur Homegym-Variante</button>`
+      ? `<button class="linkbtn" data-place="home">${st.hauptort.art === "studio" ? "Heute im Homegym trainieren?" : "Zurück zur Homegym-Variante"}</button><button class="linkbtn" data-place="studio">Anderes Studio wählen</button>`
       : `<button class="linkbtn" data-place="studio">Heute im Studio trainieren?</button>`;
   const sp = st.wsplit[w],
     gk = st.wmerge[w];
