@@ -13,7 +13,7 @@
   --bg:#000000; --s1:#1C1C1E; --s2:#2C2C2E; --s3:#3A3A3C; --line:rgba(84,84,88,.6); --hair:rgba(84,84,88,.42);
   --fill:rgba(118,118,128,.24); --fill2:rgba(118,118,128,.32); --inbg:rgba(118,118,128,.24); --inline:rgba(var(--gold-rgb),.45);
   /* Schrift (label · secondaryLabel · tertiaryLabel) und Systemfarben; Gold = Akzent */
-  --text:#FFFFFF; --silver:#D1D1D6; --muted:#8D8D93; --dim:#5E5E63;
+  --text:#FFFFFF; --silver:#D1D1D6; --muted:#8D8D93; --dim:#5E5E63; --vorgabe:#98989F;
   --gold:#CFAE6E; --gold2:#E4CFA0; --sage:#5DB97A; --bronze:#D99A5B; --steel:#8DB4D6; --red:#EE6A5F; --warn:#D99A5B; --blue:#0A84FF;
   /* Abgeleitete Töne */
   --ink:#1B1508; --ink-sage:#FFFFFF; --gold-bg:rgba(207,174,110,.14); --gold-bg2:rgba(207,174,110,.06); --sage-bg:rgba(93,185,122,.13); --cell:#2C2C2E; --pop:#2C2C2E;
@@ -141,7 +141,7 @@ input, textarea, select{ font:inherit; color:var(--text); }
 .note h3{ font-weight:600; margin:0 0 10px; color:var(--text); font-size:var(--fs-xl); }
 .note textarea{ width:100%; border-radius:var(--r2); border:0; padding:10px 12px; min-height:64px; font-size:var(--fs-l); background:var(--inbg); }
 .cell{ width:100%; text-align:center; font-family:var(--rund); font-weight:600; color:var(--text); -webkit-appearance:none; appearance:none; font-variant-numeric:tabular-nums; padding:0 4px; height:var(--feld); border-radius:var(--r2); background:var(--cell); border:0; font-size:18px; transition:background .2s ease; }
-.cell::placeholder{ font-weight:500; color:var(--dim); }
+.cell::placeholder{ font-weight:500; color:var(--vorgabe); }
 .cell:focus{ outline:none; background:var(--gold-bg); box-shadow:inset 0 0 0 1.5px var(--gold); }
 
 /* ---------- Kopf und Navigation ---------- */
@@ -252,6 +252,8 @@ section.ex .exl{ cursor:pointer; }
 .e1{ margin-top:6px; font-size:var(--fs-sm); color:var(--muted); }
 .e1.glow b{ animation:recglow 1.6s ease; }
 .swrap{ position:relative; overflow:hidden; border-radius:var(--r2); }
+/* Löschen-Knopf erst beim Wischen zeigen – sonst schimmert sein Rot an den runden Ecken durch */
+.swrap:not(.open) .swin:not([style*="translate"]) + .swdel{ visibility:hidden; transition:visibility 0s .25s; }
 .swrap.open .swin{ transform:translateX(-100px); }
 .swin{ position:relative; z-index:1; background:var(--bg); transition:transform .25s cubic-bezier(.2,.8,.2,1); }
 .sets .swrap{ margin-bottom:0; }
@@ -418,7 +420,9 @@ body.scrolled .iosback{ border-bottom-color:var(--hair); }
 /* ---------- Blätter, Menüs, Einblendungen ---------- */
 #timer.show{ display:block; }
 #timer{ position:fixed; display:none; top:0; bottom:auto; left:0; right:0; height:0; background:none; border:0; z-index:60; }
-#timer #tbar{ position:fixed; top:env(safe-area-inset-top,0px); left:0; height:3px; background:var(--gold); border-radius:0 3px 3px 0; transition:width .25s linear; }
+/* Fortschritt der Pause: füllt die Kapsel von links */
+#timer #tbar{ position:absolute; top:0; bottom:0; left:0; background:rgba(var(--gold-rgb),.16); transition:width .25s linear; }
+#timer .in > :not(#tbar){ position:relative; }
 #timer .t{ font-family:var(--rund); font-weight:600; font-size:28px; line-height:1.05; min-width:0; color:var(--gold2); font-variant-numeric:tabular-nums; }
 #timer .lbl{ flex:1 1 auto; min-width:0; font-size:var(--fs-sm); color:var(--silver); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 #timer button{ height:40px; border-radius:var(--kapsel); background:var(--fill2); border:0; padding:0 16px; white-space:nowrap; font-size:var(--fs-ml); font-weight:600; color:var(--text); flex:0 0 auto; }
@@ -426,8 +430,8 @@ body.scrolled .iosback{ border-bottom-color:var(--hair); }
 #timer .tx{ flex:1 1 auto; min-width:0; display:flex; flex-direction:column; }
 #timer.end .in{ animation:pulse 1.2s ease-in-out 3; }
 #timer.end .t{ color:var(--sage); }
-#timer.end #tbar{ background:var(--sage); width:100% !important; }
-#timer .in{ position:fixed; display:flex; align-items:center; gap:8px; margin:0; max-width:none; height:auto; background:var(--glass); -webkit-backdrop-filter:var(--glasfilter); backdrop-filter:var(--glasfilter); border:0; border-radius:var(--kapsel); box-shadow:inset 0 0 0 .5px var(--glasrand), 0 10px 30px rgba(0,0,0,.45); top:auto; bottom:calc(var(--tabunten) + var(--tabbar) + 12px); left:18px; right:18px; padding:8px 8px 8px 22px; }
+#timer.end #tbar{ background:rgba(var(--sage-rgb),.2); width:100% !important; }
+#timer .in{ position:fixed; overflow:hidden; display:flex; align-items:center; gap:8px; margin:0; max-width:none; height:auto; background:var(--glass); -webkit-backdrop-filter:var(--glasfilter); backdrop-filter:var(--glasfilter); border:0; border-radius:var(--kapsel); box-shadow:inset 0 0 0 .5px var(--glasrand), 0 10px 30px rgba(0,0,0,.45); top:auto; bottom:calc(var(--tabunten) + var(--tabbar) + 12px); left:18px; right:18px; padding:8px 8px 8px 22px; }
 .sheetbg{ position:fixed; inset:0; background:rgba(0,0,0,.5); z-index:40; display:none; }
 .sheetbg.show{ display:block; animation:fadeIn .2s ease; opacity:0; animation-fill-mode:forwards; }
 .sheet{ position:fixed; left:0; right:0; bottom:0; z-index:41; background:var(--s1); border-radius:var(--r5) var(--r5) 0 0; max-height:82vh; overflow-y:auto; padding:6px 18px calc(26px + env(safe-area-inset-bottom,0px)); transform:translateY(100%); transition:transform .25s ease; box-shadow:0 -10px 40px rgba(0,0,0,.4); }
@@ -478,6 +482,8 @@ body.scrolled .iosback{ border-bottom-color:var(--hair); }
 #pop::after{ content:""; position:absolute; left:18px; bottom:-5px; width:10px; height:10px; background:var(--pop); transform:rotate(45deg); }
 #jumpset{ position:fixed; right:18px; bottom:calc(var(--tabunten) + var(--tabbar) + 14px); z-index:25; display:none; background:var(--gold); color:var(--ink); font-weight:600; font-size:var(--fs-ml); border-radius:var(--kapsel); padding:10px 16px; box-shadow:0 8px 20px rgba(0,0,0,.45); }
 #jumpset.show{ display:block; animation:fadeIn .2s ease; }
+/* Läuft die Pause, sitzt der Sprung-Knopf darüber statt dahinter */
+body:has(#timer.show) #jumpset{ bottom:calc(var(--tabunten) + var(--tabbar) + 86px); }
 body.typing #jumpset{ display:none; }
 #ctxbg{ z-index:75; }
 /* Rückfrage wie ein iOS-Aktionsblatt */
@@ -522,7 +528,7 @@ body.typing #jumpset{ display:none; }
 .ex.fertig{ background:var(--s1); }
 .ex .sets{ margin-top:12px; }
 .rirb{ font:inherit; font-weight:600; }
-.rirb.ph{ color:var(--dim); font-weight:500; }
+.rirb.ph{ color:var(--vorgabe); font-weight:500; }
 .sstag{ display:inline-flex; align-items:center; justify-content:center; width:20px; height:20px; border-radius:6px; font-size:12px; font-weight:700; color:#000; background:var(--gold2); margin-right:8px; vertical-align:2px; }
 .sstag.B{ background:var(--steel); }
 .set .no .sstag{ margin:0; }
