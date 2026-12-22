@@ -90,6 +90,8 @@ const ui = {
 };
 
 /* ---------- Blätter ---------- */
+/** Übungen, die eine Kniebeugebewegung nachahmen – dafür zuerst vorgeschlagen. */
+const KNIEBEUGE = /knieb|squat|hackenschmidt|beinpresse/i;
 function openSwap(sid) {
   const d = ui.d,
     slot = slotFor(d, sid),
@@ -101,8 +103,26 @@ function openSwap(sid) {
     i = sl.indexOf(slot),
     next = sl[i + 1] && !sl[i + 1].t ? sl[i + 1] : null;
   const loc = DAYS[d].studio ? "Studio" : "Homegym";
-  const list = ortsListe(slot.g, loc).filter((e) => !hidList().includes(e.n) || e.n === cur);
+  const alle = ortsListe(slot.g, loc).filter((e) => !hidList().includes(e.n) || e.n === cur);
+  // Bei der Kniebeuge-Variante stehen Übungen mit Kniebeugebewegung oben
+  const variante = sid === VARIANTE,
+    beuge = (e) => !variante || KNIEBEUGE.test(e.n),
+    list = alle.filter((e) => beuge(e) && !(variante && e.n === D.MAIN.kb)),
+    rest = alle.filter((e) => !beuge(e));
+  // Reihenfolge: Plan, beidbeinige Kniebeugen und ihre Maschinen, Beinpressen, einbeinige Formen
+  const rang = (e) => (e.n === slot.ex ? 0 : /beinpresse/i.test(e.n) ? 2 : /split|goblet|cyclist|sissy|pistol/i.test(e.n) ? 4 : isMachine(e.n) || /Multipresse/.test(e.n) ? 1 : 3);
+  if (variante) list.sort((a, b) => rang(a) - rang(b));
+  const zeile = (e) => `<div class="swrap" data-sw="lib|${esc(e.n)}"><div class="swin"><button class="opt ${e.n === cur ? "cur" : ""}" data-pick="${esc(e.n)}"><span class="n">${nameHtml(e.n)}</span><span class="o">${e.n === slot.ex ? "Plan" : esc(e.o)}</span></button></div><button class="swdel" data-del="lib|${esc(e.n)}">Löschen</button></div>`;
+  const auswahl = `${list.map(zeile).join("")}${rest.length ? `<div class="addlbl">Weitere Übungen für ${esc(slot.g)}</div>${rest.map(zeile).join("")}` : ""}
+   ${unhideRow()}<div class="addrow"><input id="customName" placeholder="Eigene Übung (${esc(slot.g)} · ${loc})"><button data-addcustom="1">Hinzufügen</button></div>`;
   ui.sheetCtx = ["swap", sid];
+  $("#sheet").dataset.sid = sid;
+  if (slot.t) {
+    const hier = DAYS[d].studio ? studioName(studioVon(w, d)) : "Homegym";
+    $("#sheet").innerHTML = `<div class="grab"></div><h3>Übung tauschen</h3><p>Statt der pausierten Kniebeuge, ab Woche ${w} – nur für ${esc(hier)}. Getauscht richtet sich das Gewicht danach, was du beim letzten Mal geschafft hast.${loc === "Studio" ? "" : " Maschinen wie Hackenschmidt erscheinen, wenn der Tag auf Studio steht."}</p>
+     ${auswahl}<button class="btn" data-act="close">Fertig</button>`;
+    return showSheet();
+  }
   $("#sheet").innerHTML = `<div class="grab"></div><h3>Übung anpassen</h3><p>${esc(slot.g)} · Änderungen gelten ab Woche ${w}.</p>
    <div class="frow2"><span>Sätze (normale Woche)</span></div><div class="setsel">${[1, 2, 3, 4, 5, 6].map((v) => `<button class="chip ${v === n ? "on" : ""}" data-setn="${v}">${v}</button>`).join("")}</div>
    ${next ? `<div class="frow2"><span>Supersatz mit „${esc(exName(next, w))}“<br><small class="muted">keine Pause dazwischen</small></span><button class="toggle ${c.ss ? "on" : ""}" data-ss="1" aria-label="Supersatz"></button></div>` : ""}
@@ -122,16 +142,14 @@ function openSwap(sid) {
        return `<option value="${n}" ${on ? "selected" : ""}>${n || "frei"}</option>`;
      })
      .join("")}</select></div>
-   <div class="frow2"><span>Reihenfolge</span><div class="chips"><button class="chip" data-move="-1">↑ nach oben</button><button class="chip" data-move="1">↓ nach unten</button></div></div>
+   ${slot.fest ? "" : `<div class="frow2"><span>Reihenfolge</span><div class="chips"><button class="chip" data-move="-1">↑ nach oben</button><button class="chip" data-move="1">↓ nach unten</button></div></div>`}
    <p style="margin-top:14px">Hinweise zu „${esc(cur)}“ – Technik und eigene Notizen:</p>
    <textarea class="exnotein" rows="4" data-hintedit="${esc(noteKey(cur, ui.w, ui.d))}" placeholder="Hinweise – Technik und eigene Notizen">${esc(hintText(cur, ui.w, ui.d))}</textarea>
    <p style="margin-top:18px">Übung tauschen (${esc(slot.g)}):</p>
-   ${list.map((e) => `<div class="swrap" data-sw="lib|${esc(e.n)}"><div class="swin"><button class="opt ${e.n === cur ? "cur" : ""}" data-pick="${esc(e.n)}"><span class="n">${esc(e.n)}${e.n === slot.ex ? ' <span class="muted">· Plan</span>' : ""}</span><span class="o">${esc(e.o)}</span></button></div><button class="swdel" data-del="lib|${esc(e.n)}">Löschen</button></div>`).join("")}
-   ${unhideRow()}<div class="addrow"><input id="customName" placeholder="Eigene Übung (${esc(slot.g)} · ${loc})"><button data-addcustom="1">Hinzufügen</button></div>
+   ${auswahl}
    <button class="btn" data-skip="${sid}">Heute überspringen</button>
-   <button class="btn danger" data-del="ex|${sid}">Übung ab Woche ${w} entfernen</button>
+   ${slot.fest ? "" : `<button class="btn danger" data-del="ex|${sid}">Übung ab Woche ${w} entfernen</button>`}
    <button class="btn" data-act="close">Fertig</button>`;
-  $("#sheet").dataset.sid = sid;
   showSheet();
 }
 function openAdd(g) {
@@ -144,7 +162,7 @@ function openAdd(g) {
   $("#sheet").innerHTML = `<div class="grab"></div><h3>Übung hinzufügen</h3><p>Zu „${esc(DAYS[ui.d].name)}“ ab Woche ${ui.w}.</p>
    <div class="addlbl">Gilt für</div><div class="chips cwrap addort"><button class="chip ${ui.addAlle ? "" : "on"}" data-addort="hier">Nur ${esc(hier)}</button><button class="chip ${ui.addAlle ? "on" : ""}" data-addort="alle">Homegym und alle Studios</button></div><div class="addlbl">Muskelgruppe</div>
    <div class="chips cwrap">${GROUPS.map((x) => `<button class="chip ${x === g ? "on" : ""}" data-addg="${esc(x)}">${esc(x)}</button>`).join("")}</div>
-   <div style="margin-top:10px">${list.map((e) => `<div class="swrap" data-sw="lib|${esc(e.n)}"><div class="swin"><button class="opt" data-addpick="${esc(e.n)}"><span class="n">${esc(e.n)}</span><span class="o">${esc(e.o)}</span></button></div><button class="swdel" data-del="lib|${esc(e.n)}">Löschen</button></div>`).join("")}</div>
+   <div style="margin-top:10px">${list.map((e) => `<div class="swrap" data-sw="lib|${esc(e.n)}"><div class="swin"><button class="opt" data-addpick="${esc(e.n)}"><span class="n">${nameHtml(e.n)}</span><span class="o">${esc(e.o)}</span></button></div><button class="swdel" data-del="lib|${esc(e.n)}">Löschen</button></div>`).join("")}</div>
    ${unhideRow()}<div class="addrow"><input id="customName2" placeholder="Eigene Übung (${esc(g)} · ${loc})"><button data-addcustom2="1">Hinzufügen</button></div>
    <button class="btn" data-act="close">Abbrechen</button>`;
   showSheet();
@@ -160,7 +178,7 @@ function openTrack(i, g) {
     .sort((a, b) => trainiert.has(b) - trainiert.has(a));
   openSheet(`<div class="grab"></div><h3>Zusatz-Rekord ${i + 1}</h3><p>Für diese Übung führt die App ein geschätztes 1RM.</p>
    <div class="chips cwrap">${GROUPS.map((x) => `<button class="chip ${x === g ? "on" : ""}" data-trackg="${i}|${esc(x)}">${esc(x)}</button>`).join("")}</div>
-   <div style="margin-top:10px">${liste.map((n) => `<button class="opt ${n === st.set.tracked[i] ? "cur" : ""}" data-trackset="${i}|${esc(n)}"><span class="n">${esc(n)}</span>${trainiert.has(n) ? `<span class="o">trainiert</span>` : ""}</button>`).join("")}</div>
+   <div style="margin-top:10px">${liste.map((n) => `<button class="opt ${n === st.set.tracked[i] ? "cur" : ""}" data-trackset="${i}|${esc(n)}"><span class="n">${nameHtml(n)}</span>${trainiert.has(n) ? `<span class="o">trainiert</span>` : ""}</button>`).join("")}</div>
    ${st.set.tracked[i] ? `<button class="btn" data-trackset="${i}|">Keinen Zusatz-Rekord an dieser Stelle</button>` : ""}<button class="btn" data-act="close">Abbrechen</button>`);
   $("#sheet").scrollTop = 0;
 }
@@ -264,7 +282,7 @@ function openExDetail(name) {
     `<polyline fill="none" stroke="var(--gold)" stroke-width="2" points="${ws.map((w) => X(w) + "," + Y(e.weeks[w].kg)).join(" ")}"/>` +
     ws.map((w) => `<circle cx="${X(w)}" cy="${Y(e.weeks[w].kg)}" r="3.5" fill="var(--gold2)"/>`).join("");
   g += `<text x="${px}" y="${Hd - 1}" fill="#8D8D93" font-size="10">W1</text><text x="${Wd - 8}" y="${Hd - 1}" fill="#8D8D93" font-size="10" text-anchor="end">W${NW}</text></svg>`;
-  $("#sheet").innerHTML = `<div class="grab"></div><h3>${esc(name)}</h3><p>${esc(e.g)} · Bestwert ${fk(e.best)} kg · ${e.n} Sätze</p>${g}
+  $("#sheet").innerHTML = `<div class="grab"></div><h3>${nameHtml(name)}</h3><p>${esc(e.g)} · Bestwert ${fk(e.best)} kg · ${e.n} Sätze</p>${diagramm(g, { b: Wd, x: ws.map(X), t: ws.map((w) => "Woche " + w + (W(w).deload ? " · Deload" : "")), s: [{ c: "var(--gold)", n: name, y: ws.map((w) => Y(e.weeks[w].kg)), v: ws.map((w) => fk(e.weeks[w].kg) + (e.weeks[w].reps ? " × " + e.weeks[w].reps : "")) }] })}
    <div style="margin-top:8px">${ws
      .slice()
      .reverse()
@@ -287,7 +305,7 @@ function openSessDetail(w, d) {
   day.slots.forEach((sl) => {
     const L = getLog(w, d, sl.id);
     if (!L || !L.sets.some((z) => z.ok)) return;
-    h += `<div class="row"><div class="l">${esc(exName(sl, w))}<small>${esc(sl.art)}</small></div><div class="r" style="max-width:55%"><small style="font-size:13px;color:var(--silver)">${L.sets
+    h += `<div class="row"><div class="l">${nameHtml(exName(sl, w))}<small>${esc(sl.art)}</small></div><div class="r" style="max-width:55%"><small style="font-size:13px;color:var(--silver)">${L.sets
       .filter((z) => z.ok)
       .map((z) => (z.kg || "–") + " × " + (z.reps || "–"))
       .join(" · ")}</small></div></div>`;
@@ -311,15 +329,16 @@ function openMore(sid) {
   const it = (a, icon, titel, sub, cls = "") =>
     `<button class="mitem ${cls}" data-ctx="${a}|${sid}"><span class="mi">${icon}</span><span class="mt"><b>${titel}</b>${sub ? `<small>${sub}</small>` : ""}</span></button>`;
   const I = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
-  openSheet(`<div class="grab"></div><h3>${esc(nm)}</h3>
+  openSheet(`<div class="grab"></div><h3>${nameHtml(nm)}</h3>
     ${it("hint", I("M12 11v6M12 7.5h.01M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z"), "Hinweise und Technik", erste ? esc(erste) : "eigene Notizen eintragen")}
-    ${main ? "" : it("swap", I("M7 4L3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7"), "Übung anpassen", "Sätze, Supersatz, Muskelgruppe")}
+    ${main && sid !== VARIANTE ? "" : it("swap", I("M7 4L3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7"), main ? "Übung tauschen" : "Übung anpassen", main ? "z. B. Hackenschmidt oder Frontkniebeuge" : "Tauschen, Sätze, Supersatz")}
+    ${slot.fest ? it("plan", I("M4 5v5h5M4.5 10a8 8 0 1 1-.5 4"), "Zurück zur pausierten Kniebeuge", "ab Woche " + ui.w) : ""}
     ${slot.t === "TOP" ? "" : it("add", I("M12 5v14M5 12h14"), "Satz hinzufügen", `jetzt ${r.sets} ${r.sets === 1 ? "Satz" : "Sätze"}`)}
     ${slot.t === "TOP" || r.sets <= 1 ? "" : it("sub", I("M5 12h14"), "Satz entfernen", "")}
     ${it("pause", I("M12 9v4l2.5 2.5M9 2h6M20 13a8 8 0 1 1-16 0 8 8 0 0 1 16 0z"), "Pause ändern", "jetzt " + esc(pauseTxt(slot)))}
     ${it("prio", I("M5 21V4M5 4h11l-2 4 2 4H5"), "Priorität P" + p, p === 1 ? "immer dabei · antippen für P2" : p === 2 ? "bei „Nur Prio 1“ ausgeblendet · antippen für P3" : "bei wenig Zeit zuerst ausgeblendet · antippen für P1")}
     ${it("skip", I("M5 5l9 7-9 7V5zM18 5v14"), "Heute überspringen", "")}
-    ${main ? "" : it("del", I("M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"), "Ab Woche " + ui.w + " entfernen", "", "red")}
+    ${main || slot.fest ? "" : it("del", I("M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"), "Ab Woche " + ui.w + " entfernen", "", "red")}
     <button class="btn" data-act="close">Schließen</button>`);
 }
 

@@ -96,6 +96,7 @@ function W(w) {
 }
 let DAYS = [];
 const SLOTDAY = {};
+const VARIANTE = "uk2v"; // Platz der pausierten Kniebeuge – als einzige Hauptübung tauschbar
 const _dc = {};
 function daysFor(w) {
   const sp = st.wsplit[w],
@@ -113,7 +114,9 @@ function daysFor(w) {
     "|" +
     JSON.stringify(st.order) +
     "|" +
-    [0, 1, 2, 3].map((i) => (studioAn(w, i) ? studioVon(w, i) : 0)).join("|");
+    [0, 1, 2, 3].map((i) => (studioAn(w, i) ? studioVon(w, i) : 0)).join("|") +
+    "|" +
+    (varianteName(w) || "");
   if (_dc[key]) return _dc[key];
   const ord = (key, list) => {
     const o = st.order[key];
@@ -136,7 +139,7 @@ function daysFor(w) {
       optional: b.optional,
       split: sp === i,
       studio: stu,
-      slots: [...b.main, ...ord(okey, [...(sp === i ? b.push : stu ? b.studio : b.mix), ...eigene(i, stu)])],
+      slots: [...b.main.map((s) => varianteFuer(s, w)), ...ord(okey, [...(sp === i ? b.push : stu ? b.studio : b.mix), ...eigene(i, stu)])],
     };
   });
   if (sp === 0 || sp === 2) {
@@ -151,6 +154,22 @@ function daysFor(w) {
   }
   return (_dc[key] = out);
 }
+/** Womit die pausierte Kniebeuge an UK2 in Woche w getauscht ist (am Ort dieses Tages) – null: wie im Plan. */
+function varianteName(w) {
+  const l = swapsOf(VARIANTE, w)
+    .filter((s) => s.from <= w)
+    .sort((a, b) => a.from - b.from);
+  const n = l.length ? canon(l[l.length - 1].name) : null;
+  return n && n !== D.MAIN.pkb ? n : null;
+}
+/**
+ * Getauscht läuft der Platz wie eine Grundübung: Gewicht aus dem letzten Mal statt aus dem Kniebeuge-1RM, Steigerung über
+ * die Wiederholungen. Der Platz bleibt derselbe (fest: immer dabei, feste Stelle nach dem Kreuzheben).
+ */
+function varianteFuer(s, w) {
+  if (s.id !== VARIANTE || !varianteName(w)) return s;
+  return { id: s.id, art: s.art, g: s.g, ex: s.ex, n: 3, rt: "G", p: s.p, fest: true };
+}
 /**
  * Ganzkörper aus Tag a und a+1 bei wenig Zeit: beide Hauptübungen mit allen Pflichtsätzen, dazu Grundübungen (Priorität 1–2)
  * beider Tage im Wechsel, zuerst mit je 2 Sätzen, bei Luft bis zur Satzzahl eines normalen Trainings mit ihren vollen Sätzen.
@@ -159,7 +178,7 @@ function daysFor(w) {
 function ganzkoerper(w, a, stu) {
   const teile = [a, a + 1].map((i) => {
     const b = BASE_DAYS[i];
-    return { main: b.main.filter((x) => !x.opt), rest: [...(stu ? b.studio : b.mix), ...extraFuer(w, i, stu)].filter((x) => !x.opt) };
+    return { main: b.main.filter((x) => !x.opt).map((x) => varianteFuer(x, w)), rest: [...(stu ? b.studio : b.mix), ...extraFuer(w, i, stu)].filter((x) => !x.opt) };
   });
   const satz = (x) => rx(x, w).sets;
   const normal = teile.map((t) => [...t.main, ...t.rest].reduce((n, x) => n + satz(x), 0));
@@ -302,6 +321,23 @@ function studioName(id) {
   const s = st.studios.find((x) => x.id === id);
   return s ? s.name : "Studio";
 }
+const GERAET = { LH: "Langhantel", KH: "Kurzhantel", SZ: "SZ-Stange", KG: "Körpergewicht" };
+/** Name zum Anzeigen: „High Row (einarmig; Maschine)“ → ["High Row", "Einarmig · Maschine"]. Gespeichert wird immer der volle Name. */
+function nameTeile(name) {
+  const m = String(name || "").match(/^([^()]+?)\s*\(([^()]*)\)\s*(?:·\s*(.+))?$/);
+  if (!m) return [String(name || ""), ""];
+  const t = m[2]
+    .split(/\s*[;·]\s*/)
+    .filter(Boolean)
+    .map((x) => GERAET[x] || x)
+    .join(" · ");
+  return [m[1], [t.charAt(0).toUpperCase() + t.slice(1), m[3]].filter(Boolean).join(" · ")];
+}
+/** Übungsname als HTML: Name groß, Ausführung und Gerät klein dahinter – oder darunter, wenn es nicht in die Zeile passt. */
+function nameHtml(name) {
+  const [n, z] = nameTeile(name);
+  return z ? `<span class="nz"><span>${esc(n)}</span> <small>${esc(z)}</small></span>` : esc(n);
+}
 function libRoh(name) {
   for (const g of GROUPS) {
     const e = LIB[g].find((x) => x.n === name);
@@ -425,6 +461,7 @@ BASE_DAYS.forEach((b, d) => (b.studio || []).forEach((s) => (STUDIO_SLOT[s.id] =
  * trainiert wurde – so behalten ältere Einheiten ihre Übungen, auch wenn später ein anderes Studio dazukommt.
  */
 function swapOrt(sid, w) {
+  if (sid === VARIANTE) return locOf(w, 3); // je Ort: Hackenschmidt gibt es nur im Studio
   const d = STUDIO_SLOT[sid];
   if (d === undefined) return null;
   return studioAn(w, d) ? studioVon(w, d) : st.curStudio;
@@ -528,11 +565,11 @@ function slotFor(d, sid) {
 function posOf(d, slot) {
   const b = BASE_DAYS[d];
   const acc = b.push && b.push.includes(slot) ? b.push : b.studio && b.studio.includes(slot) ? b.studio : b.mix;
-  return [...b.main, ...acc, ...(st.extra[d] || [])].indexOf(slot) + 1;
+  return [...b.main, ...acc, ...(st.extra[d] || [])].findIndex((s) => s.id === slot.id) + 1;
 }
 /** Priorität eines Plan-Platzes: Hauptübungen 1, Grundübungen 2, Isolation und Optionales 3 – oder wie selbst festgelegt. */
 function prioOf(s) {
-  return st.prio[s.id] ?? (s.t && !s.opt ? 1 : s.opt || s.rt === "I" ? 3 : 2);
+  return st.prio[s.id] ?? ((s.t && !s.opt) || s.fest ? 1 : s.opt || s.rt === "I" ? 3 : 2);
 }
 const prioWahl = (w, d) => st.prioWahl[w + "|" + d] ?? 3;
 /** Gilt die Übung heute? Nicht entfernt, nicht übersprungen, optionale nur eingeblendet, Priorität gewählt – Begonnenes gilt immer. */

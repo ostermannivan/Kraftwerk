@@ -43,8 +43,18 @@ function toggleHint(key) {
    sein Wert ist das Argument v. Nur hier (und in den Funktionen darüber) wird der Zustand geändert.
    ========================================================================== */
 
+let navY = 0;
+function navOffen(an) {
+  document.body.classList.toggle("navauf", an);
+  navY = scrollY;
+}
+
 /** data-act="…": Aktionen ohne Argument. */
 const AKTION = {
+  /** Kopfzeile antippen: Wochen und Tage erscheinen darunter – bis zur Auswahl, zum nächsten Tipp oder zum Weiterscrollen. */
+  navauf() {
+    navOffen(!document.body.classList.contains("navauf"));
+  },
   pausesheet() {
     const w = currentWeek();
     if (st.comeback[w]) {
@@ -147,7 +157,7 @@ const AKTION = {
     if (!(await ask("Wirklich alle Trainingseinträge und Notizen löschen? Startwerte und Körpergewicht bleiben erhalten."))) return;
     clearTraining();
     st.swaps = {};
-    st.swapsBy[st.curStudio] = {};
+    st.swapsBy = { [st.curStudio]: {} };
     save();
     render();
     toast("Trainingsdaten gelöscht");
@@ -274,7 +284,9 @@ const KLICK = {
       return;
     }
     gotoWeek(+v);
+    navOffen(false);
     render();
+    window.scrollTo(0, 0);
   },
   wkpick() {
     openWeekPick();
@@ -287,6 +299,7 @@ const KLICK = {
   },
   day(t, v) {
     ui.d = +v;
+    navOffen(false);
     render();
     window.scrollTo({ top: 0 });
   },
@@ -311,6 +324,12 @@ const KLICK = {
   },
   exd(t, v) {
     openExDetail(v);
+  },
+  ziel(t, l) {
+    openSheet(zielBlatt(l));
+  },
+  wert(t, v) {
+    openSheet({ kalib: kalibBlatt, zusatz: zusatzBlatt, total: totalBlatt }[v]());
   },
   mehr(t, k) {
     ui.mehr[k] = !ui.mehr[k];
@@ -578,7 +597,7 @@ const KLICK = {
   move(t, v) {
     const sid = sheetSid(),
       day = DAYS[ui.d];
-    const ids = day.slots.filter((s) => !s.t).map((s) => s.id);
+    const ids = day.slots.filter((s) => !s.t && !s.fest).map((s) => s.id);
     const i = ids.indexOf(sid),
       j = i + +v;
     if (i < 0 || j < 0 || j >= ids.length) return;
@@ -663,6 +682,7 @@ const KLICK = {
       else if (a === "hint") openHints(sid);
       else if (a === "pause") openPause(sid);
       else if (a === "add") KLICK.addset(t, sid);
+      else if (a === "plan") applySwap(sid, slotFor(ui.d, sid).ex);
       else if (a === "sub") satzWeniger(sid);
       else if (a === "prio") prioWeiter(sid);
       else if (a === "skip") {
@@ -710,6 +730,7 @@ const KLICK = {
     else st.boAdd[l] = 1;
     save();
     render();
+    if ($("#sheet").classList.contains("show")) openSheet(zielBlatt(l));
     toast(st.boAdd[l] ? "+1 Backoff-Satz ab sofort" : "Backoff-Sätze wieder wie geplant");
   },
   volok(t, v) {

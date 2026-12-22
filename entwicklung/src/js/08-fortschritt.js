@@ -20,15 +20,23 @@ function vProg() {
   h += `<div class="stats"><div><b>${weekStreak()}</b><span>Wochen-Serie</span></div><div><b>${all.length + alt.length}</b><span>Einheiten</span></div><div><b>${tot ? (Math.round((tot / 36e5) * 10) / 10).toLocaleString("de-DE") : "–"}</b><span>Stunden</span></div></div>`;
   if (alt.length) h += `<p class="lead small" style="margin:8px 2px 0">Einheiten und Stunden über alle Zyklen · davon ${all.length} in Zyklus ${st.cycle}</p>`;
   const rw = rueckWoche();
-  if (rw) h += `<button class="exrow rbrow" data-rueck="${rw}"><div><b>Wochenrückblick</b><span>Woche ${rw} · ${weekDone(rw) ? "abgeschlossen" : "läuft noch"}</span></div><div class="r"><em>ansehen ›</em></div></button>`;
+  if (rw) h += `<button class="exrow rbrow" data-rueck="${rw}"><div><b>Wochenrückblick</b><span>Woche ${rw} · ${weekDone(rw) ? "abgeschlossen" : "läuft noch"}</span></div><div class="r">${CHEV}</div></button>`;
+  const kal = calibResults(),
+    kw = Math.max(0, ...kal.map((x) => x.w)),
+    kj = kal.filter((x) => x.w === kw),
+    kp = kj.filter((x) => Math.abs(x.diff) < 2).length;
+  h += `<button class="exrow ${rw ? "" : "rbrow"}" data-wert="kalib"><div><b>RIR-Kalibrierung</b><span>${kj.length ? `Woche ${kw} · ${kp} von ${kj.length} Schätzungen passen` : "in den Peak-Wochen 4, 9 und 14"}</span></div><div class="r">${CHEV}</div></button>`;
+  h += vGoals() + vRec();
   const per = [...Array(NW)].map((_, i) => all.filter((s) => s.w === i + 1).length);
   const mx = Math.max(4, ...per);
   h += `<div class="sec"><h3>Konstanz</h3><p class="lead small">Einheiten pro Woche · Ø ${(per.slice(0, cw).reduce((a, b) => a + b, 0) / cw).toLocaleString("de-DE", { maximumFractionDigits: 1 })}</p>
    <div class="bars">${per.map((n, i) => `<div class="bar ${i + 1 === cw ? "now" : ""} ${W(i + 1).deload ? "dl" : ""}"><i style="height:${(n / mx) * 100}%"></i><b>${n || ""}</b><span>${i + 1}</span></div>`).join("")}</div></div>`;
   h += vCalendar();
-  h += vGoals();
-  h += vCalib();
-  return h + vRec();
+  const t = kraftTotal();
+  h += `<div class="sec"><h3>Weitere Werte</h3>
+   <button class="exrow" data-wert="zusatz"><div><b>Zusatz-Rekorde</b><span>${st.set.tracked.length ? st.set.tracked.map((n) => esc(nameTeile(n)[0])).join(", ") : "in den Einstellungen wählen"}</span></div><div class="r">${CHEV}</div></button>
+   <button class="exrow" data-wert="total"><div><b>Total & Relativkraft</b><span>${f1(t.total)} kg${t.dots ? " · " + Math.round(t.dots) + " DOTS" : ""}</span></div><div class="r">${CHEV}</div></button></div>`;
+  return h;
 }
 function vCalendar() {
   const byDay = {};
@@ -87,77 +95,71 @@ function vCalendar() {
 function mehrKnopf(k, text) {
   return `<button class="linkbtn mehrzu" data-mehr="${k}">${ui.mehr[k] ? "Weniger anzeigen" : text}</button>`;
 }
+const HAUPT = [
+  ["kb", "Kniebeuge"],
+  ["bd", "Bankdrücken"],
+  ["kh", "Kreuzheben"],
+];
+/** Ziele kompakt: je Hauptübung Stand, Balken und Prognose. Alles Weitere öffnet sich beim Antippen. */
 function vGoals() {
-  const L = [
-    ["kb", "Kniebeuge"],
-    ["bd", "Bankdrücken"],
-    ["kh", "Kreuzheben"],
-  ];
-  let h = `<div class="sec"><h3>Ziele & Prognose</h3>`;
-  L.forEach(([l, n]) => {
+  return `<div class="sec"><h3>Ziele</h3><div class="ziele">${HAUPT.map(([l, n]) => {
     const g = goalInfo(l);
-    if (!g.pts.length) {
-      h += `<div class="goal"><b>${n}</b><span class="muted">Prognose ab dem ersten Topset${g.goal ? " · Ziel " + fk(g.goal) + " kg" : ""}</span></div>`;
-      return;
-    }
-    h += `<div class="goal"><div class="gh"><b>${n}</b><span>aktuell ≈ ${f1(g.cur)} kg${g.goal ? ` · Ziel ${fk(g.goal)} kg` : ""}</span></div>`;
-    if (g.goal) {
-      const prog = Math.max(0, Math.min(100, (g.cur / g.goal) * 100));
-      h += `<div class="gbar"><i style="width:${prog}%"></i></div>`;
-    }
-    h += `<div class="glines">`;
-    h +=
-      g.perWk != null
-        ? `<div>Tempo bisher <b>${(g.perWk >= 0 ? "+" : "") + f1(g.perWk)} kg/Woche</b> · Prognose Ende W${NW}: <b>${f1(g.fcEnd)} kg</b></div>`
-        : `<div class="muted">Prognose wird ab 3 Wochen mit Topset aussagekräftig.</div>`;
-    if (g.goal && g.need > 0) {
-      h += `<div>Nötig bis ${g.tgt.toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit", year: "numeric" })}: <b>+${f1(g.needWk)} kg/Woche</b> (${g.pct.toFixed(2).replace(".", ",")} %/Woche) · <span class="${g.rating[1]}">${g.rating[0]}</span></div>`;
-      h += `<div class="muted">Bei deinem Tempo: ${g.etaTrend ? "≈ " + monthTxt(g.etaTrend) : "noch offen"} · bei üblichem Tempo für Fortgeschrittene (≈1 %/Monat): ≈ ${monthTxt(g.etaRef)}</div>`;
-      if (g.pct > 0.25) {
-        const on = st.boAdd[l];
-        h += `<div class="gadj"><span>Mögliche Anpassung:</span>
-        <button class="chip ${on ? "on" : ""}" data-boadd="${l}">${on ? "✓ " : ""}+1 Backoff-Satz ${n}</button></div>
-        <div class="muted small">${l === "kh" ? "Und: UK2 jede Woche machen – Kreuzheben nur alle zwei Wochen reicht für dieses Ziel kaum." : l === "kb" ? "Und: an UK2 die pausierte Kniebeuge konsequent mitnehmen – das ist deine zweite Kniebeuge-Einheit." : "Und: Trizeps-Assistenz schwer halten, das pausierte Bankdrücken nicht auslassen."}</div>`;
-      }
-    } else if (g.goal) h += `<div class="gain">Ziel erreicht – Zeit für ein neues.</div>`;
-    h += `</div></div>`;
-  });
-  return (
-    h +
-    `<p class="lead small">Die Einschätzung vergleicht das nötige Tempo mit typischen Werten: bis ≈0,25 %/Woche realistisch, bis 0,5 % ambitioniert. Je stärker du wirst, desto langsamer geht es – das ist normal.</p></div>`
-  );
+    if (!g.pts.length) return `<div class="ziel"><div class="gh"><b>${n}</b></div><small>Prognose ab dem ersten Topset${g.goal ? " · Ziel " + fk(g.goal) + " kg" : ""}</small></div>`;
+    const teile = [];
+    if (g.perWk != null) teile.push(`Ende W${NW} ≈ ${f1(g.fcEnd)} kg`);
+    if (g.goal && g.need > 0) teile.push(g.etaTrend ? `Ziel ≈ ${monthTxt(g.etaTrend)}` : "Ziel noch offen");
+    else if (g.goal) teile.push(`<i class="gain">Ziel erreicht</i>`);
+    return `<button class="ziel" data-ziel="${l}"><div class="gh"><b>${n}</b><span><b>${f1(g.cur)}</b>${g.goal ? ` / ${fk(g.goal)}` : ""} kg</span></div>${
+      g.goal ? `<div class="gbar"><i style="width:${Math.max(0, Math.min(100, (g.cur / g.goal) * 100))}%"></i></div>` : ""
+    }<small>${teile.join(" · ") || "Prognose ab 3 Wochen mit Topset"}</small></button>`;
+  }).join("")}</div></div>`;
 }
-function vCalib() {
+/** Einzelheiten zu einem Ziel, als Blatt. */
+function zielBlatt(l) {
+  const n = HAUPT.find((x) => x[0] === l)[1],
+    g = goalInfo(l);
+  let h = `<div class="grab"></div><h3>${n}</h3><p>Aktuell ≈ ${f1(g.cur)} kg${g.goal ? ` · Ziel ${fk(g.goal)} kg` : ""}</p>`;
+  const zeile = (a, b, c = "") => `<div class="row"><div class="l">${a}${c ? `<small>${c}</small>` : ""}</div><div class="r"><span class="wert">${b}</span></div></div>`;
+  if (g.perWk != null) h += zeile("Tempo bisher", `${(g.perWk >= 0 ? "+" : "") + f1(g.perWk)} kg/Woche`) + zeile(`Prognose Ende W${NW}`, `${f1(g.fcEnd)} kg`);
+  else h += `<p>Die Prognose wird ab 3 Wochen mit Topset aussagekräftig.</p>`;
+  if (g.goal && g.need > 0) {
+    h += zeile("Nötiges Tempo", `+${f1(g.needWk)} kg/Woche`, `bis ${g.tgt.toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit", year: "numeric" })} · <span class="${g.rating[1]}">${g.rating[0]}</span>`);
+    h += zeile("Ziel bei deinem Tempo", g.etaTrend ? "≈ " + monthTxt(g.etaTrend) : "noch offen");
+    h += zeile("Ziel bei üblichem Tempo", `≈ ${monthTxt(g.etaRef)}`, "Fortgeschrittene, ≈ 1 % im Monat");
+    if (g.pct > 0.25) {
+      const on = st.boAdd[l];
+      h += `<div class="frow2"><span>+1 Backoff-Satz<br><small class="muted">mögliche Anpassung für mehr Tempo</small></span><button class="toggle ${on ? "on" : ""}" data-boadd="${l}" aria-label="+1 Backoff-Satz ${n}"></button></div>
+      <p style="margin-top:12px">${l === "kh" ? "Außerdem: UK2 jede Woche machen – Kreuzheben nur alle zwei Wochen reicht für dieses Ziel kaum." : l === "kb" ? "Außerdem: an UK2 die Variante nach dem Kreuzheben konsequent mitnehmen – das ist deine zweite Kniebeuge-Einheit." : "Außerdem: Trizeps-Assistenz schwer halten, das pausierte Bankdrücken nicht auslassen."}</p>`;
+    }
+  } else if (g.goal) h += `<p class="gain">Ziel erreicht – Zeit für ein neues.</p>`;
+  return h + `<p class="small">Bis ≈ 0,25 % pro Woche gilt als realistisch, bis 0,5 % als ambitioniert. Je stärker du wirst, desto langsamer geht es – das ist normal.</p><button class="btn" data-act="close">Schließen</button>`;
+}
+function kalibBlatt() {
   const res = calibResults();
-  let h = `<div class="sec"><h3>RIR-Kalibrierung</h3>`;
-  if (!res.length)
-    return (
-      h +
-      `<p class="lead small">In den Peak-Wochen (W4, W9, W14) machst du den letzten Backoff-Satz von Kniebeuge, Bankdrücken und Kreuzheben als Maximal-Satz. Die App vergleicht das mit deiner RIR-Angabe im Topset.</p></div>`
-    );
-  const juengste = Math.max(...res.map((x) => x.w));
-  const alte = res.some((x) => x.w < juengste);
+  let h = `<div class="grab"></div><h3>RIR-Kalibrierung</h3><p>In den Peak-Wochen 4, 9 und 14 machst du den letzten Backoff-Satz als Maximal-Satz. Die App vergleicht ihn mit deiner RIR-Angabe im Topset.</p>`;
   res
     .slice()
     .sort((a, b) => b.w - a.w)
-    .filter((x) => ui.mehr.kalib || x.w === juengste)
     .forEach((x) => {
-    const v =
-      x.diff >= 2
-        ? ["zu vorsichtig", "Im Topset war mehr drin – du kannst die RIR mutiger angeben.", "gold"]
-        : x.diff <= -2
-          ? ["zu optimistisch", "Die Reserve war kleiner als gedacht – im Topset lieber etwas konservativer schätzen.", "neg"]
-          : ["passt", "Deine Schätzung ist gut kalibriert.", "gain"];
-    h += `<div class="goal"><div class="gh"><b>${x.n} · W${x.w}</b><span class="${v[2]}">${v[0]}</span></div><div class="glines"><div>Backoff ${fk(x.kg)} kg: erwartet ≈ ${x.pred} Wdh., geschafft <b>${x.act}</b> (${x.diff >= 0 ? "+" : ""}${x.diff})</div><div class="muted">${v[1]}</div></div></div>`;
+      const v =
+        x.diff >= 2
+          ? ["zu vorsichtig", "Im Topset war mehr drin – du kannst die RIR mutiger angeben.", "gold"]
+          : x.diff <= -2
+            ? ["zu optimistisch", "Die Reserve war kleiner als gedacht – im Topset lieber etwas konservativer schätzen.", "neg"]
+            : ["passt", "Deine Schätzung ist gut kalibriert.", "gain"];
+      h += `<div class="goal"><div class="gh"><b>${x.n} · W${x.w}</b><span class="${v[2]}">${v[0]}</span></div><div class="glines"><div>Backoff ${fk(x.kg)} kg: erwartet ≈ ${x.pred} Wdh., geschafft <b>${x.act}</b> (${x.diff >= 0 ? "+" : "−"}${Math.abs(x.diff)})</div><div class="muted">${v[1]}</div></div></div>`;
     });
-  return h + `<p class="lead small">Aussagekräftig nur, wenn der letzte Backoff-Satz wirklich bis ans Limit ging.</p>` + (alte ? mehrKnopf("kalib", "Frühere Peak-Wochen anzeigen") : "") + `</div>`;
+  return h + `<p class="small">Aussagekräftig nur, wenn der letzte Backoff-Satz wirklich bis ans Limit ging.</p><button class="btn" data-act="close">Schließen</button>`;
+}
+/** Total aus den drei Hauptübungen (ohne Eintrag: Start-1RM), Körpergewicht und DOTS-Punkte. */
+function kraftTotal() {
+  const total = HAUPT.reduce((a, [k]) => a + ((bestMain(k) || {}).e ?? st.set[k]), 0),
+    bw = bodyNow();
+  const dots = bw ? (total * 500) / (-307.75076 + 24.0900756 * bw - 0.1918759221 * bw ** 2 + 0.0007391293 * bw ** 3 - 0.000001093 * bw ** 4) : null;
+  return { total, bw, dots };
 }
 function vRec() {
-  const L = [
-    ["kb", "Kniebeuge"],
-    ["bd", "Bankdrücken"],
-    ["kh", "Kreuzheben"],
-  ];
+  const L = HAUPT;
   let h = `<div class="sec"><h3>Bestwerte</h3><div class="plaques">${L.map(([k, n]) => {
     const b = bestMain(k),
       start = st.set[k],
@@ -166,41 +168,75 @@ function vRec() {
     return `<div class="plaque"><span>${n}</span><b>${b ? f1(b.e) : "–"}</b><em>${b ? `<i class="${dlt >= 0 ? "gain" : "neg"}">${(dlt >= 0 ? "+" : "") + f1(dlt)}</i> seit Start` : "noch offen"}${alt ? `<br>Zyklus ${alt.cy}: ${f1(alt.e)}` : ""}</em><small>${b && b.date ? new Date(b.date).toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit", year: "2-digit" }) : b ? "W" + b.w : ""}</small></div>`;
   }).join("")}</div>`;
   h += `<div class="plaqnote">e1RM in kg aus dem besten Topset</div>`;
-  let total = 0;
-  L.forEach(([k]) => {
-    const b = bestMain(k);
-    total += b ? b.e : st.set[k];
-  });
   h += `</div>`;
-  h += `<div class="sec"><h3>Verlauf</h3>${chartE1()}</div>`;
-  h += `<div class="sec"><h3>Zusatz-Rekorde</h3><p class="lead">e1RM aus dem besten Satz. Übungen wählst du in den Einstellungen.</p>`;
+  return h + `<div class="sec"><h3>Verlauf</h3><div class="diakarte">${chartE1()}</div></div>`;
+}
+function zusatzBlatt() {
+  let h = `<div class="grab"></div><h3>Zusatz-Rekorde</h3><p>e1RM aus dem besten Satz. Übungen wählst du in den Einstellungen unter Training.</p>`;
   st.set.tracked.forEach((n) => {
     const b = bestTracked(n),
       alt = bestTrackedFrueher(n);
-    h += `<div class="row"><div class="l">${esc(n)}<small>${b ? `${f1(b.kg)} kg × ${b.reps} @ RIR ${fk(b.rir)} · W${b.w}` : "noch keine Einträge"}${alt ? ` · Zyklus ${alt.cy}: ${f1(alt.e)}` : ""}</small></div><div class="r"><b>${b ? f1(b.e) : "–"}</b><small>${b ? `<span class="${b.e - b.first >= 0 ? "gain" : "neg"}">${(b.e - b.first >= 0 ? "+" : "") + f1(b.e - b.first)} kg</span> seit erster Messung` : "e1RM in kg"}</small></div></div>`;
+    h += `<div class="row"><div class="l">${nameHtml(n)}<small>${b ? `${f1(b.kg)} kg × ${b.reps} @ RIR ${fk(b.rir)} · W${b.w}` : "noch keine Einträge"}${alt ? ` · Zyklus ${alt.cy}: ${f1(alt.e)}` : ""}</small></div><div class="r"><b>${b ? f1(b.e) : "–"}</b><small>${b ? `<span class="${b.e - b.first >= 0 ? "gain" : "neg"}">${(b.e - b.first >= 0 ? "+" : "") + f1(b.e - b.first)} kg</span> seit erster Messung` : "e1RM in kg"}</small></div></div>`;
   });
-  h += `</div>`;
-  const bw = bodyNow();
-  const dots = bw ? (total * 500) / (-307.75076 + 24.0900756 * bw - 0.1918759221 * bw ** 2 + 0.0007391293 * bw ** 3 - 0.000001093 * bw ** 4) : null;
-  h += `<div class="sec"><h3>Total & Relativkraft</h3>
+  return h + `<button class="btn" data-act="close">Schließen</button>`;
+}
+function totalBlatt() {
+  const { total, bw, dots } = kraftTotal();
+  return `<div class="grab"></div><h3>Total & Relativkraft</h3>
    <div class="row"><div class="l">Total<small>Kniebeuge + Bankdrücken + Kreuzheben (ohne Eintrag: Start-1RM)</small></div><div class="r"><b>${f1(total)}</b><small>kg</small></div></div>
    <div class="row"><div class="l">Total ÷ Körpergewicht<small>${bw ? "bei " + f1(bw) + " kg" : "Körpergewicht unter Einstellungen eintragen"}</small></div><div class="r"><b>${bw ? (total / bw).toLocaleString("de-DE", { maximumFractionDigits: 2 }) : "–"}</b><small>× Körpergewicht</small></div></div>
-   <div class="row"><div class="l">DOTS-Punkte<small>Vergleichswert über Gewichtsklassen hinweg</small></div><div class="r"><b>${dots ? Math.round(dots) : "–"}</b><small>Punkte</small></div></div></div>`;
-  return h;
+   <div class="row"><div class="l">DOTS-Punkte<small>Vergleichswert über Gewichtsklassen hinweg</small></div><div class="r"><b>${dots ? Math.round(dots) : "–"}</b><small>Punkte</small></div></div>
+   <button class="btn" data-act="close">Schließen</button>`;
+}
+/**
+ * Diagramm zum Antippen: Der Finger wählt den nächsten Messpunkt, darüber stehen Zeitpunkt und Werte (wie in Apple Health).
+ * d = { b: Breite der Zeichnung, x: [Stellen], t: [Beschriftung], s: [{ c: Farbe, n: Name, y: [Höhen], v: [Texte] }] }
+ */
+function diagramm(svg, d) {
+  const i = d.x.length - 1;
+  return `<div class="dia" data-dia="${esc(JSON.stringify(d))}"><div class="dialab" aria-live="polite">${diaText(d, i)}</div>${svg.replace("</svg>", `<g class="diaz" visibility="hidden"><line y1="0" y2="100%"/>${d.s.map((x) => `<circle r="5" fill="${x.c}"/>`).join("")}</g></svg>`)}</div>`;
+}
+const diaText = (d, i) => `<small>${esc(d.t[i])}</small><div>${d.s.map((x) => `<span>${d.s.length > 1 ? `<i style="background:${x.c}"></i>` : ""}<b>${esc(x.v[i])}</b> kg</span>`).join("")}</div>`;
+function diaZeig(el, clientX) {
+  const d = JSON.parse(el.dataset.dia),
+    q = el.querySelector("svg").getBoundingClientRect(),
+    vx = ((clientX - q.left) / q.width) * d.b;
+  let i = 0;
+  d.x.forEach((x, k) => {
+    if (Math.abs(x - vx) < Math.abs(d.x[i] - vx)) i = k;
+  });
+  const g = el.querySelector(".diaz"),
+    li = g.querySelector("line");
+  g.setAttribute("visibility", "visible");
+  li.setAttribute("x1", d.x[i]);
+  li.setAttribute("x2", d.x[i]);
+  g.querySelectorAll("circle").forEach((c, k) => {
+    c.setAttribute("cx", d.x[i]);
+    c.setAttribute("cy", d.s[k].y[i]);
+  });
+  el.querySelector(".dialab").innerHTML = diaText(d, i);
+}
+function diaAus(el) {
+  const d = JSON.parse(el.dataset.dia);
+  el.querySelector(".diaz").setAttribute("visibility", "hidden");
+  el.querySelector(".dialab").innerHTML = diaText(d, d.x.length - 1);
 }
 function chartE1() {
   const series = [
     ["kb", "var(--gold)", "Kniebeuge"],
     ["bd", "var(--silver)", "Bankdrücken"],
-    ["kh", "var(--bronze)", "Kreuzheben"],
+    ["kh", "var(--steel)", "Kreuzheben"],
   ];
   const pts = {};
+  // Linien enden bei der letzten Woche mit einem Topset, statt bis zum Planende flach weiterzulaufen
+  let bis = 1;
+  for (let w = 1; w <= NW; w++) if (!W(w).deload && series.some(([k]) => topE1(k, w) != null)) bis = w;
   let min = Infinity,
     max = -Infinity;
   series.forEach(([k]) => {
     let last = st.set[k];
     pts[k] = [last];
-    for (let w = 1; w <= NW; w++) {
+    for (let w = 1; w <= bis; w++) {
       const e = W(w).deload ? null : topE1(k, w);
       if (e != null) last = e;
       pts[k].push(last);
@@ -227,23 +263,29 @@ function chartE1() {
     g += `<line x1="${px}" x2="${Wd - 8}" y1="${Y(v)}" y2="${Y(v)}" stroke="#38383A" stroke-width="1"/><text x="${px - 4}" y="${Y(v) + 4}" fill="#8D8D93" font-size="10" text-anchor="end">${v}</text>`;
   }
   [5, 10].forEach((w) => {
-    g += `<line x1="${X(w)}" x2="${X(w)}" y1="${py}" y2="${Hd - py}" stroke="#64D2FF" stroke-opacity=".35" stroke-dasharray="3 3"/>`;
+    g += `<line x1="${X(w)}" x2="${X(w)}" y1="${py}" y2="${Hd - py}" stroke="#48484A" stroke-dasharray="3 3"/>`;
   });
   series.forEach(([k, c]) => {
     const gl = num(st.set["goal" + k]);
     if (gl)
-      g += `<line x1="${px}" x2="${Wd - 8}" y1="${Y(gl)}" y2="${Y(gl)}" stroke="${c}" stroke-opacity=".7" stroke-dasharray="2 4"/><text x="${Wd - 10}" y="${Y(gl) - 4}" fill="${c}" font-size="9.5" text-anchor="end">Ziel ${fk(gl)}</text>`;
+      g += `<line x1="${px}" x2="${Wd - 8}" y1="${Y(gl)}" y2="${Y(gl)}" stroke="${c}" stroke-opacity=".7" stroke-dasharray="2 4"/>`;
   });
   series.forEach(([k, c]) => {
     g += `<polyline fill="none" stroke="${c}" stroke-width="2" stroke-linejoin="round" points="${pts[k].map((v, i) => X(i) + "," + Y(v)).join(" ")}"/><circle cx="${X(pts[k].length - 1)}" cy="${Y(pts[k][pts[k].length - 1])}" r="3.5" fill="${c}"/>`;
   });
   g += `<text x="${X(0)}" y="${Hd - 1}" fill="#8D8D93" font-size="10">Start</text><text x="${X(NW)}" y="${Hd - 1}" fill="#8D8D93" font-size="10" text-anchor="end">W${NW}</text></svg>`;
-  return g + `<div class="legend">${series.map(([k, c, n]) => `<span><i style="background:${c}"></i>${n}</span>`).join("")}</div>`;
+  const d = {
+    b: Wd,
+    x: pts.kb.map((_, i) => X(i)),
+    t: pts.kb.map((_, i) => (i ? `Woche ${i}${W(i).deload ? " · Deload" : ""}` : "Start")),
+    s: series.map(([k, c, n]) => ({ c, n, y: pts[k].map(Y), v: pts[k].map((v) => f1(v)) })),
+  };
+  return diagramm(g, d) + `<div class="legend">${series.map(([k, c, n]) => `<span><i style="background:${c}"></i>${n}${num(st.set["goal" + k]) ? `<small>Ziel ${fk(num(st.set["goal" + k]))}</small>` : ""}</span>`).join("")}</div>`;
 }
 function vVolume() {
   const w = ui.w,
     { plan, done } = weekVolume(w);
-  let h = `<p class="lead small">Woche ${w}: geplante Sätze je Muskelgruppe (mitarbeitende Muskeln zählen halb). Hell = schon erledigt, Rahmen = Zielbereich.</p>`;
+  let h = `<div class="grp">Woche ${w} · Sätze je Muskelgruppe</div><div class="vgruppe">`;
   Object.entries(TARGET).forEach(([mu, [lo, hi]]) => {
     const v = plan[mu] || 0,
       dn = done[mu] || 0,
@@ -252,6 +294,7 @@ function vVolume() {
     h += `<div class="vrow"><div class="vl">${mu}</div><div class="vbar"><span class="vt" style="left:${(lo / mx) * 100}%;width:${((hi - lo) / mx) * 100}%"></span><i class="${st_}" style="width:${Math.min(100, (v / mx) * 100)}%"></i><em style="width:${Math.min(100, (dn / mx) * 100)}%"></em></div>
       <div class="vn ${st_}">${fk(v)}</div></div>`;
   });
+  h += `</div><p class="fuss">Gold ist geplant, hell schon erledigt, der Rahmen zeigt den Zielbereich. Mitarbeitende Muskeln zählen halb.</p>`;
   const sg = volSuggestions(w);
   h += `<div class="sec"><h3>Vorschläge</h3>${
     sg.length
@@ -261,7 +304,7 @@ function vVolume() {
             const pick = ui.volPick[key] ?? 0;
             const c = x.cands[Math.min(pick, x.cands.length - 1)];
             return `<div class="vsug"><b>${esc(x.mu)}: ${fk(x.v)} → ${fk(x.v + x.dir)} Sätze</b><span>${x.dir > 0 ? "unter" : "über"} dem Zielbereich (${x.lo}–${x.hi}). Wähle, wo ${x.dir > 0 ? "ein Satz dazukommt" : "ein Satz wegfällt"}:</span>
-      <div class="vopts">${x.cands.map((o, k) => `<button class="vopt ${k === pick ? "on" : ""}" data-volpick="${esc(key)}|${k}"><b>${esc(o.tag)}</b> ${esc(o.n)}<em>${o.n0} → ${o.n0 + x.dir} Sätze · Tag ${o.tot} → ${o.tot + x.dir}${x.dir > 0 && o.tot + 1 > 20 ? " · über 20" : ""}${o.opt ? " · optionaler Tag" : ""}</em></button>`).join("")}</div>
+      <div class="vopts">${x.cands.map((o, k) => `<button class="vopt ${k === pick ? "on" : ""}" data-volpick="${esc(key)}|${k}"><b>${esc(o.tag)}</b> ${nameHtml(o.n)}<em>${o.n0} → ${o.n0 + x.dir} Sätze · Tag ${o.tot} → ${o.tot + x.dir}${x.dir > 0 && o.tot + 1 > 20 ? " · über 20" : ""}${o.opt ? " · optionaler Tag" : ""}</em></button>`).join("")}</div>
       <div class="vbtn"><button class="chip on" data-volok="${c.s.id}|${x.dir}">Übernehmen</button><button class="chip" data-volno="${esc(key)}">Ablehnen</button></div></div>`;
           })
           .join("")
@@ -275,7 +318,7 @@ function vExFrueher(schonDa) {
   if (!alt.length) return "";
   return (
     `<div class="grp">Aus früheren Zyklen</div>` +
-    alt.map((e) => `<div class="exrow"><div><b>${esc(e.name)}</b><span>Zyklus ${e.cy} · zuletzt ${fk(e.last)} kg</span></div><div class="r"><b>${fk(e.best)}</b><em>Bestwert</em></div></div>`).join("")
+    alt.map((e) => `<div class="exrow"><div><b>${nameHtml(e.name)}</b><span>Zyklus ${e.cy} · zuletzt ${fk(e.last)} kg</span></div><div class="r"><b>${fk(e.best)}</b><em>Bestwert</em></div></div>`).join("")
   );
 }
 function vExList() {
@@ -294,7 +337,7 @@ function vExList() {
     const first = e.weeks[ws[0]].kg,
       last = e.weeks[ws[ws.length - 1]].kg;
     const d = last - first;
-    h += `<button class="exrow" data-exd="${esc(e.name)}"><div><b>${esc(e.name)}</b><span>${ws.length} ${ws.length === 1 ? "Woche" : "Wochen"} · zuletzt ${fk(last)} kg</span></div><div class="r"><b>${fk(e.best)}</b><em class="${d > 0 ? "gain" : ""}">${d > 0 ? "+" + fk(d) : d < 0 ? fk(d) : "±0"} kg</em></div></button>`;
+    h += `<button class="exrow" data-exd="${esc(e.name)}"><div><b>${nameHtml(e.name)}</b><span>${ws.length} ${ws.length === 1 ? "Woche" : "Wochen"} · zuletzt ${fk(last)} kg</span></div><div class="r"><b>${fk(e.best)}</b><em class="${d > 0 ? "gain" : ""}">${d > 0 ? "+" + fk(d) : d < 0 ? fk(d) : "±0"} kg</em></div></button>`;
   });
   return h + vExFrueher(new Set(ex.map((e) => e.name)));
 }

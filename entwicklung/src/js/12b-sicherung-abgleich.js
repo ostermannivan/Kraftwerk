@@ -59,12 +59,15 @@ function autoKurz(daten) {
 function secAutoSicherung() {
   const l = autoListe();
   const zeit = (t) => new Date(t).toLocaleString("de-DE", { weekday: "short", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
-  return `<div class="sec"><h3>Automatische Sicherung</h3><p class="lead">Nach jedem Training und einmal am Tag legt die App selbst eine Kopie an – die letzten ${AUTO_MAX} bleiben. Sie schützt vor Fehlern und versehentlichem Löschen, nicht vor dem Verlust des Geräts. Dafür ist der Abgleich da.</p>
-   ${
+  return gruppe(
+    "Automatische Sicherung",
+    `${
      l.length
        ? l.map((x, i) => `<div class="row"><div class="l">${esc(zeit(x.t))}<small>${esc(x.grund)} · ${esc(autoKurz(x.daten))}</small></div><button class="chip" data-autozurueck="${i}">Zurückholen</button></div>`).join("")
-       : `<p class="lead small">Noch keine – die erste entsteht nach dem nächsten Training.</p>`
-   }</div>`;
+       : `<div class="row"><div class="l muted">Noch keine</div></div>`
+   }`,
+    `Nach jedem Training und einmal am Tag, die letzten ${AUTO_MAX} bleiben auf diesem Gerät. Gegen Verlust des Geräts hilft der Abgleich.`,
+  );
 }
 async function autoZurueck(i) {
   const x = autoListe()[i];
@@ -287,22 +290,27 @@ function secAbgleich() {
   const c = syncDaten(),
     i = syncInfo();
   if (!c)
-    return `<div class="sec form"><h3>Abgleich iPhone ↔ iPad</h3><p class="lead">Dein Stand wird in einem privaten GitHub-Repository abgelegt. Jedes Gerät mit demselben Zugang holt ihn sich beim Öffnen. Ohne Internet trainierst du ganz normal – abgeglichen wird, sobald wieder Netz da ist. Jeder Abgleich ist dort zugleich eine Sicherung mit Verlauf.</p>
-   <div class="frow"><span>Repository<small>privat, z. B. name/kraftwerk-daten</small></span><input id="syncRepo" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="name/kraftwerk-daten" style="text-align:left"></div>
+    return gruppe(
+      "Abgleich iPhone ↔ iPad",
+      `<div class="frow"><span>Repository<small>privat, z. B. name/kraftwerk-daten</small></span><input id="syncRepo" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="name/kraftwerk-daten" style="text-align:left"></div>
    <div class="frow"><span>Zugangsschlüssel<small>GitHub-Token, nur „Contents“</small></span><input id="syncToken" type="password" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="github_pat_…" style="text-align:left"></div>
-   <button class="btn gold" data-act="syncan">Verbinden</button>
-   <p class="lead small" style="margin-top:8px">Der Schlüssel bleibt auf diesem Gerät und steht in keiner exportierten Sicherung.</p></div>`;
+   <button class="btn gold" data-act="syncan">Verbinden</button>`,
+      "Dein Stand liegt in einem privaten GitHub-Repository, jedes Gerät mit demselben Zugang holt ihn beim Öffnen. Ohne Internet trainierst du ganz normal weiter. Der Schlüssel bleibt auf diesem Gerät und steht in keiner exportierten Sicherung.",
+      "form",
+    );
   const zeit = (t) => (t ? new Date(t).toLocaleString("de-DE", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "noch nie");
   const status = i.fehler
-    ? `<div class="info down">${esc(i.fehler)}</div>`
+    ? `<div class="neg">${esc(i.fehler)}</div>`
     : i.offen && i.offline
-      ? `<div class="info">Ohne Internet – Änderungen werden hochgeladen, sobald wieder Netz da ist.</div>`
+      ? `<div>Ohne Internet – Änderungen werden hochgeladen, sobald wieder Netz da ist.</div>`
       : i.offen
-        ? `<div class="info">Änderungen werden gleich hochgeladen.</div>`
-        : `<div class="info up">Alles abgeglichen.</div>`;
-  return `<div class="sec"><h3>Abgleich iPhone ↔ iPad</h3>
-   <div class="row"><div class="l">${esc(c.repo)}<small>zuletzt abgeglichen: ${zeit(i.zuletzt)}${i.geholt ? " · zuletzt etwas geholt: " + zeit(i.geholt) : ""}</small></div></div>
-   ${status}
+        ? `<div>Änderungen werden gleich hochgeladen</div>`
+        : `<div>Alles abgeglichen</div>`;
+  return gruppe(
+    "Abgleich iPhone ↔ iPad",
+    `<div class="row"><div class="l">${status}<small>${esc(c.repo)}</small></div></div>
    <button class="btn gold" data-act="syncjetzt">Jetzt abgleichen</button>
-   <button class="btn" data-act="syncaus">Abgleich auf diesem Gerät beenden</button></div>`;
+   <button class="btn" data-act="syncaus">Abgleich auf diesem Gerät beenden</button>`,
+    `Zuletzt abgeglichen: ${zeit(i.zuletzt)}${i.geholt ? ` · geholt: ${zeit(i.geholt)}` : ""}`,
+  );
 }

@@ -14,8 +14,10 @@ function vTrain() {
    <div class="weekhead"><h2><button class="wkpick" data-wkpick="1">Woche ${w} <i>▾</i></button>${P.deload ? ' <span class="dl">Deload</span>' : ""}</h2>
    <div class="sub">${st.cycle > 1 ? "Zyklus " + st.cycle + " · " : ""}Block ${P.block} – ${P.deload ? "Erholung" : P.phase}${studioAn(w, d) && !DAYS[d].split && !DAYS[d].pull ? ` <span class="trialpill studio">${esc(studioName(locOf(w, d)))}</span>` : ""}</div></div>
 </header>`;
+  const laeuft = runBanner(w, d);
+  if (laeuft) h += laeuft.replace("stickclock", "stickclock fest");
   h +=
-    `<div class="navsticky"><div class="navtitle">Woche ${w} · ${esc(DAYS[d].pull ? "Pull" : DAYS[d].split ? "Push" : DAYS[d].tag)}</div>${runBanner(w, d)}<div class="weeks">` +
+    `<div class="navslim"><div class="ns-in"><button class="ns-t" data-act="navauf" aria-label="Woche und Tag wählen">${esc(DAYS[d].pull ? "Pull" : DAYS[d].split ? "Push" : DAYS[d].tag)} · Woche ${w}${PFEIL_U}</button>${laeuft}</div></div><div class="navfull"><div class="weeks">` +
     WK.map((r, i) => {
       const x = i + 1;
       return `<button class="wk ${x === w ? "sel" : ""} ${weekDone(x) ? "done" : ""} ${x === currentWeek() ? "now" : ""}" data-week="${x}" aria-label="Woche ${x}">${x}</button>`;
@@ -75,17 +77,17 @@ function vTrainLaeuft(w, d) {
     day = DAYS[d];
   const rest = dd.all ? Math.max(0, Math.round((dauer(w, d, prioWahl(w, d)) * (dd.all - dd.ok)) / dd.all)) : 0;
   const titel = (day.pull ? "Pull" : day.split ? "Push" : day.tag) + " · Woche " + w;
-  return `<div class="runhead"><div class="rh-l"><b>${esc(titel)}</b><span>${dd.ok} / ${dd.all} Sätze${dd.ok < dd.all ? ` · ca. ${rest} min übrig` : ""}</span></div>
+  return `<div class="runhead"><button class="rh-l" data-act="navauf" aria-label="${esc(titel)} – Woche und Tag wählen"><b>${esc(titel)}${PFEIL_U}</b><span>${dd.ok} / ${dd.all} Sätze${dd.ok < dd.all ? ` · ca. ${rest} min übrig` : ""}</span></button>
     <b class="clock" data-clock="${w}|${d}">${fmtClock(Date.now() - new Date(s.s))}</b><button class="chip end" data-sess="end">Beenden</button>
-    <div class="rhnav"><button class="rhw" data-week="${w - 1}" ${w <= 1 ? "disabled" : ""} aria-label="Vorige Woche">‹</button><button class="rhw cur" data-wkpick="1">W${w}</button><button class="rhw" data-week="${w + 1}" ${w >= NW ? "disabled" : ""} aria-label="Nächste Woche">›</button>
+    <i class="rhbar" style="width:${dd.all ? (100 * dd.ok) / dd.all : 0}%"></i></div>
+    <div class="navfull rhnav"><button class="rhw" data-week="${w - 1}" ${w <= 1 ? "disabled" : ""} aria-label="Vorige Woche">‹</button><button class="rhw cur" data-wkpick="1">W${w}</button><button class="rhw" data-week="${w + 1}" ${w >= NW ? "disabled" : ""} aria-label="Nächste Woche">›</button>
     <span class="rhsep"></span>${tagFolge(w)
       .map((i) => {
         const x = DAYS[i],
           dn = dayDone(w, i);
         return `<button class="rhd ${i === d ? "cur" : ""} ${dn.done ? "done" : ""}" data-day="${i}">${esc(x.pull ? "Pull" : x.split ? "Push" : x.tag)}</button>`;
       })
-      .join("")}</div>
-    <i class="rhbar" style="width:${dd.all ? (100 * dd.ok) / dd.all : 0}%"></i></div>${vUebungen(w, d)}`;
+      .join("")}</div>${vUebungen(w, d)}`;
 }
 /** Die Übungen eines Tages, mit optionalen Übungen, Supersätzen, Notizen. */
 function vUebungen(w, d) {
@@ -293,7 +295,7 @@ function slotKopf(k, w, d, opt = {}) {
     else if (lt && s.kg < lt.kg) zeilen.push(`<div class="info down">↓ ${fk(s.kg)} kg – ${s.reduziert ? `letztes Mal ${fk(lt.kg)} kg nicht für alle Sätze geschafft` : "letztes Mal zu schwer"}</div>`);
   }
   return `<div class="exl"><div class="kind">${opt.nr ? `<span class="exno">${opt.nr}</span>` : ""}${esc(opt.art ?? slot.art)} · ${esc(main ? slot.g : exPrimary(name, slot))}</div>
-   <div class="exname">${opt.tag ? `<span class="sstag ${opt.tag}">${opt.tag}</span>` : ""}${esc(name)}</div>
+   <div class="exname">${opt.tag ? `<span class="sstag ${opt.tag}">${opt.tag}</span>` : ""}${nameHtml(name)}</div>
    <div class="exmeta">${meta}</div>${zeilen.join("")}${hintHtml(name, w, d)}</div>
    <button class="mehr" data-more="${slot.id}" aria-label="Mehr zu ${esc(name)}">${ICON_MEHR}</button>`;
 }
@@ -465,7 +467,7 @@ function bilanz(w, d, rekord) {
     });
   if (!rekord && !hoch.length) return "";
   return `<div class="dlist">${rekord ? `<h4>Rekord</h4><div><span>${esc(rekord.name)}</span><b class="gold">e1RM ${f1(rekord.e)} kg</b></div>` : ""}${
-    hoch.length ? `<h4>Nächstes Mal steigern</h4>${hoch.map(([n, k]) => `<div><span>${esc(n)}</span><b>+${fk(k)} kg</b></div>`).join("")}` : ""
+    hoch.length ? `<h4>Nächstes Mal steigern</h4>${hoch.map(([n, k]) => `<div><span>${nameHtml(n)}</span><b>+${fk(k)} kg</b></div>`).join("")}` : ""
   }</div>`;
 }
 function showPR(name, e) {

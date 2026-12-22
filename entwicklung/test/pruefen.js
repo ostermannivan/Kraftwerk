@@ -14,6 +14,8 @@ const REPO = path.join(__dirname, "../..");
 const SICHERUNG = process.argv[2] ? fs.readFileSync(process.argv[2], "utf8") : null;
 const JETZT = process.env.JETZT || "2026-12-19T20:00:00+01:00";
 
+const PORT = +process.env.PORT || 8131;
+
 let zahl = 0;
 const befunde = [];
 const ok = (b, text, mehr) => {
@@ -22,6 +24,8 @@ const ok = (b, text, mehr) => {
   if (!b) befunde.push(text);
 };
 const teil = (t) => console.log("\n" + t);
+const NUR = process.env.TEILE && process.env.TEILE.split(","); // z. B. TEILE=1,8 prüft nur diese Teile
+const dran = (n) => !NUR || NUR.includes(String(n));
 
 function bereitstellen(ordner, port) {
   return http
@@ -74,7 +78,7 @@ function falschesGitHub() {
     alt = execSync("git show HEAD:index.html", { cwd: REPO, maxBuffer: 1e8 }).toString();
     fs.writeFileSync(path.join(altOrdner, "index.html"), alt);
   } catch (e) {}
-  const server = [bereitstellen(neuOrdner, 8131), bereitstellen(altOrdner, 8132)];
+  const server = [bereitstellen(neuOrdner, PORT), bereitstellen(altOrdner, PORT + 1)];
   const browser = await chromium.launch({ executablePath: process.env.CHROME || (fs.existsSync("/usr/bin/google-chrome") ? "/usr/bin/google-chrome" : undefined) });
 
   async function oeffne(port, daten, opt = {}) {
@@ -109,28 +113,32 @@ function falschesGitHub() {
             o[w + "|" + d + "|" + s.id] = [name, r.kg, r.sets, r.reps, r.rir, sg && sg.kg];
           }),
         );
-      const v = [];
-      for (const t of ["over", "ex", "hist", "vol"]) {
-        ui.tab = "rec";
-        ui.ptab = t;
-        render();
-        v.push(document.querySelector("#app").textContent); // Inhalt, unabhängig von der Gestaltung (z. B. Großbuchstaben per CSS)
-      }
-      ui.tab = "train";
-      render();
+      // Zahlen hinter dem Fortschritt, unabhängig von der Darstellung
+      const v = {
+        Ziele: ["kb", "bd", "kh"].map((l) => goalInfo(l)).map((g) => JSON.stringify(g, (k, x) => (typeof x === "number" ? +x.toPrecision(5) : x)).replace(/T\d\d:[\d:.]+Z/g, "")), // Prognosedaten auf den Tag, Werte auf 5 Stellen: goalInfo rechnet mit der Uhrzeit
+        Kalibrierung: calibResults(),
+        Bestwerte: ["kb", "bd", "kh"].map((l) => bestMain(l)).concat(st.set.tracked.map((n) => bestTracked(n))),
+        Übungen: exStats(),
+        Einheiten: sessionsAll(),
+        Volumen: [...Array(NW)].map((_, i) => [weekVolume(i + 1), volSuggestions(i + 1)]),
+        Rückblick: [...Array(NW)].map((_, i) => rueckblick(i + 1)),
+        Dauer: [...Array(NW)].map((_, i) => daysFor(i + 1).map((_, d) => dauer(i + 1, d, 3))),
+      };
+      for (const k in v) v[k] = JSON.stringify(v[k]);
       return { o, v };
     });
 
   teil("1 · Mit deiner Sicherung gegen die zuletzt hochgeladene Version");
-  if (!SICHERUNG || !alt) console.log("  – übersprungen (keine Sicherung angegeben oder keine Vorversion in git)");
+  if (!SICHERUNG || !alt || !dran(1)) console.log("  – übersprungen (keine Sicherung angegeben oder keine Vorversion in git)");
   else {
-    const pa = await oeffne(8132, SICHERUNG),
-      pn = await oeffne(8131, SICHERUNG);
+    const pa = await oeffne(PORT + 1, SICHERUNG),
+      pn = await oeffne(PORT, SICHERUNG);
     const a = await abzug(pa),
       b = await abzug(pn);
     const anders = Object.keys(a.o).filter((k) => JSON.stringify(a.o[k]) !== JSON.stringify(b.o[k]));
     ok(anders.length === 0, `alle ${Object.keys(a.o).length} Vorgaben und Vorschläge unverändert`, anders.slice(0, 4).join(" | "));
-    ok(a.v.every((x, i) => x === b.v[i]), "Fortschritt (Übersicht, Übungen, Verlauf, Volumen) unverändert");
+    const vAnders = Object.keys(a.v).filter((k) => a.v[k] !== b.v[k]);
+    ok(vAnders.length === 0, "Zahlen hinter dem Fortschritt unverändert: " + Object.keys(a.v).join(", "), vAnders.map((k) => { const i = [...a.v[k]].findIndex((c, j) => c !== b.v[k][j]); return k + ": " + a.v[k].slice(i - 60, i + 60) + " ≠ " + b.v[k].slice(i - 60, i + 60); }).join(" | "));
     const s = await pn.evaluate(() => selfTest());
     ok(s.errs.length === 0, `Selbsttest mit deiner Sicherung: ${s.n} Prüfungen`, s.errs.slice(0, 4).join("; "));
     ok(pn.fehler.length === 0, "keine Laufzeitfehler", pn.fehler.join("; "));
@@ -139,8 +147,8 @@ function falschesGitHub() {
   }
 
   teil("2 · Einstellungen");
-  {
-    const p = await oeffne(8131, SICHERUNG);
+  if (dran(2)) {
+    const p = await oeffne(PORT, SICHERUNG);
     const r = await p.evaluate(() => {
       const aus = [];
       ui.tab = "set";
@@ -170,8 +178,8 @@ function falschesGitHub() {
   }
 
   teil("3 · Automatische Sicherung");
-  {
-    const p = await oeffne(8131, SICHERUNG);
+  if (dran(3)) {
+    const p = await oeffne(PORT, SICHERUNG);
     const r = await p.evaluate(async () => {
       const start = autoListe().length;
       // Ein Training abschließen
@@ -219,9 +227,9 @@ function falschesGitHub() {
   }
 
   teil("4 · Abgleich iPhone ↔ iPad (nachgebautes GitHub)");
-  {
+  if (dran(4)) {
     const gh = falschesGitHub();
-    const ip = await oeffne(8131, SICHERUNG, { github: gh, ua: "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)" });
+    const ip = await oeffne(PORT, SICHERUNG, { github: gh, ua: "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)" });
     const verbinde = (p, frage) =>
       p.evaluate(async (frage) => {
         window.ask = async () => frage;
@@ -244,7 +252,7 @@ function falschesGitHub() {
     ok(!/github_pat_test/.test(gh.datei.text) && (await ip.evaluate(() => !JSON.stringify(st).includes("github_pat"))), "Zugangsschlüssel steht weder auf GitHub noch im Zustand");
     ok(/Abgleich mit GitHub/.test(a.kopf), "Einstellungen zeigen den Abgleich: " + a.kopf);
 
-    const ipad = await oeffne(8131, null, { github: gh, ua: "Mozilla/5.0 (iPad; CPU OS 18_0 like Mac OS X)" });
+    const ipad = await oeffne(PORT, null, { github: gh, ua: "Mozilla/5.0 (iPad; CPU OS 18_0 like Mac OS X)" });
     const b = await verbinde(ipad, false);
     ok(b.sess === sessIphone, `iPad (leer) übernimmt den Stand vom iPhone (${b.sess} Einheiten)`);
 
@@ -329,7 +337,7 @@ function falschesGitHub() {
   }
 
   teil("5 · Service-Worker");
-  {
+  if (dran(5)) {
     const sw = fs.readFileSync(path.join(neuOrdner, "sw.js"), "utf8");
     ok(/origin !== self\.location\.origin/.test(sw), "fremde Seiten (GitHub) werden nie zwischengespeichert");
     const ver = fs.readFileSync(path.join(neuOrdner, "index.html"), "utf8").match(/APPVER = "([^"]+)"/)[1];
@@ -337,8 +345,8 @@ function falschesGitHub() {
   }
 
   teil("6 · Hauptort und Rangliste der Studios");
-  {
-    const p = await oeffne(8131, SICHERUNG);
+  if (dran(6)) {
+    const p = await oeffne(PORT, SICHERUNG);
     const r = await p.evaluate(async () => {
       const aus = {};
       window.ask = async () => true;
@@ -406,6 +414,160 @@ function falschesGitHub() {
     ok(r.einzeln, "einzelner Tag im Homegym, auch nach dem Laden");
     ok(r.zurueck, "zurück auf Homegym: alles wie vorher");
     ok(r.breit === 0 && r.selbst.length === 0 && p.fehler.length === 0, "nichts ragt über den Rand, Selbsttest und Laufzeit ohne Befund", JSON.stringify([r.breit, r.selbst.slice(0, 3), p.fehler]));
+    await p.ctx.close();
+  }
+
+  teil("7 · Kniebeuge-Variante an UK2 tauschen");
+  if (dran(7)) {
+    const p = await oeffne(PORT, SICHERUNG);
+    const r = await p.evaluate(async () => {
+      const aus = {},
+        H = "Hackenschmidt-Kniebeuge (Maschine)",
+        P = D.MAIN.pkb;
+      window.ask = async () => true;
+      st.onboarded = true;
+      if (!st.studios.length) st.studios.push({ id: "sA", name: "Studio A" });
+      const id = st.studios[0].id,
+        w = 13;
+      for (const x of [12, 13, 14]) {
+        st.studio[x + "|3"] = true;
+        st.studioId[x + "|3"] = id;
+        for (const k of Object.keys(st.log)) if (k.startsWith(x + "|3|")) delete st.log[k];
+      }
+      st.set.hideHints = false;
+      ui.tab = "train";
+      ui.w = w;
+      ui.d = 3;
+      render();
+      const slot = () => slotFor(3, "uk2v"),
+        kurz = (x) => JSON.stringify(daysFor(x)[3].slots.map((s) => [s.id, exName(s, x), rx(s, x).kg, rx(s, x).sets]));
+      const vor = [11, 12, 14].map(kurz),
+        vor13 = kurz(13);
+      openSwap("uk2v");
+      const wahl = [...document.querySelectorAll("#sheet [data-pick]")].map((b) => b.dataset.pick);
+      aus.wahl = wahl[0] === P && wahl.indexOf(H) > 0 && wahl.indexOf(H) < 8 && !wahl.includes(D.MAIN.kb);
+      [...document.querySelectorAll("#sheet [data-pick]")].find((b) => b.dataset.pick === H).click();
+      aus.getauscht = exName(slot(), w) === H && !slot().t && rx(slot(), w).kg === undefined && rx(slot(), w).sets === 3 && prioOf(slot()) === 1;
+      aus.stelle = JSON.stringify(DAYS[3].slots.slice(0, 3).map((s) => s.id)) === '["uk2t","uk2b","uk2v"]';
+      aus.frueher = kurz(11) === vor[0] && kurz(12) === vor[1];
+      aus.spaeter = exName(daysFor(14)[3].slots[2], 14) === H;
+      // Homegym behält die pausierte Kniebeuge
+      st.studio["13|3"] = false;
+      buildDays();
+      aus.homegym = exName(slot(), w) === P && slot().t === "VAR";
+      st.studio["13|3"] = true;
+      render();
+      // trainieren: nächste Woche schlägt aus dem letzten Mal vor
+      const hoch = parseInt(String(rx(slot(), w).reps).split("–")[1]);
+      ensureLog(w, 3, "uk2v", 3).sets.forEach((z) => Object.assign(z, { kg: "80", reps: String(hoch), rir: "1", ok: true }));
+      Object.assign(getLog(w, 3, "uk2v"), { name: H, loc: id });
+      ui.w = 14;
+      render();
+      const s14 = slot(),
+        lt = lastTime(H, 14, 3, "uk2v");
+      aus.vorschlag = lt && lt.kg === 80 && suggest(H, lt, rx(s14, 14).reps, 14, 3).kg > 80;
+      aus.erfasst = exStats().some((e) => e.name.startsWith(H) && e.best === 80);
+      // überlebt Speichern und Laden
+      flush();
+      uebernimm(JSON.parse(localStorage.getItem(KEY)));
+      buildDays();
+      aus.geladen = exName(slot(), 14) === H;
+      aus.selbst = selfTest().errs;
+      // zurück zum Plan: Gewicht wie ohne den Tausch, die Hackenschmidt-Sätze zählen nicht als Kniebeuge
+      KLICK.ctx(null, "plan|uk2v");
+      await new Promise((f) => setTimeout(f, 200));
+      aus.zurueck = kurz(14) === vor[2] && !JSON.stringify(lastInfo(slot(), 14, 3) || "").includes('"80"');
+      aus.bleibt = exName(daysFor(13)[3].slots[2], 13) === H;
+      aus.selbst = aus.selbst.concat(selfTest().errs);
+      return aus;
+    }).catch((e) => ({ err: e.message, selbst: [] }));
+    ok(r.wahl, "Auswahl: Plan zuerst, dann Übungen mit Kniebeugebewegung", JSON.stringify(r));
+    ok(r.getauscht && r.stelle, "getauscht: steigert über die Wiederholungen, Stelle und Priorität bleiben", JSON.stringify(r));
+    ok(r.frueher && r.spaeter && r.homegym, "gilt ab der Woche und nur am gewählten Ort", JSON.stringify(r));
+    ok(r.vorschlag && r.erfasst, "nächste Woche mit Vorschlag aus dem letzten Mal, erscheint im Fortschritt", JSON.stringify(r));
+    ok(r.geladen && r.zurueck && r.bleibt, "nach dem Laden noch da; zurück zum Plan rechnet wie zuvor", JSON.stringify(r));
+    ok(r.selbst.length === 0 && p.fehler.length === 0, "Selbsttest und Laufzeit ohne Befund", JSON.stringify([r.selbst.slice(0, 4), p.fehler]));
+    await p.ctx.close();
+  }
+
+  teil("8 · Kopf beim Scrollen, Diagramme, Blätter, Tippflächen");
+  if (dran(8)) {
+    const p = await oeffne(PORT, SICHERUNG);
+    await p.evaluate(() => {
+      st.onboarded = true;
+      ui.tab = "train";
+      render();
+      scrollTo(0, 900);
+    });
+    await p.waitForTimeout(100);
+    await p.clock.runFor(600);
+    const oben = () => p.evaluate(() => ({ y: scrollY, ex: document.querySelectorAll("#app .ex")[3].getBoundingClientRect().top, nav: document.querySelector(".navfull").getBoundingClientRect().top, auf: document.body.classList.contains("navauf") }));
+    const a = await oben();
+    const q = await p.evaluate(() => {
+      const r = document.querySelector(".ns-t, .rh-l").getBoundingClientRect();
+      return [r.x + r.width / 2, r.y + r.height / 2];
+    });
+    await p.touchscreen.tap(...q);
+    const b = await oben();
+    ok(!a.auf && a.nav < 0 && b.auf && b.nav > 0 && b.nav < 80 && Math.abs(a.y - b.y) < 1 && Math.abs(a.ex - b.ex) < 1, "Wochen und Tage kommen beim Antippen dazu, ohne dass die Seite springt", JSON.stringify([a, b]));
+    await p.evaluate(() => scrollBy(0, 120));
+    await p.waitForTimeout(100);
+    ok(!(await oben()).auf, "beim Weiterscrollen klappen sie wieder ein");
+    const r = await p.evaluate(() => {
+      const aus = { namen: [], blatt: [], klein: [] };
+      const teile = { "High Row (einarmig; Maschine)": "High Row|Einarmig · Maschine", "Bankdrücken (LH)": "Bankdrücken|Langhantel", "Eigene Übung": "Eigene Übung|" };
+      for (const n in teile) if (nameTeile(n).join("|") !== teile[n]) aus.namen.push(n + " → " + nameTeile(n).join("|"));
+      ui.tab = "rec";
+      ui.ptab = "over";
+      render();
+      for (const b of document.querySelectorAll("#app [data-ziel], #app [data-wert]")) {
+        b.click();
+        if (!document.querySelector("#sheet.show") || document.querySelector("#sheet").innerText.length < 60) aus.blatt.push(b.outerHTML.slice(0, 60));
+        closeSheet();
+      }
+      aus.nBlatt = document.querySelectorAll("#app [data-ziel], #app [data-wert]").length;
+      const el = document.querySelector("#app [data-dia]");
+      if (el && JSON.parse(el.dataset.dia).x.length > 5) {
+        const q = el.querySelector("svg").getBoundingClientRect(),
+          lab = () => el.querySelector(".dialab").textContent,
+          vor = lab();
+        const zeig = (art, x) => el.dispatchEvent(new PointerEvent(art, { bubbles: true, pointerType: "touch", clientX: q.left + x * q.width, clientY: q.top + 40 }));
+        zeig("pointerdown", 0.35);
+        const mitte = lab();
+        zeig("pointermove", 0.2);
+        const links = lab();
+        zeig("pointerup", 0.2);
+        aus.dia = mitte !== vor && links !== mitte && lab() === vor;
+      } else aus.dia = true;
+      return aus;
+    });
+    ok(r.namen.length === 0, "Übungsnamen in Name und Zusatz getrennt", r.namen.join("; "));
+    ok(r.nBlatt >= 3 && r.blatt.length === 0, `${r.nBlatt} Zeilen der Übersicht öffnen ihr Blatt`, r.blatt.join("; "));
+    ok(r.dia, "Diagramm: Finger wählt die Woche, Loslassen zeigt wieder den letzten Stand");
+    // Tippfläche inkl. unsichtbarem Rand (::after mit negativem inset)
+    const klein = await p.evaluate(() => {
+      const zuKlein = new Set();
+      const miss = (wo) =>
+        document.querySelectorAll("#app button, nav.tabs button").forEach((e) => {
+          const q = e.getBoundingClientRect();
+          if (!q.width || e.disabled || e.closest(".toggle")) return; // iOS-Schalter: ganze Zeile hoch genug
+          const c = getComputedStyle(e, "::after"),
+            px = (v) => (c.content !== "none" && c.position === "absolute" ? -Math.min(0, parseFloat(v) || 0) : 0);
+          const h = q.height + px(c.top) + px(c.bottom);
+          if (h < 42) zuKlein.add(wo + ": " + (e.className || e.textContent.slice(0, 20)) + " " + Math.round(h));
+        });
+      ui.tab = "train";
+      render();
+      miss("Training");
+      st.sess[ui.w + "|" + ui.d] = { s: new Date().toISOString(), e: null };
+      render();
+      miss("laufend");
+      for (const t of ["over", "vol", "ex", "hist"]) (ui.tab = "rec"), (ui.ptab = t), render(), miss(t);
+      for (const s of Object.keys(SEITE)) (ui.tab = "set"), (ui.sgPage = s), render(), miss(s);
+      return [...zuKlein];
+    });
+    ok(klein.length === 0, "Tippflächen mindestens 42 Punkte hoch", klein.join("; "));
+    ok(p.fehler.length === 0, "keine Laufzeitfehler", p.fehler.join("; "));
     await p.ctx.close();
   }
 

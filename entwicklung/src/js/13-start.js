@@ -47,11 +47,21 @@ window.addEventListener(
   "scroll",
   () => {
     document.body.classList.toggle("scrolled", scrollY > 96);
+    if (document.body.classList.contains("navauf") && Math.abs(scrollY - navY) > 40) navOffen(false);
     requestAnimationFrame(updJump);
   },
   { passive: true },
 );
 window.addEventListener("pagehide", flush);
+
+/* ---------- Diagramme: Finger auflegen und ziehen zeigt den Wert ---------- */
+["pointerdown", "pointermove"].forEach((art) =>
+  document.addEventListener(art, (e) => {
+    const el = e.target.closest && e.target.closest("[data-dia]");
+    if (el && (art === "pointerdown" || e.pointerType !== "mouse" || e.buttons)) diaZeig(el, e.clientX);
+  }),
+);
+["pointerup", "pointercancel"].forEach((art) => document.addEventListener(art, () => document.querySelectorAll("[data-dia]").forEach(diaAus)));
 
 /* ---------- Auffangnetz: Ein Programmfehler bleibt nicht unbemerkt ---------- */
 function zeigePanne(e) {
@@ -220,7 +230,7 @@ document.addEventListener("focusout", (e) => {
   document.getElementById("app").addEventListener(
     "touchstart",
     (e) => {
-      if (ui.tab !== "train" || e.target.closest("input,textarea,select,[data-sw],.weeks,.days,#ctx")) {
+      if (ui.tab !== "train" || e.target.closest("input,textarea,select,[data-sw],.weeks,.days,.rhnav,#ctx")) {
         sx = null;
         return;
       }

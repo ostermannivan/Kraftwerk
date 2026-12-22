@@ -25,7 +25,7 @@ Programmteile: 01 Grundlagen und Übungsbibliothek · 02 Plan · 03 Daten (Laden
 
 1. Version in `src/js/01-grundlagen.js` erhöhen (`APPVER`, Schema Monat.Jahr.Nummer).
 2. Bauen: `node entwicklung/tools/bauen.js`
-3. Prüfen: `node entwicklung/test/pruefen.js pfad/zur/sicherung.json`
+3. Prüfen: `node entwicklung/test/pruefen.js pfad/zur/sicherung.json` (einzelne Teile: `TEILE=1,7`)
    – vergleicht mit der zuletzt hochgeladenen Version (git HEAD), spielt automatische Sicherung und
    Abgleich zwischen zwei Geräten gegen ein nachgebautes GitHub durch. Braucht Node, Playwright und Chrome.
 4. In der App: Einstellungen → Über Kraftwerk → Selbsttest.

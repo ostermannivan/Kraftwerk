@@ -303,7 +303,7 @@ function vorwocheE1(slot, w) {
   for (let v = w - 1; v >= 1; v--) {
     const Pv = W(v);
     if (Pv.block !== P.block || Pv.anlauf !== P.anlauf) return null;
-    if (Pv.deload) continue;
+    if (Pv.deload || exName(slot, v) !== exName(slot, w)) continue; // in der Woche war etwas anderes dran
     const L = getLog(v, d, slot.id);
     const ss = L ? L.sets.filter((z) => z.ok && num(z.kg) != null) : [];
     if (!ss.length) continue;
@@ -532,11 +532,11 @@ function lastInfo(slot, w, d) {
   const name = exName(slot, w);
   if (slot.t) {
     for (let x = w - 1; x >= 1; x--) {
-      if (W(x).deload && !W(w).deload) continue;
+      if ((W(x).deload && !W(w).deload) || exName(slot, x) !== name) continue;
       const L = getLog(x, d, slot.id);
       if (L && L.sets.some((z) => num(z.kg) != null)) return { sets: L.sets };
     }
-    const alt = hauptFrueher(d, slot.id);
+    const alt = hauptFrueher(d, slot);
     return alt ? { sets: alt } : null;
   }
   const e = exposures(name, w, d, slot.id)[0];
@@ -547,21 +547,21 @@ function prevSets(slot, w, d) {
   if (slot.t) {
     for (let x = w - 1; x >= 1; x--) {
       const L = getLog(x, d, slot.id);
-      if (L && L.sets.some((z) => num(z.kg) != null)) return L.sets;
+      if (exName(slot, x) === name && L && L.sets.some((z) => num(z.kg) != null)) return L.sets;
     }
-    return hauptFrueher(d, slot.id);
+    return hauptFrueher(d, slot);
   }
   const e = exposures(name, w, d, slot.id)[0];
   return e ? e.L.sets : null;
 }
 /** Letzter Eintrag eines Plan-Platzes der Hauptübungen in früheren Zyklen (ohne Deload-Wochen). */
-function hauptFrueher(d, sid) {
+function hauptFrueher(d, slot) {
   for (let i = st.archive.length - 1; i >= 0; i--) {
     const log = (st.archive[i].data || {}).log || {};
     for (let x = 30; x >= 1; x--) {
       if ((WK[x - 1] || [])[1] === "Deload") continue;
-      const L = log[x + "|" + d + "|" + sid];
-      if (L && L.sets.some((z) => num(z.kg) != null)) return L.sets;
+      const L = log[x + "|" + d + "|" + slot.id];
+      if (L && (!L.name || canon(L.name) === canon(slot.ex)) && L.sets.some((z) => num(z.kg) != null)) return L.sets;
     }
   }
   return null;

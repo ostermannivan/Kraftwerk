@@ -337,7 +337,7 @@ function naechsterSatz(jetzt) {
   });
   if (!nx) return "Pause";
   if (nx[0] === jetzt) return "Pause · danach Satz " + (nx[1] + 1);
-  return "Pause · danach " + exName(slotFor(ui.d, nx[0]), ui.w);
+  return "Pause · danach " + nameTeile(exName(slotFor(ui.d, nx[0]), ui.w))[0];
 }
 /** Nach dem Abhaken sanft zum nächsten offenen Satz rollen, wenn er nicht gut sichtbar ist. */
 function zumNaechstenSatz() {
