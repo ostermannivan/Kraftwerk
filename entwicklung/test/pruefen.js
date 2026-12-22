@@ -571,6 +571,72 @@ function falschesGitHub() {
     await p.ctx.close();
   }
 
+  teil("9 · Neuer Zyklus übernimmt den Plan");
+  if (dran(9)) {
+    const p = await oeffne(PORT, SICHERUNG);
+    const r = await p.evaluate(() => {
+      const aus = {};
+      st.onboarded = true;
+      if (!st.studios.length) st.studios.push({ id: "sA", name: "Studio A" });
+      const id = st.studios[0].id,
+        w = 14;
+      ui.w = w;
+      for (const x of [12, 13, w])
+        for (const d of [0, 1, 2, 3]) {
+          st.studio[x + "|" + d] = true;
+          st.studioId[x + "|" + d] = id;
+        }
+      ui.d = 3;
+      buildDays();
+      setSwap("uk2v", 12, "Beinpresse (Maschine)");
+      setSwap("uk2v", 13, "Hackenschmidt-Kniebeuge (Maschine)");
+      ui.addAlle = true;
+      addExercise("Wadenheben (Beinpresse)", "Waden");
+      buildDays();
+      const namen = (x) => daysFor(x).slice(0, 4).map((day) => day.slots.map((s) => exName(s, x)).join("|"));
+      const studioVor = namen(w);
+      for (const d of [0, 1, 2, 3]) st.studio[w + "|" + d] = false;
+      buildDays();
+      const homeVor = namen(w);
+      const log = JSON.stringify(Object.values(st.log).filter((L) => L.name).map((L) => [L.name, L.sets])),
+        n = st.cycle,
+        archiv = st.archive.length;
+      openCycle();
+      for (const l of ["kb", "bd", "kh"]) document.querySelector("#nc_" + l).value = "150";
+      startCycle();
+      const ort = (an) => {
+        for (const x of [1, 14])
+          for (const d of [0, 1, 2, 3]) {
+            st.studio[x + "|" + d] = an;
+            if (an) st.studioId[x + "|" + d] = id;
+          }
+        buildDays();
+        return [namen(1), namen(14)];
+      };
+      const S = ort(true),
+        H = ort(false);
+      const gleich = (x, y) => JSON.stringify(x) === JSON.stringify(y);
+      aus.studio = gleich(S[0], studioVor) && gleich(S[1], studioVor);
+      aus.home = gleich(H[0], homeVor) && gleich(H[1], homeVor);
+      aus.tausch = S[0][3].includes("Hackenschmidt-Kniebeuge") && H[0][3].includes(D.MAIN.pkb) && S[0][3].includes("Wadenheben");
+      const alt = st.archive[st.archive.length - 1];
+      const altN = Object.values(alt.data.log);
+      aus.archiv = st.cycle === n + 1 && st.archive.length === archiv + 1 && JSON.stringify(altN.filter((L) => L.name).map((L) => [L.name, L.sets])).length >= log.length && altN.every((L) => L.name || !L.sets.some((z) => z.ok));
+      st.studio = {};
+      st.studioId = {};
+      buildDays();
+      flush();
+      uebernimm(JSON.parse(localStorage.getItem(KEY)));
+      aus.selbst = selfTest().errs;
+      return aus;
+    });
+    ok(r.studio && r.tausch, "Studio: Getauschtes und Hinzugefügtes gilt ab Woche 1", JSON.stringify(r));
+    ok(r.home, "Homegym: Plan wie am Ende des alten Zyklus, ab Woche 1", JSON.stringify(r));
+    ok(r.archiv, "der alte Zyklus bleibt mit allen Sätzen und Namen im Archiv", JSON.stringify(r));
+    ok(r.selbst.length === 0 && p.fehler.length === 0, "Selbsttest und Laufzeit ohne Befund", JSON.stringify([r.selbst.slice(0, 4), p.fehler]));
+    await p.ctx.close();
+  }
+
   console.log(`\n${zahl} Prüfungen · ${befunde.length} Befunde`);
   await browser.close();
   server.forEach((s) => s.close());

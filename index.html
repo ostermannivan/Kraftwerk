@@ -1819,7 +1819,7 @@ const KEY_KOPIE = "kraftwerk.v1.vor-11.26.2"; // Kopie des Zustands vor der Umwa
 const KEY_KOPIE3 = "kraftwerk.v1.vor-12.26.2"; // … und vor der Umwandlung von Datenformat 2 auf 3
 const KEY_KOPIE4 = "kraftwerk.v1.vor-12.26.3"; // … und von Datenformat 3 auf 4
 const KEY_DEFEKT = "kraftwerk.v1.defekt"; // nicht lesbarer Speicherinhalt wird hierhin gerettet
-const APPVER = "12.26.13";
+const APPVER = "12.26.14";
 const SCHEMA = 4; // Datenformat: 1 = bis 11.26.1, 2 = ab 11.26.2, 3 = ab 12.26.2 (ohne leere Einträge), 4 = ab 12.26.3 (RIR höchstens 3)
 
 function iso(d) {
@@ -5506,6 +5506,16 @@ function applyStudio(id) {
   render();
   toast(studioName(id) + " · " + DAYS[ui.d].tag);
 }
+/** Neuer Zyklus: Was zuletzt im Plan stand (getauscht, hinzugefügt, entfernt), gilt dort von Woche 1 an. */
+function planMitnehmen() {
+  const ab1 = (listen) => {
+    for (const id in listen) if (listen[id].length) listen[id] = [{ from: 1, name: listen[id].reduce((a, b) => (b.from >= a.from ? b : a)).name }];
+  };
+  ab1(st.swaps);
+  for (const ort in st.swapsBy) ab1(st.swapsBy[ort]);
+  for (const ort in st.extraSwaps) ab1(st.extraSwaps[ort]);
+  for (const d in st.extra) st.extra[d] = st.extra[d].map((x) => (x.from ? { ...x, from: 1 } : x));
+}
 function startCycle() {
   const cy = st.cycle,
     vals = {};
@@ -5517,6 +5527,7 @@ function startCycle() {
     }
     vals[l] = v;
   }
+  ergaenzeLogNamen(); // das Archiv braucht die Übungsnamen, bevor sich der Plan ändert
   const best = {};
   ["kb", "bd", "kh"].forEach((l) => {
     const b = bestMain(l);
@@ -5554,6 +5565,7 @@ function startCycle() {
     ),
   });
   clearTraining();
+  planMitnehmen();
   st.studio = {};
   st.studioId = {};
   st.hauptort = { ...st.hauptort, ab: 1 };

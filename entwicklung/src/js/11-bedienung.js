@@ -172,6 +172,16 @@ function applyStudio(id) {
   render();
   toast(studioName(id) + " · " + DAYS[ui.d].tag);
 }
+/** Neuer Zyklus: Was zuletzt im Plan stand (getauscht, hinzugefügt, entfernt), gilt dort von Woche 1 an. */
+function planMitnehmen() {
+  const ab1 = (listen) => {
+    for (const id in listen) if (listen[id].length) listen[id] = [{ from: 1, name: listen[id].reduce((a, b) => (b.from >= a.from ? b : a)).name }];
+  };
+  ab1(st.swaps);
+  for (const ort in st.swapsBy) ab1(st.swapsBy[ort]);
+  for (const ort in st.extraSwaps) ab1(st.extraSwaps[ort]);
+  for (const d in st.extra) st.extra[d] = st.extra[d].map((x) => (x.from ? { ...x, from: 1 } : x));
+}
 function startCycle() {
   const cy = st.cycle,
     vals = {};
@@ -183,6 +193,7 @@ function startCycle() {
     }
     vals[l] = v;
   }
+  ergaenzeLogNamen(); // das Archiv braucht die Übungsnamen, bevor sich der Plan ändert
   const best = {};
   ["kb", "bd", "kh"].forEach((l) => {
     const b = bestMain(l);
@@ -220,6 +231,7 @@ function startCycle() {
     ),
   });
   clearTraining();
+  planMitnehmen();
   st.studio = {};
   st.studioId = {};
   st.hauptort = { ...st.hauptort, ab: 1 };
