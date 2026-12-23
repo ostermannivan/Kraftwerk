@@ -641,8 +641,8 @@ function falschesGitHub() {
   if (dran(10)) {
     const p = await oeffne(PORT, SICHERUNG);
     ok(await p.evaluate(() => !document.body.classList.contains("startet") && getComputedStyle(document.querySelector("#app")).visibility === "visible"), "nach dem Start ist die App sichtbar");
-    const bewegt = [...fs.readFileSync(path.join(neuOrdner, "index.html"), "utf8").matchAll(/@keyframes (letterIn|ruleIn|bildAus|splashOut)\{ to\{([^}]*)\}/g)].map((m) => m[2]);
-    ok(bewegt.length === 4 && bewegt.every((x) => !/width|height|margin|top|left/.test(x)), "Startanimation bewegt nur Lage und Deckkraft", bewegt.join(" | "));
+    const bewegt = [...fs.readFileSync(path.join(neuOrdner, "index.html"), "utf8").matchAll(/@keyframes (letterIn|ruleIn|splashOut)\{ to\{([^}]*)\}/g)].map((m) => m[2]);
+    ok(bewegt.length === 3 && bewegt.every((x) => !/width|height|margin|top|left/.test(x)), "Startanimation bewegt nur Lage und Deckkraft", bewegt.join(" | "));
     const cdp = await p.ctx.newCDPSession(p);
     const finger = (type, y) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: y == null ? [] : [{ x: 200, y }] });
     const lage = () =>

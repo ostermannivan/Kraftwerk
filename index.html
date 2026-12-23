@@ -10,14 +10,14 @@
 <meta name="theme-color" content="#000000">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
-<link rel="apple-touch-startup-image" media="(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash-1179x2556.png">
-<link rel="apple-touch-startup-image" media="(device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash-1290x2796.png">
-<link rel="apple-touch-startup-image" media="(device-width: 402px) and (device-height: 874px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash-1206x2622.png">
-<link rel="apple-touch-startup-image" media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash-1320x2868.png">
-<link rel="apple-touch-startup-image" media="(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash-1170x2532.png">
-<link rel="apple-touch-startup-image" media="(device-width: 428px) and (device-height: 926px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash-1284x2778.png">
-<link rel="apple-touch-startup-image" media="(device-width: 360px) and (device-height: 780px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash-1080x2340.png">
-<link rel="apple-touch-startup-image" media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="splash-750x1334.png">
+<link rel="apple-touch-startup-image" media="(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="start-1179x2556.png">
+<link rel="apple-touch-startup-image" media="(device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="start-1290x2796.png">
+<link rel="apple-touch-startup-image" media="(device-width: 402px) and (device-height: 874px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="start-1206x2622.png">
+<link rel="apple-touch-startup-image" media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="start-1320x2868.png">
+<link rel="apple-touch-startup-image" media="(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="start-1170x2532.png">
+<link rel="apple-touch-startup-image" media="(device-width: 428px) and (device-height: 926px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="start-1284x2778.png">
+<link rel="apple-touch-startup-image" media="(device-width: 360px) and (device-height: 780px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="start-1080x2340.png">
+<link rel="apple-touch-startup-image" media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="start-750x1334.png">
 <title>Kraftwerk</title>
 <style>
 /* ==========================================================================
@@ -528,18 +528,16 @@ body.scrolled .iosback{ border-bottom-color:var(--hair); }
 /* Startbildschirm wie bis 12.26.6 */
 /* Nur Verschieben, Skalieren und Deckkraft – das rechnet die Grafik, auch wenn die App gerade arbeitet. Los geht es mit der Klasse „los“. */
 #splash{ --serif:ui-serif, "New York", Georgia, "Times New Roman", serif; position:fixed; top:0; left:0; right:0; height:100%; z-index:100; background:var(--bg); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; animation:splashNot .3s ease 8s forwards; }
-#splash.los{ animation:splashOut .5s ease 2.7s forwards; }
+#splash.los{ animation:splashOut .5s ease 2.95s forwards; }
 #splash .word{ font-family:var(--serif); font-size:28px; letter-spacing:.38em; color:var(--gold); padding-left:.38em; display:flex; }
-#splash .word span{ opacity:0; transform:translateY(8px); will-change:transform, opacity; }
-#splash.los .word span{ animation:letterIn .5s cubic-bezier(.2,.7,.2,1) forwards; }
+#splash .word span{ opacity:0; transform:translateY(5px); will-change:transform, opacity; }
+#splash.los .word span{ animation:letterIn 1s cubic-bezier(.3,.5,.3,1) forwards; }
 #splash .rule{ height:1px; width:150px; background:var(--gold); transform:scaleX(0); will-change:transform; }
-#splash.los .rule{ animation:ruleIn .7s ease .45s forwards; }
+#splash.los .rule{ animation:ruleIn .8s ease .85s forwards; }
 #splash .claim{ font-family:var(--serif); font-size:20px; min-height:1.35em; color:var(--text); opacity:0; will-change:opacity; margin-top:10px; }
-#splash.los .claim{ animation:fadeIn .7s ease 1.05s forwards; }
+#splash.los .claim{ animation:fadeIn .7s ease 1.35s forwards; }
 #splash .claim2{ font-size:var(--fs-m); min-height:1.35em; color:var(--silver); opacity:0; will-change:opacity; }
-#splash.los .claim2{ animation:fadeIn .6s ease 1.6s forwards; }
-#splash img{ position:absolute; inset:0; width:100%; height:100%; }
-#splash.blende img, #splash.los img{ animation:bildAus .35s ease forwards; }
+#splash.los .claim2{ animation:fadeIn .6s ease 1.8s forwards; }
 /* Solange der Startbildschirm alles verdeckt, muss dahinter nichts gezeichnet werden */
 body.startet .wrap, body.startet nav.tabs, body.startet #jumpset, body.startet #timer{ visibility:hidden; }
 #pr{ position:fixed; inset:0; z-index:90; display:none; align-items:center; justify-content:center; pointer-events:none; }
@@ -698,7 +696,6 @@ body.navauf .rhnav{ top:calc(env(safe-area-inset-top,0px) + 64px); }
 /* ---------- Bewegung ---------- */
 @keyframes letterIn{ to{ opacity:1; transform:none; } }
 @keyframes ruleIn{ to{ transform:none; } }
-@keyframes bildAus{ to{ opacity:0; } }
 @keyframes splashNot{ to{ opacity:0; visibility:hidden; } }
 @keyframes fadeIn{ to{ opacity:1; } }
 @keyframes splashOut{ to{ opacity:0; visibility:hidden; } }
@@ -1837,7 +1834,7 @@ const KEY_KOPIE = "kraftwerk.v1.vor-11.26.2"; // Kopie des Zustands vor der Umwa
 const KEY_KOPIE3 = "kraftwerk.v1.vor-12.26.2"; // … und vor der Umwandlung von Datenformat 2 auf 3
 const KEY_KOPIE4 = "kraftwerk.v1.vor-12.26.3"; // … und von Datenformat 3 auf 4
 const KEY_DEFEKT = "kraftwerk.v1.defekt"; // nicht lesbarer Speicherinhalt wird hierhin gerettet
-const APPVER = "12.26.15";
+const APPVER = "12.26.16";
 const SCHEMA = 4; // Datenformat: 1 = bis 11.26.1, 2 = ab 11.26.2, 3 = ab 12.26.2 (ohne leere Einträge), 4 = ab 12.26.3 (RIR höchstens 3)
 
 function iso(d) {
@@ -7717,7 +7714,7 @@ if ("serviceWorker" in navigator && (location.protocol === "https:" || location.
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 
 /* Start-Animation mit Begrüßung. Sie beginnt erst, wenn die App fertig gezeichnet ist – vorher ruckelten die ersten Bilder. */
-const RUHE = 2250; // ms nach Beginn: Alles steht still, bis der Startbildschirm ausblendet – Zeit für Abgleich und Sicherung
+const RUHE = 2500; // ms nach Beginn: Alles steht still, bis der Startbildschirm ausblendet – Zeit für Abgleich und Sicherung
 function starten(danach) {
   const sp = $("#splash");
   if (!sp) return danach();
@@ -7726,7 +7723,7 @@ function starten(danach) {
   const name = (st.set.name || "").trim();
   $("#spw").innerHTML = "KRAFTWERK"
     .split("")
-    .map((c, i) => `<span style="animation-delay:${i * 45}ms">${c}</span>`)
+    .map((c, i) => `<span style="animation-delay:${i * 70}ms">${c}</span>`)
     .join("");
   $("#spg").textContent = gruss + (name ? ", " + name : "") + ".";
   if (st.onboarded) $("#spd").textContent = "Woche " + ui.w + " · " + DAYS[ui.d].tag + (W(ui.w).deload ? " · Deload" : "");
@@ -7740,28 +7737,15 @@ function starten(danach) {
   document.body.classList.add("startet");
   sp.addEventListener("click", weg);
   const los = () => {
-    if (sp.classList.contains("los")) return;
     sp.classList.add("los");
     setTimeout(() => {
       zeigen();
       danach();
     }, RUHE);
-    setTimeout(weg, 3300);
+    setTimeout(weg, 3600);
   };
-  // iOS zeigt beim Öffnen ein Standbild mit dem Logo. Dasselbe Bild liegt am Anfang obenauf und blendet aus, statt hart zu verschwinden.
-  const link = navigator.standalone && [...document.querySelectorAll('link[rel="apple-touch-startup-image"]')].find((l) => matchMedia(l.media).matches);
-  const bild = link && new Image();
-  const bereit = bild ? ((bild.src = link.href), bild.decode().then(() => sp.append(bild), () => {})) : Promise.resolve();
-  setTimeout(los, 900); // spätestens dann, auch wenn das Bild fehlt
-  bereit.then(() =>
-    requestAnimationFrame(() =>
-      requestAnimationFrame(() => {
-        if (!sp.querySelector("img")) return los();
-        sp.classList.add("blende");
-        setTimeout(los, 260); // erst das Logo, dann der Schriftzug
-      }),
-    ),
-  );
+  // Das Standbild, das iOS beim Öffnen zeigt (start-*.png), ist schwarz wie dieser Hintergrund – der Schriftzug erscheint daraus
+  requestAnimationFrame(() => requestAnimationFrame(los));
 }
 
 render();

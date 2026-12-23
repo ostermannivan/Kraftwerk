@@ -645,7 +645,7 @@ if ("serviceWorker" in navigator && (location.protocol === "https:" || location.
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 
 /* Start-Animation mit Begrüßung. Sie beginnt erst, wenn die App fertig gezeichnet ist – vorher ruckelten die ersten Bilder. */
-const RUHE = 2250; // ms nach Beginn: Alles steht still, bis der Startbildschirm ausblendet – Zeit für Abgleich und Sicherung
+const RUHE = 2500; // ms nach Beginn: Alles steht still, bis der Startbildschirm ausblendet – Zeit für Abgleich und Sicherung
 function starten(danach) {
   const sp = $("#splash");
   if (!sp) return danach();
@@ -654,7 +654,7 @@ function starten(danach) {
   const name = (st.set.name || "").trim();
   $("#spw").innerHTML = "KRAFTWERK"
     .split("")
-    .map((c, i) => `<span style="animation-delay:${i * 45}ms">${c}</span>`)
+    .map((c, i) => `<span style="animation-delay:${i * 70}ms">${c}</span>`)
     .join("");
   $("#spg").textContent = gruss + (name ? ", " + name : "") + ".";
   if (st.onboarded) $("#spd").textContent = "Woche " + ui.w + " · " + DAYS[ui.d].tag + (W(ui.w).deload ? " · Deload" : "");
@@ -668,28 +668,15 @@ function starten(danach) {
   document.body.classList.add("startet");
   sp.addEventListener("click", weg);
   const los = () => {
-    if (sp.classList.contains("los")) return;
     sp.classList.add("los");
     setTimeout(() => {
       zeigen();
       danach();
     }, RUHE);
-    setTimeout(weg, 3300);
+    setTimeout(weg, 3600);
   };
-  // iOS zeigt beim Öffnen ein Standbild mit dem Logo. Dasselbe Bild liegt am Anfang obenauf und blendet aus, statt hart zu verschwinden.
-  const link = navigator.standalone && [...document.querySelectorAll('link[rel="apple-touch-startup-image"]')].find((l) => matchMedia(l.media).matches);
-  const bild = link && new Image();
-  const bereit = bild ? ((bild.src = link.href), bild.decode().then(() => sp.append(bild), () => {})) : Promise.resolve();
-  setTimeout(los, 900); // spätestens dann, auch wenn das Bild fehlt
-  bereit.then(() =>
-    requestAnimationFrame(() =>
-      requestAnimationFrame(() => {
-        if (!sp.querySelector("img")) return los();
-        sp.classList.add("blende");
-        setTimeout(los, 260); // erst das Logo, dann der Schriftzug
-      }),
-    ),
-  );
+  // Das Standbild, das iOS beim Öffnen zeigt (start-*.png), ist schwarz wie dieser Hintergrund – der Schriftzug erscheint daraus
+  requestAnimationFrame(() => requestAnimationFrame(los));
 }
 
 render();

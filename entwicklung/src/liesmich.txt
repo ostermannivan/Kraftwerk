@@ -6,7 +6,7 @@ einmal von einer https-Adresse geladen werden. Kostenlos geht das mit GitHub Pag
 1. Auf github.com ein kostenloses Konto anlegen (falls noch keins vorhanden).
 2. Oben rechts „+“ → „New repository“ → Name z. B. kraftwerk → „Public“ → „Create repository“.
 3. Auf „uploading an existing file“ klicken und ALLE Dateien aus diesem Ordner
-   hineinziehen (index.html, sw.js, manifest.webmanifest, alle icon-*.png und splash-*.png).
+   hineinziehen (index.html, sw.js, manifest.webmanifest, alle icon-*.png und start-*.png).
    → „Commit changes“.
 4. Im Repository: „Settings“ → „Pages“ → bei „Branch“ „main“ wählen → „Save“.
    Nach 1–2 Minuten steht dort die Adresse, z. B. https://DEINNAME.github.io/kraftwerk/
