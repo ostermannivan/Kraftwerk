@@ -637,6 +637,56 @@ function falschesGitHub() {
     await p.ctx.close();
   }
 
+  teil("10 · Startbildschirm und Wegschieben der Blätter");
+  if (dran(10)) {
+    const p = await oeffne(PORT, SICHERUNG);
+    ok(await p.evaluate(() => !document.body.classList.contains("startet") && getComputedStyle(document.querySelector("#app")).visibility === "visible"), "nach dem Start ist die App sichtbar");
+    const bewegt = [...fs.readFileSync(path.join(neuOrdner, "index.html"), "utf8").matchAll(/@keyframes (letterIn|ruleIn|bildAus|splashOut)\{ to\{([^}]*)\}/g)].map((m) => m[2]);
+    ok(bewegt.length === 4 && bewegt.every((x) => !/width|height|margin|top|left/.test(x)), "Startanimation bewegt nur Lage und Deckkraft", bewegt.join(" | "));
+    const cdp = await p.ctx.newCDPSession(p);
+    const finger = (type, y) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: y == null ? [] : [{ x: 200, y }] });
+    const lage = () =>
+      p.evaluate(() => {
+        const s = document.querySelector("#sheet"),
+          r = s.getBoundingClientRect();
+        return { oben: Math.round(r.top), hoehe: Math.round(r.height), grund: +getComputedStyle(document.querySelector("#sheetbg")).opacity, auf: s.classList.contains("show"), seite: scrollY };
+      });
+    const ziehe = async (weg, warte, schritte = 8) => {
+      await p.evaluate(() => {
+        st.onboarded = true;
+        ui.tab = "train";
+        ui.w = 12;
+        ui.d = 0;
+        render();
+        scrollTo(0, 300);
+        openMore(DAYS[0].slots.find((s) => !s.t).id); // hohes Blatt
+      });
+      await p.waitForTimeout(600);
+      const a = await lage();
+      await finger("touchStart", a.oben + 20);
+      for (let i = 1; i <= schritte; i++) {
+        await finger("touchMove", a.oben + 20 + (i * weg) / schritte);
+        await p.waitForTimeout(warte);
+      }
+      const b = await lage();
+      await finger("touchEnd");
+      const hoehen = [];
+      for (let i = 0; i < 6; i++) hoehen.push((await lage()).hoehe), await p.waitForTimeout(40);
+      await p.waitForTimeout(400);
+      return { a, b, hoehen, c: await lage() };
+    };
+    const zu = await ziehe(200, 30),
+      zurueck = await ziehe(60, 60),
+      schwung = await ziehe(90, 1, 3);
+    ok(zu.b.oben - zu.a.oben === 200 && zu.b.grund < 0.8 && !zu.c.auf && zu.c.grund === 0 && zu.c.oben >= 852, "Blatt folgt dem Finger, der Hintergrund wird mit heller, Loslassen schließt", JSON.stringify(zu));
+    ok(zu.hoehen.every((h) => h === zu.a.hoehe), "Blatt behält beim Wegfahren seine Höhe", zu.hoehen.join(","));
+    ok(zurueck.c.auf && zurueck.c.oben === zurueck.a.oben && zurueck.c.grund === 1, "nur kurz gezogen: Blatt kehrt zurück", JSON.stringify(zurueck));
+    ok(!schwung.c.auf, "kurzer Schwung nach unten schließt", JSON.stringify(schwung));
+    ok([zu, zurueck, schwung].every((x) => x.c.seite === x.a.seite), "die Seite dahinter rollt nicht mit");
+    ok(p.fehler.length === 0, "keine Laufzeitfehler", p.fehler.join("; "));
+    await p.ctx.close();
+  }
+
   console.log(`\n${zahl} Prüfungen · ${befunde.length} Befunde`);
   await browser.close();
   server.forEach((s) => s.close());

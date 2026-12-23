@@ -2,13 +2,18 @@
 /** Zeigt das Blatt mit seinem aktuellen Inhalt. Hohe Blätter starten in halber Höhe und lassen sich hochziehen. */
 function showSheet() {
   const sh = $("#sheet");
-  const neu = !sh.classList.contains("show");
+  if (!sh.classList.contains("show")) {
+    // Höhe festlegen, solange das Blatt noch unten außerhalb liegt – sonst ändert sie sich mitten im Hochfahren
+    sh.style.transition = "none";
+    sh.style.transform = "";
+    sh.classList.remove("half", "full");
+    sh.classList.toggle("half", sh.scrollHeight > innerHeight * 0.62);
+    sh.scrollTop = 0;
+    void sh.offsetHeight;
+    sh.style.transition = "";
+  }
   sh.classList.add("show");
   $("#sheetbg").classList.add("show");
-  if (neu) {
-    sh.classList.remove("full");
-    requestAnimationFrame(() => sh.classList.toggle("half", sh.scrollHeight > innerHeight * 0.62));
-  }
 }
 function openSheet(html) {
   $("#sheet").innerHTML = html;
@@ -16,7 +21,7 @@ function openSheet(html) {
 }
 function closeSheet() {
   ui.exdOpen = false;
-  $("#sheet").classList.remove("show", "half", "full");
+  $("#sheet").classList.remove("show"); // Höhe (half/full) bleibt bis zum nächsten Öffnen, damit das Blatt beim Wegfahren nicht wächst
   $("#sheetbg").classList.remove("show");
 }
 /** Plan-Platz, zu dem das offene Blatt „Übung anpassen“ gehört. */

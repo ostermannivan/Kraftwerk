@@ -89,48 +89,69 @@ window.addEventListener("online", () => syncInfo().offen && abgleichPlanen(1500)
 
 /* ---------- Blatt nach unten ziehen (schließen) oder hochziehen (volle Höhe) ---------- */
 (function () {
-  const sh = $("#sheet");
-  let y0 = null,
+  const sh = $("#sheet"),
+    bg = $("#sheetbg");
+  let start = null, // { x, y, oben } beim Aufsetzen des Fingers
+    art = null, // "zieh": Blatt folgt dem Finger · "roll": Inhalt rollt · "quer": seitliches Wischen
     dy = 0,
-    fromTop = false;
+    tempo = 0, // px je ms, nach unten positiv
+    vor = null;
+  const loslassen = () => {
+    sh.style.transition = sh.style.transform = "";
+    bg.style.transition = bg.style.opacity = "";
+    start = art = null;
+  };
   sh.addEventListener(
     "touchstart",
     (e) => {
-      if (e.target.closest("input,textarea,select")) return;
-      fromTop = sh.scrollTop <= 0;
-      y0 = e.touches[0].clientY;
-      dy = 0;
+      if (e.touches.length > 1 || e.target.closest("input,textarea,select")) return;
+      start = { x: e.touches[0].clientX, y: e.touches[0].clientY, oben: sh.scrollTop <= 0 };
+      art = null;
+      dy = tempo = 0;
+      vor = { y: start.y, t: e.timeStamp };
     },
     { passive: true },
   );
+  // nicht passiv: Beim Ziehen darf iOS den Inhalt nicht gleichzeitig federn lassen oder die Seite dahinter rollen
   sh.addEventListener(
     "touchmove",
     (e) => {
-      if (y0 == null) return;
-      dy = e.touches[0].clientY - y0;
-      if (dy > 0 && fromTop) {
-        sh.style.transform = `translateY(${dy}px)`;
-        sh.style.transition = "none";
+      if (!start) return;
+      const x = e.touches[0].clientX,
+        y = e.touches[0].clientY;
+      dy = y - start.y;
+      if (!art) {
+        if (!dy && x === start.x) return;
+        art = Math.abs(x - start.x) > Math.abs(dy) ? "quer" : dy > 0 && start.oben ? "zieh" : "roll";
       }
+      if (e.cancelable && (art === "zieh" || (art === "roll" && sh.scrollHeight <= sh.clientHeight))) e.preventDefault();
+      if (art !== "zieh") return;
+      if (e.timeStamp > vor.t) tempo = (y - vor.y) / (e.timeStamp - vor.t);
+      vor = { y, t: e.timeStamp };
+      const weg = Math.max(0, dy);
+      sh.style.transition = bg.style.transition = "none";
+      sh.style.transform = `translateY(${weg}px)`;
+      bg.style.opacity = String(1 - Math.min(1, weg / sh.offsetHeight));
     },
-    { passive: true },
+    { passive: false },
   );
   sh.addEventListener(
     "touchend",
-    () => {
-      if (y0 == null) return;
-      sh.style.transition = "";
-      sh.style.transform = "";
-      if (dy > 110 && fromTop) closeSheet();
-      else if (dy < -40 && sh.classList.contains("half")) {
+    (e) => {
+      if (!start) return;
+      if (e.timeStamp - vor.t > 90) tempo = 0; // Finger stand vor dem Loslassen still
+      const zu = art === "zieh" && (dy > 110 || (dy > 24 && tempo > 0.5)),
+        hoch = art === "roll" && dy < -40 && sh.classList.contains("half");
+      loslassen();
+      if (zu) closeSheet();
+      else if (hoch) {
         sh.classList.remove("half");
         sh.classList.add("full");
       }
-      y0 = null;
-      dy = 0;
     },
     { passive: true },
   );
+  sh.addEventListener("touchcancel", () => start && loslassen(), { passive: true });
 })();
 
 /** Springt zur nächsten offenen Satzzeile der laufenden Einheit. */
@@ -623,10 +644,11 @@ if ("serviceWorker" in navigator && (location.protocol === "https:" || location.
 }
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 
-/* Start-Animation mit Begrüßung */
-(function () {
+/* Start-Animation mit Begrüßung. Sie beginnt erst, wenn die App fertig gezeichnet ist – vorher ruckelten die ersten Bilder. */
+const RUHE = 2250; // ms nach Beginn: Alles steht still, bis der Startbildschirm ausblendet – Zeit für Abgleich und Sicherung
+function starten(danach) {
   const sp = $("#splash");
-  if (!sp) return;
+  if (!sp) return danach();
   const h = new Date().getHours();
   const gruss = h < 11 ? "Guten Morgen" : h < 17 ? "Hallo" : h < 22 ? "Guten Abend" : "Späte Einheit";
   const name = (st.set.name || "").trim();
@@ -636,12 +658,44 @@ if (navigator.storage && navigator.storage.persist) navigator.storage.persist().
     .join("");
   $("#spg").textContent = gruss + (name ? ", " + name : "") + ".";
   if (st.onboarded) $("#spd").textContent = "Woche " + ui.w + " · " + DAYS[ui.d].tag + (W(ui.w).deload ? " · Deload" : "");
-  sp.addEventListener("click", () => sp.remove());
-  setTimeout(() => sp.remove(), 3400);
-})();
+  // iOS meldet die Höhe anfangs um die Statusleiste zu klein und korrigiert sie kurz darauf – mit der festen Bildschirmhöhe springt nichts
+  if (matchMedia("(display-mode: standalone)").matches && innerHeight > innerWidth) sp.style.height = Math.max(screen.height, innerHeight) + "px";
+  const zeigen = () => document.body.classList.remove("startet"),
+    weg = () => {
+      zeigen();
+      sp.remove();
+    };
+  document.body.classList.add("startet");
+  sp.addEventListener("click", weg);
+  const los = () => {
+    if (sp.classList.contains("los")) return;
+    sp.classList.add("los");
+    setTimeout(() => {
+      zeigen();
+      danach();
+    }, RUHE);
+    setTimeout(weg, 3300);
+  };
+  // iOS zeigt beim Öffnen ein Standbild mit dem Logo. Dasselbe Bild liegt am Anfang obenauf und blendet aus, statt hart zu verschwinden.
+  const link = navigator.standalone && [...document.querySelectorAll('link[rel="apple-touch-startup-image"]')].find((l) => matchMedia(l.media).matches);
+  const bild = link && new Image();
+  const bereit = bild ? ((bild.src = link.href), bild.decode().then(() => sp.append(bild), () => {})) : Promise.resolve();
+  setTimeout(los, 900); // spätestens dann, auch wenn das Bild fehlt
+  bereit.then(() =>
+    requestAnimationFrame(() =>
+      requestAnimationFrame(() => {
+        if (!sp.querySelector("img")) return los();
+        sp.classList.add("blende");
+        setTimeout(los, 260); // erst das Logo, dann der Schriftzug
+      }),
+    ),
+  );
+}
 
 render();
+starten(() => {
+  autoSicherungTaeglich();
+  abgleichPlanen(0);
+});
 wake();
-autoSicherungTaeglich();
-abgleichPlanen(1200);
 if (umwandlungFehler.length) setTimeout(() => toast("Umwandlung auffällig – bitte Selbsttest öffnen"), 3600);

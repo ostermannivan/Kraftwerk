@@ -492,10 +492,10 @@ body.scrolled .iosback{ border-bottom-color:var(--hair); }
 #timer.end .t{ color:var(--sage); }
 #timer.end #tbar{ background:rgba(var(--sage-rgb),.2); width:100% !important; }
 #timer .in{ position:fixed; overflow:hidden; display:flex; align-items:center; gap:8px; margin:0; max-width:none; height:auto; background:var(--glass); -webkit-backdrop-filter:var(--glasfilter); backdrop-filter:var(--glasfilter); border:0; border-radius:var(--kapsel); box-shadow:inset 0 0 0 .5px var(--glasrand), 0 10px 30px rgba(0,0,0,.45); top:auto; bottom:calc(var(--tabunten) + var(--tabbar) + 12px); left:18px; right:18px; padding:6px 6px 6px 22px; }
-.sheetbg{ position:fixed; inset:0; background:rgba(0,0,0,.5); z-index:40; display:none; }
-.sheetbg.show{ display:block; animation:fadeIn .2s ease; opacity:0; animation-fill-mode:forwards; }
-.sheet{ position:fixed; left:0; right:0; bottom:0; z-index:41; background:var(--s1); border-radius:var(--r5) var(--r5) 0 0; max-height:82vh; overflow-y:auto; padding:6px 18px calc(26px + env(safe-area-inset-bottom,0px)); transform:translateY(100%); transition:transform .25s ease; box-shadow:0 -10px 40px rgba(0,0,0,.4); }
-.sheet.show{ transform:none; }
+.sheetbg{ position:fixed; inset:0; background:rgba(0,0,0,.5); z-index:40; opacity:0; visibility:hidden; touch-action:none; transition:opacity .3s ease, visibility 0s .3s; }
+.sheetbg.show{ opacity:1; visibility:visible; transition:opacity .25s ease; }
+.sheet{ position:fixed; left:0; right:0; bottom:0; z-index:41; background:var(--s1); border-radius:var(--r5) var(--r5) 0 0; max-height:82vh; overflow-y:auto; padding:6px 18px calc(26px + env(safe-area-inset-bottom,0px)); transform:translateY(100%); visibility:hidden; overscroll-behavior:contain; will-change:transform; }
+.sheet.show{ transform:none; visibility:visible; box-shadow:0 -10px 40px rgba(0,0,0,.4); }
 .sheet .grab{ width:36px; height:5px; border-radius:3px; background:#5A5A5F; margin:2px auto 14px; }
 .sheet h3{ font-weight:700; font-size:22px; letter-spacing:-.02em; margin:0; }
 .sheet p{ color:var(--muted); font-size:var(--fs-ml); margin:4px 0 12px; }
@@ -504,12 +504,22 @@ body.scrolled .iosback{ border-bottom-color:var(--hair); }
 .toast.show{ opacity:1; transform:translate(-50%,0); }
 /* Start: kurz und ruhig wie ein Startbildschirm */
 /* Startbildschirm wie bis 12.26.6 */
-#splash{ --serif:ui-serif, "New York", Georgia, "Times New Roman", serif; position:fixed; inset:0; z-index:100; background:var(--bg); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; animation:splashOut .5s ease 2.7s forwards; }
-#splash .claim2{ font-size:var(--fs-m); color:var(--silver); opacity:0; animation:fadeIn .6s ease 1.6s forwards; }
+/* Nur Verschieben, Skalieren und Deckkraft – das rechnet die Grafik, auch wenn die App gerade arbeitet. Los geht es mit der Klasse „los“. */
+#splash{ --serif:ui-serif, "New York", Georgia, "Times New Roman", serif; position:fixed; top:0; left:0; right:0; height:100%; z-index:100; background:var(--bg); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; animation:splashNot .3s ease 8s forwards; }
+#splash.los{ animation:splashOut .5s ease 2.7s forwards; }
 #splash .word{ font-family:var(--serif); font-size:28px; letter-spacing:.38em; color:var(--gold); padding-left:.38em; display:flex; }
-#splash .word span{ opacity:0; transform:translateY(8px); animation:letterIn .5s cubic-bezier(.2,.7,.2,1) forwards; }
-#splash .rule{ height:1px; width:0; background:var(--gold); animation:ruleIn .7s ease .45s forwards; }
-#splash .claim{ font-family:var(--serif); font-size:20px; color:var(--text); opacity:0; animation:fadeIn .7s ease 1.05s forwards; margin-top:10px; }
+#splash .word span{ opacity:0; transform:translateY(8px); will-change:transform, opacity; }
+#splash.los .word span{ animation:letterIn .5s cubic-bezier(.2,.7,.2,1) forwards; }
+#splash .rule{ height:1px; width:150px; background:var(--gold); transform:scaleX(0); will-change:transform; }
+#splash.los .rule{ animation:ruleIn .7s ease .45s forwards; }
+#splash .claim{ font-family:var(--serif); font-size:20px; min-height:1.35em; color:var(--text); opacity:0; will-change:opacity; margin-top:10px; }
+#splash.los .claim{ animation:fadeIn .7s ease 1.05s forwards; }
+#splash .claim2{ font-size:var(--fs-m); min-height:1.35em; color:var(--silver); opacity:0; will-change:opacity; }
+#splash.los .claim2{ animation:fadeIn .6s ease 1.6s forwards; }
+#splash img{ position:absolute; inset:0; width:100%; height:100%; }
+#splash.blende img, #splash.los img{ animation:bildAus .35s ease forwards; }
+/* Solange der Startbildschirm alles verdeckt, muss dahinter nichts gezeichnet werden */
+body.startet .wrap, body.startet nav.tabs, body.startet #jumpset, body.startet #timer{ visibility:hidden; }
 #pr{ position:fixed; inset:0; z-index:90; display:none; align-items:center; justify-content:center; pointer-events:none; }
 #pr.show{ display:flex; }
 #pr .card{ text-align:center; padding:24px 32px; border-radius:30px; background:var(--glass); -webkit-backdrop-filter:var(--glasfilter); backdrop-filter:var(--glasfilter); box-shadow:inset 0 0 0 .5px var(--glasrand), 0 20px 60px rgba(0,0,0,.5), 0 0 60px rgba(var(--gold-rgb),.25); animation:prIn .5s cubic-bezier(.2,1.4,.4,1), prOut .5s ease 2.1s forwards; }
@@ -558,7 +568,8 @@ body.typing #jumpset{ display:none; }
 .as-btn.gold{ color:var(--gold); font-weight:600; }
 .as-btn.red{ color:var(--red); font-weight:600; }
 .as-btn[data-as="no"]{ font-weight:600; color:var(--gold); background:var(--s2); }
-#sheet{ transition:transform .32s cubic-bezier(.2,1,.3,1), max-height .28s ease; }
+#sheet{ transition:transform .34s cubic-bezier(.32,.72,0,1), visibility 0s .34s; }
+#sheet.show{ transition:transform .42s cubic-bezier(.32,.72,0,1), max-height .28s ease; }
 #sheet.half{ max-height:62vh; }
 #sheet.full{ max-height:92vh; }
 #undo{ position:fixed; left:18px; right:18px; bottom:calc(var(--tabunten) + var(--tabbar) + 12px); z-index:66; display:none; align-items:center; justify-content:space-between; background:var(--glass); -webkit-backdrop-filter:var(--glasfilter); backdrop-filter:var(--glasfilter); border-radius:var(--kapsel); padding:12px 20px; box-shadow:inset 0 0 0 .5px var(--glasrand), 0 10px 30px rgba(0,0,0,.5); }
@@ -626,7 +637,10 @@ body.scrolled .runhead .pfu{ opacity:1; }
 .dlist div{ display:flex; justify-content:space-between; gap:10px; padding:10px 0; border-bottom:.5px solid var(--hair); font-size:var(--fs-ml); }
 .dlist div b{ font-weight:600; color:var(--sage); white-space:nowrap; }
 .dlist div b.gold{ color:var(--gold2); }
-body:has(.sheet.show) #timer, body:has(#done.show) #timer{ display:none; }
+body:has(#done.show) #timer{ display:none; }
+/* Unter einem Blatt ausgeblendet; kommt erst wieder, wenn das Blatt weggefahren ist */
+#timer .in{ transition:opacity .2s ease .3s, visibility 0s .3s; }
+body:has(.sheet.show) #timer .in{ opacity:0; visibility:hidden; transition:none; }
 .rhnav{ display:flex; align-items:center; gap:6px; overflow-x:auto; scrollbar-width:none; padding:10px var(--rand) 8px; margin-bottom:8px; }
 body.navauf .rhnav{ top:calc(env(safe-area-inset-top,0px) + 64px); }
 .rhnav::-webkit-scrollbar{ display:none; }
@@ -661,7 +675,9 @@ body.navauf .rhnav{ top:calc(env(safe-area-inset-top,0px) + 64px); }
 
 /* ---------- Bewegung ---------- */
 @keyframes letterIn{ to{ opacity:1; transform:none; } }
-@keyframes ruleIn{ to{ width:150px; } }
+@keyframes ruleIn{ to{ transform:none; } }
+@keyframes bildAus{ to{ opacity:0; } }
+@keyframes splashNot{ to{ opacity:0; visibility:hidden; } }
 @keyframes fadeIn{ to{ opacity:1; } }
 @keyframes splashOut{ to{ opacity:0; visibility:hidden; } }
 @keyframes enter{ from{ opacity:0; transform:translateY(8px); } to{ opacity:1; transform:none; } }
@@ -687,9 +703,11 @@ body.navauf .rhnav{ top:calc(env(safe-area-inset-top,0px) + 64px); }
   #app.enter{ animation:none; }
   #done circle, #done path{ animation:none; stroke-dashoffset:0; }
   #done .vals{ animation:none; opacity:1; }
-  .sheet, .toggle::after{ transition:none; }
+  #sheet, #sheet.show, .toggle::after{ transition:none; }
   .set.pop .chk, #timer.end .in{ animation:none; }
-  #splash .word span{ transform:none; animation:fadeIn .6s ease forwards; }
-  #splash .rule{ width:150px; opacity:0; animation:fadeIn .6s ease .2s forwards; }
+  #splash .word span{ transform:none; }
+  #splash.los .word span{ animation:fadeIn .6s ease forwards; }
+  #splash .rule{ transform:none; opacity:0; }
+  #splash.los .rule{ animation:fadeIn .6s ease .2s forwards; }
   #pr .card, #pr .t2{ animation:none; }
 }

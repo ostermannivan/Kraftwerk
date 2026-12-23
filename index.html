@@ -514,10 +514,10 @@ body.scrolled .iosback{ border-bottom-color:var(--hair); }
 #timer.end .t{ color:var(--sage); }
 #timer.end #tbar{ background:rgba(var(--sage-rgb),.2); width:100% !important; }
 #timer .in{ position:fixed; overflow:hidden; display:flex; align-items:center; gap:8px; margin:0; max-width:none; height:auto; background:var(--glass); -webkit-backdrop-filter:var(--glasfilter); backdrop-filter:var(--glasfilter); border:0; border-radius:var(--kapsel); box-shadow:inset 0 0 0 .5px var(--glasrand), 0 10px 30px rgba(0,0,0,.45); top:auto; bottom:calc(var(--tabunten) + var(--tabbar) + 12px); left:18px; right:18px; padding:6px 6px 6px 22px; }
-.sheetbg{ position:fixed; inset:0; background:rgba(0,0,0,.5); z-index:40; display:none; }
-.sheetbg.show{ display:block; animation:fadeIn .2s ease; opacity:0; animation-fill-mode:forwards; }
-.sheet{ position:fixed; left:0; right:0; bottom:0; z-index:41; background:var(--s1); border-radius:var(--r5) var(--r5) 0 0; max-height:82vh; overflow-y:auto; padding:6px 18px calc(26px + env(safe-area-inset-bottom,0px)); transform:translateY(100%); transition:transform .25s ease; box-shadow:0 -10px 40px rgba(0,0,0,.4); }
-.sheet.show{ transform:none; }
+.sheetbg{ position:fixed; inset:0; background:rgba(0,0,0,.5); z-index:40; opacity:0; visibility:hidden; touch-action:none; transition:opacity .3s ease, visibility 0s .3s; }
+.sheetbg.show{ opacity:1; visibility:visible; transition:opacity .25s ease; }
+.sheet{ position:fixed; left:0; right:0; bottom:0; z-index:41; background:var(--s1); border-radius:var(--r5) var(--r5) 0 0; max-height:82vh; overflow-y:auto; padding:6px 18px calc(26px + env(safe-area-inset-bottom,0px)); transform:translateY(100%); visibility:hidden; overscroll-behavior:contain; will-change:transform; }
+.sheet.show{ transform:none; visibility:visible; box-shadow:0 -10px 40px rgba(0,0,0,.4); }
 .sheet .grab{ width:36px; height:5px; border-radius:3px; background:#5A5A5F; margin:2px auto 14px; }
 .sheet h3{ font-weight:700; font-size:22px; letter-spacing:-.02em; margin:0; }
 .sheet p{ color:var(--muted); font-size:var(--fs-ml); margin:4px 0 12px; }
@@ -526,12 +526,22 @@ body.scrolled .iosback{ border-bottom-color:var(--hair); }
 .toast.show{ opacity:1; transform:translate(-50%,0); }
 /* Start: kurz und ruhig wie ein Startbildschirm */
 /* Startbildschirm wie bis 12.26.6 */
-#splash{ --serif:ui-serif, "New York", Georgia, "Times New Roman", serif; position:fixed; inset:0; z-index:100; background:var(--bg); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; animation:splashOut .5s ease 2.7s forwards; }
-#splash .claim2{ font-size:var(--fs-m); color:var(--silver); opacity:0; animation:fadeIn .6s ease 1.6s forwards; }
+/* Nur Verschieben, Skalieren und Deckkraft – das rechnet die Grafik, auch wenn die App gerade arbeitet. Los geht es mit der Klasse „los“. */
+#splash{ --serif:ui-serif, "New York", Georgia, "Times New Roman", serif; position:fixed; top:0; left:0; right:0; height:100%; z-index:100; background:var(--bg); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; animation:splashNot .3s ease 8s forwards; }
+#splash.los{ animation:splashOut .5s ease 2.7s forwards; }
 #splash .word{ font-family:var(--serif); font-size:28px; letter-spacing:.38em; color:var(--gold); padding-left:.38em; display:flex; }
-#splash .word span{ opacity:0; transform:translateY(8px); animation:letterIn .5s cubic-bezier(.2,.7,.2,1) forwards; }
-#splash .rule{ height:1px; width:0; background:var(--gold); animation:ruleIn .7s ease .45s forwards; }
-#splash .claim{ font-family:var(--serif); font-size:20px; color:var(--text); opacity:0; animation:fadeIn .7s ease 1.05s forwards; margin-top:10px; }
+#splash .word span{ opacity:0; transform:translateY(8px); will-change:transform, opacity; }
+#splash.los .word span{ animation:letterIn .5s cubic-bezier(.2,.7,.2,1) forwards; }
+#splash .rule{ height:1px; width:150px; background:var(--gold); transform:scaleX(0); will-change:transform; }
+#splash.los .rule{ animation:ruleIn .7s ease .45s forwards; }
+#splash .claim{ font-family:var(--serif); font-size:20px; min-height:1.35em; color:var(--text); opacity:0; will-change:opacity; margin-top:10px; }
+#splash.los .claim{ animation:fadeIn .7s ease 1.05s forwards; }
+#splash .claim2{ font-size:var(--fs-m); min-height:1.35em; color:var(--silver); opacity:0; will-change:opacity; }
+#splash.los .claim2{ animation:fadeIn .6s ease 1.6s forwards; }
+#splash img{ position:absolute; inset:0; width:100%; height:100%; }
+#splash.blende img, #splash.los img{ animation:bildAus .35s ease forwards; }
+/* Solange der Startbildschirm alles verdeckt, muss dahinter nichts gezeichnet werden */
+body.startet .wrap, body.startet nav.tabs, body.startet #jumpset, body.startet #timer{ visibility:hidden; }
 #pr{ position:fixed; inset:0; z-index:90; display:none; align-items:center; justify-content:center; pointer-events:none; }
 #pr.show{ display:flex; }
 #pr .card{ text-align:center; padding:24px 32px; border-radius:30px; background:var(--glass); -webkit-backdrop-filter:var(--glasfilter); backdrop-filter:var(--glasfilter); box-shadow:inset 0 0 0 .5px var(--glasrand), 0 20px 60px rgba(0,0,0,.5), 0 0 60px rgba(var(--gold-rgb),.25); animation:prIn .5s cubic-bezier(.2,1.4,.4,1), prOut .5s ease 2.1s forwards; }
@@ -580,7 +590,8 @@ body.typing #jumpset{ display:none; }
 .as-btn.gold{ color:var(--gold); font-weight:600; }
 .as-btn.red{ color:var(--red); font-weight:600; }
 .as-btn[data-as="no"]{ font-weight:600; color:var(--gold); background:var(--s2); }
-#sheet{ transition:transform .32s cubic-bezier(.2,1,.3,1), max-height .28s ease; }
+#sheet{ transition:transform .34s cubic-bezier(.32,.72,0,1), visibility 0s .34s; }
+#sheet.show{ transition:transform .42s cubic-bezier(.32,.72,0,1), max-height .28s ease; }
 #sheet.half{ max-height:62vh; }
 #sheet.full{ max-height:92vh; }
 #undo{ position:fixed; left:18px; right:18px; bottom:calc(var(--tabunten) + var(--tabbar) + 12px); z-index:66; display:none; align-items:center; justify-content:space-between; background:var(--glass); -webkit-backdrop-filter:var(--glasfilter); backdrop-filter:var(--glasfilter); border-radius:var(--kapsel); padding:12px 20px; box-shadow:inset 0 0 0 .5px var(--glasrand), 0 10px 30px rgba(0,0,0,.5); }
@@ -648,7 +659,10 @@ body.scrolled .runhead .pfu{ opacity:1; }
 .dlist div{ display:flex; justify-content:space-between; gap:10px; padding:10px 0; border-bottom:.5px solid var(--hair); font-size:var(--fs-ml); }
 .dlist div b{ font-weight:600; color:var(--sage); white-space:nowrap; }
 .dlist div b.gold{ color:var(--gold2); }
-body:has(.sheet.show) #timer, body:has(#done.show) #timer{ display:none; }
+body:has(#done.show) #timer{ display:none; }
+/* Unter einem Blatt ausgeblendet; kommt erst wieder, wenn das Blatt weggefahren ist */
+#timer .in{ transition:opacity .2s ease .3s, visibility 0s .3s; }
+body:has(.sheet.show) #timer .in{ opacity:0; visibility:hidden; transition:none; }
 .rhnav{ display:flex; align-items:center; gap:6px; overflow-x:auto; scrollbar-width:none; padding:10px var(--rand) 8px; margin-bottom:8px; }
 body.navauf .rhnav{ top:calc(env(safe-area-inset-top,0px) + 64px); }
 .rhnav::-webkit-scrollbar{ display:none; }
@@ -683,7 +697,9 @@ body.navauf .rhnav{ top:calc(env(safe-area-inset-top,0px) + 64px); }
 
 /* ---------- Bewegung ---------- */
 @keyframes letterIn{ to{ opacity:1; transform:none; } }
-@keyframes ruleIn{ to{ width:150px; } }
+@keyframes ruleIn{ to{ transform:none; } }
+@keyframes bildAus{ to{ opacity:0; } }
+@keyframes splashNot{ to{ opacity:0; visibility:hidden; } }
 @keyframes fadeIn{ to{ opacity:1; } }
 @keyframes splashOut{ to{ opacity:0; visibility:hidden; } }
 @keyframes enter{ from{ opacity:0; transform:translateY(8px); } to{ opacity:1; transform:none; } }
@@ -709,10 +725,12 @@ body.navauf .rhnav{ top:calc(env(safe-area-inset-top,0px) + 64px); }
   #app.enter{ animation:none; }
   #done circle, #done path{ animation:none; stroke-dashoffset:0; }
   #done .vals{ animation:none; opacity:1; }
-  .sheet, .toggle::after{ transition:none; }
+  #sheet, #sheet.show, .toggle::after{ transition:none; }
   .set.pop .chk, #timer.end .in{ animation:none; }
-  #splash .word span{ transform:none; animation:fadeIn .6s ease forwards; }
-  #splash .rule{ width:150px; opacity:0; animation:fadeIn .6s ease .2s forwards; }
+  #splash .word span{ transform:none; }
+  #splash.los .word span{ animation:fadeIn .6s ease forwards; }
+  #splash .rule{ transform:none; opacity:0; }
+  #splash.los .rule{ animation:fadeIn .6s ease .2s forwards; }
   #pr .card, #pr .t2{ animation:none; }
 }
 </style>
@@ -1819,7 +1837,7 @@ const KEY_KOPIE = "kraftwerk.v1.vor-11.26.2"; // Kopie des Zustands vor der Umwa
 const KEY_KOPIE3 = "kraftwerk.v1.vor-12.26.2"; // … und vor der Umwandlung von Datenformat 2 auf 3
 const KEY_KOPIE4 = "kraftwerk.v1.vor-12.26.3"; // … und von Datenformat 3 auf 4
 const KEY_DEFEKT = "kraftwerk.v1.defekt"; // nicht lesbarer Speicherinhalt wird hierhin gerettet
-const APPVER = "12.26.14";
+const APPVER = "12.26.15";
 const SCHEMA = 4; // Datenformat: 1 = bis 11.26.1, 2 = ab 11.26.2, 3 = ab 12.26.2 (ohne leere Einträge), 4 = ab 12.26.3 (RIR höchstens 3)
 
 function iso(d) {
@@ -4987,13 +5005,18 @@ function haptic() {
 /** Zeigt das Blatt mit seinem aktuellen Inhalt. Hohe Blätter starten in halber Höhe und lassen sich hochziehen. */
 function showSheet() {
   const sh = $("#sheet");
-  const neu = !sh.classList.contains("show");
+  if (!sh.classList.contains("show")) {
+    // Höhe festlegen, solange das Blatt noch unten außerhalb liegt – sonst ändert sie sich mitten im Hochfahren
+    sh.style.transition = "none";
+    sh.style.transform = "";
+    sh.classList.remove("half", "full");
+    sh.classList.toggle("half", sh.scrollHeight > innerHeight * 0.62);
+    sh.scrollTop = 0;
+    void sh.offsetHeight;
+    sh.style.transition = "";
+  }
   sh.classList.add("show");
   $("#sheetbg").classList.add("show");
-  if (neu) {
-    sh.classList.remove("full");
-    requestAnimationFrame(() => sh.classList.toggle("half", sh.scrollHeight > innerHeight * 0.62));
-  }
 }
 function openSheet(html) {
   $("#sheet").innerHTML = html;
@@ -5001,7 +5024,7 @@ function openSheet(html) {
 }
 function closeSheet() {
   ui.exdOpen = false;
-  $("#sheet").classList.remove("show", "half", "full");
+  $("#sheet").classList.remove("show"); // Höhe (half/full) bleibt bis zum nächsten Öffnen, damit das Blatt beim Wegfahren nicht wächst
   $("#sheetbg").classList.remove("show");
 }
 /** Plan-Platz, zu dem das offene Blatt „Übung anpassen“ gehört. */
@@ -7138,48 +7161,69 @@ window.addEventListener("online", () => syncInfo().offen && abgleichPlanen(1500)
 
 /* ---------- Blatt nach unten ziehen (schließen) oder hochziehen (volle Höhe) ---------- */
 (function () {
-  const sh = $("#sheet");
-  let y0 = null,
+  const sh = $("#sheet"),
+    bg = $("#sheetbg");
+  let start = null, // { x, y, oben } beim Aufsetzen des Fingers
+    art = null, // "zieh": Blatt folgt dem Finger · "roll": Inhalt rollt · "quer": seitliches Wischen
     dy = 0,
-    fromTop = false;
+    tempo = 0, // px je ms, nach unten positiv
+    vor = null;
+  const loslassen = () => {
+    sh.style.transition = sh.style.transform = "";
+    bg.style.transition = bg.style.opacity = "";
+    start = art = null;
+  };
   sh.addEventListener(
     "touchstart",
     (e) => {
-      if (e.target.closest("input,textarea,select")) return;
-      fromTop = sh.scrollTop <= 0;
-      y0 = e.touches[0].clientY;
-      dy = 0;
+      if (e.touches.length > 1 || e.target.closest("input,textarea,select")) return;
+      start = { x: e.touches[0].clientX, y: e.touches[0].clientY, oben: sh.scrollTop <= 0 };
+      art = null;
+      dy = tempo = 0;
+      vor = { y: start.y, t: e.timeStamp };
     },
     { passive: true },
   );
+  // nicht passiv: Beim Ziehen darf iOS den Inhalt nicht gleichzeitig federn lassen oder die Seite dahinter rollen
   sh.addEventListener(
     "touchmove",
     (e) => {
-      if (y0 == null) return;
-      dy = e.touches[0].clientY - y0;
-      if (dy > 0 && fromTop) {
-        sh.style.transform = `translateY(${dy}px)`;
-        sh.style.transition = "none";
+      if (!start) return;
+      const x = e.touches[0].clientX,
+        y = e.touches[0].clientY;
+      dy = y - start.y;
+      if (!art) {
+        if (!dy && x === start.x) return;
+        art = Math.abs(x - start.x) > Math.abs(dy) ? "quer" : dy > 0 && start.oben ? "zieh" : "roll";
       }
+      if (e.cancelable && (art === "zieh" || (art === "roll" && sh.scrollHeight <= sh.clientHeight))) e.preventDefault();
+      if (art !== "zieh") return;
+      if (e.timeStamp > vor.t) tempo = (y - vor.y) / (e.timeStamp - vor.t);
+      vor = { y, t: e.timeStamp };
+      const weg = Math.max(0, dy);
+      sh.style.transition = bg.style.transition = "none";
+      sh.style.transform = `translateY(${weg}px)`;
+      bg.style.opacity = String(1 - Math.min(1, weg / sh.offsetHeight));
     },
-    { passive: true },
+    { passive: false },
   );
   sh.addEventListener(
     "touchend",
-    () => {
-      if (y0 == null) return;
-      sh.style.transition = "";
-      sh.style.transform = "";
-      if (dy > 110 && fromTop) closeSheet();
-      else if (dy < -40 && sh.classList.contains("half")) {
+    (e) => {
+      if (!start) return;
+      if (e.timeStamp - vor.t > 90) tempo = 0; // Finger stand vor dem Loslassen still
+      const zu = art === "zieh" && (dy > 110 || (dy > 24 && tempo > 0.5)),
+        hoch = art === "roll" && dy < -40 && sh.classList.contains("half");
+      loslassen();
+      if (zu) closeSheet();
+      else if (hoch) {
         sh.classList.remove("half");
         sh.classList.add("full");
       }
-      y0 = null;
-      dy = 0;
     },
     { passive: true },
   );
+  sh.addEventListener("touchcancel", () => start && loslassen(), { passive: true });
 })();
 
 /** Springt zur nächsten offenen Satzzeile der laufenden Einheit. */
@@ -7672,10 +7716,11 @@ if ("serviceWorker" in navigator && (location.protocol === "https:" || location.
 }
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 
-/* Start-Animation mit Begrüßung */
-(function () {
+/* Start-Animation mit Begrüßung. Sie beginnt erst, wenn die App fertig gezeichnet ist – vorher ruckelten die ersten Bilder. */
+const RUHE = 2250; // ms nach Beginn: Alles steht still, bis der Startbildschirm ausblendet – Zeit für Abgleich und Sicherung
+function starten(danach) {
   const sp = $("#splash");
-  if (!sp) return;
+  if (!sp) return danach();
   const h = new Date().getHours();
   const gruss = h < 11 ? "Guten Morgen" : h < 17 ? "Hallo" : h < 22 ? "Guten Abend" : "Späte Einheit";
   const name = (st.set.name || "").trim();
@@ -7685,14 +7730,46 @@ if (navigator.storage && navigator.storage.persist) navigator.storage.persist().
     .join("");
   $("#spg").textContent = gruss + (name ? ", " + name : "") + ".";
   if (st.onboarded) $("#spd").textContent = "Woche " + ui.w + " · " + DAYS[ui.d].tag + (W(ui.w).deload ? " · Deload" : "");
-  sp.addEventListener("click", () => sp.remove());
-  setTimeout(() => sp.remove(), 3400);
-})();
+  // iOS meldet die Höhe anfangs um die Statusleiste zu klein und korrigiert sie kurz darauf – mit der festen Bildschirmhöhe springt nichts
+  if (matchMedia("(display-mode: standalone)").matches && innerHeight > innerWidth) sp.style.height = Math.max(screen.height, innerHeight) + "px";
+  const zeigen = () => document.body.classList.remove("startet"),
+    weg = () => {
+      zeigen();
+      sp.remove();
+    };
+  document.body.classList.add("startet");
+  sp.addEventListener("click", weg);
+  const los = () => {
+    if (sp.classList.contains("los")) return;
+    sp.classList.add("los");
+    setTimeout(() => {
+      zeigen();
+      danach();
+    }, RUHE);
+    setTimeout(weg, 3300);
+  };
+  // iOS zeigt beim Öffnen ein Standbild mit dem Logo. Dasselbe Bild liegt am Anfang obenauf und blendet aus, statt hart zu verschwinden.
+  const link = navigator.standalone && [...document.querySelectorAll('link[rel="apple-touch-startup-image"]')].find((l) => matchMedia(l.media).matches);
+  const bild = link && new Image();
+  const bereit = bild ? ((bild.src = link.href), bild.decode().then(() => sp.append(bild), () => {})) : Promise.resolve();
+  setTimeout(los, 900); // spätestens dann, auch wenn das Bild fehlt
+  bereit.then(() =>
+    requestAnimationFrame(() =>
+      requestAnimationFrame(() => {
+        if (!sp.querySelector("img")) return los();
+        sp.classList.add("blende");
+        setTimeout(los, 260); // erst das Logo, dann der Schriftzug
+      }),
+    ),
+  );
+}
 
 render();
+starten(() => {
+  autoSicherungTaeglich();
+  abgleichPlanen(0);
+});
 wake();
-autoSicherungTaeglich();
-abgleichPlanen(1200);
 if (umwandlungFehler.length) setTimeout(() => toast("Umwandlung auffällig – bitte Selbsttest öffnen"), 3600);
 </script>
 </body>
