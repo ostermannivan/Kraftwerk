@@ -33,12 +33,12 @@
 :root{
   /* Flächen (systemBackground · secondary/tertiary grouped) und Trennlinien (separator) */
   --bg:#000000; --s1:#1C1C1E; --s2:#2C2C2E; --s3:#3A3A3C; --line:rgba(84,84,88,.6); --hair:rgba(84,84,88,.42);
-  --fill:rgba(118,118,128,.24); --fill2:rgba(118,118,128,.32); --inbg:rgba(118,118,128,.24); --inline:rgba(var(--gold-rgb),.45);
+  --fill:rgba(118,118,128,.24); --fill2:rgba(118,118,128,.32); --inbg:rgba(118,118,128,.24);
   /* Schrift (label · secondaryLabel · tertiaryLabel) und Systemfarben; Gold = Akzent */
   --text:#FFFFFF; --silver:#D1D1D6; --muted:#8D8D93; --dim:#5E5E63; --vorgabe:#98989F;
-  --gold:#CFAE6E; --gold2:#E4CFA0; --sage:#5DB97A; --bronze:#D99A5B; --steel:#8DB4D6; --red:#EE6A5F; --warn:#D99A5B; --blue:#0A84FF;
+  --gold:#CFAE6E; --gold2:#E4CFA0; --sage:#5DB97A; --bronze:#D99A5B; --steel:#8DB4D6; --red:#EE6A5F; --warn:#D99A5B;
   /* Abgeleitete Töne */
-  --ink:#1B1508; --ink-sage:#FFFFFF; --gold-bg:rgba(207,174,110,.14); --gold-bg2:rgba(207,174,110,.06); --sage-bg:rgba(93,185,122,.13); --cell:#2C2C2E; --pop:#2C2C2E;
+  --ink:#1B1508; --gold-bg:rgba(207,174,110,.14); --gold-bg2:rgba(207,174,110,.06); --sage-bg:rgba(93,185,122,.13); --cell:#2C2C2E; --pop:#2C2C2E;
   --menu:rgba(44,44,46,.82); --glass:rgba(30,30,32,.66); --glasrand:rgba(255,255,255,.12);
   /* Farbanteile für durchscheinende Töne: rgba(var(--gold-rgb),.35) */
   --gold-rgb:207,174,110; --sage-rgb:93,185,122; --bg-rgb:0,0,0;
@@ -122,7 +122,6 @@ input, textarea, select{ font:inherit; color:var(--text); }
 .chip:active{ opacity:.7; }
 .chip.on{ background:var(--gold); color:var(--ink); font-weight:600; }
 .chip.x{ min-width:34px; padding:0 10px; color:var(--muted); }
-.chip.end{ background:var(--fill); color:var(--text); font-weight:600; }
 .frow2{ display:flex; justify-content:space-between; align-items:center; margin-top:12px; font-size:var(--fs-xl); }
 /* Segment-Umschalter wie UISegmentedControl (iOS 26: Kapsel) */
 .seg{ display:grid; grid-template-columns:repeat(4,1fr); background:var(--fill); border-radius:var(--kapsel); padding:3px; margin:6px 0 18px; }
@@ -417,8 +416,6 @@ button.ziel:active{ background:var(--s2); }
 .glines b{ color:var(--text); }
 .glines .muted{ color:var(--muted); font-size:var(--fs-sm); }
 .glines .gold{ color:var(--gold2); }
-.gadj{ display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-top:6px; }
-.gadj span{ font-size:var(--fs-sm); color:var(--muted); }
 .cal{ margin-bottom:14px; background:var(--s1); border-radius:var(--r4); padding:12px 12px 8px; }
 .cal>b{ display:block; font-weight:700; font-size:var(--fs-xl); margin:2px 4px 8px; }
 .calg span{ position:relative; text-align:center; font-size:var(--fs-ml); color:var(--dim); padding:7px 0 9px; border-radius:50%; font-variant-numeric:tabular-nums; aspect-ratio:1; display:flex; align-items:center; justify-content:center; }
@@ -599,20 +596,20 @@ body.typing #jumpset{ display:none; }
 .ausinfo{ font-size:var(--fs-sm); color:var(--muted); margin:6px 4px 10px; line-height:1.45; }
 .durchip{ height:36px; position:relative; padding:0 12px; border-radius:var(--kapsel); background:var(--fill); border:0; font-size:var(--fs-sm); color:var(--silver); white-space:nowrap; }
 .durchip.on{ background:var(--gold-bg); color:var(--gold2); }
-.runhead{ position:sticky; top:0; z-index:13; display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin:0 calc(-1 * var(--rand)); padding:calc(env(safe-area-inset-top,0px) + 8px) var(--rand) 10px; background:rgba(var(--bg-rgb),.72); -webkit-backdrop-filter:var(--glasfilter); backdrop-filter:var(--glasfilter); border-bottom:.5px solid var(--hair); }
+.runhead{ position:sticky; top:0; z-index:13; display:flex; align-items:center; gap:10px; margin:0 calc(-1 * var(--rand)); padding:calc(env(safe-area-inset-top,0px) + 8px) var(--rand) 10px; background:rgba(var(--bg-rgb),.72); -webkit-backdrop-filter:var(--glasfilter); backdrop-filter:var(--glasfilter); border-bottom:.5px solid var(--hair); }
 .runhead .rh-l{ flex:1 1 auto; min-width:0; min-height:46px; display:flex; flex-direction:column; justify-content:center; text-align:left; }
 .runhead .rh-l .pfu{ margin-left:8px; vertical-align:3px; opacity:0; }
 body.scrolled .runhead .pfu{ opacity:1; }
 .runhead .rh-l b{ font-weight:700; font-size:20px; letter-spacing:-.02em; color:var(--text); }
+.runhead .rh-l b, .runhead .rh-l > span{ white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .runhead .rh-l span{ font-size:var(--fs-sm); color:var(--muted); }
 .runhead .clock{ font-size:22px; }
-.runhead .chip.end{ height:38px; }
 .runhead .rhbar{ position:absolute; left:0; bottom:-1px; height:2px; background:var(--gold); border-radius:0 2px 2px 0; transition:width .3s ease; }
 .mehr{ position:relative; width:36px; height:36px; margin:-4px -6px 0 0; border-radius:50%; background:var(--fill); color:var(--gold); display:flex; align-items:center; justify-content:center; flex:0 0 auto; }
 .mehr svg{ width:18px; height:18px; fill:currentColor; }
 /* Tippflächen: mindestens 44 Punkte, auch wo der Knopf kleiner aussieht */
 .chip, .wk, .addset, .cuefold, .set .no, .seg button, .wkpick{ position:relative; }
-.mehr::after, .techrow .chip::after, .durchip::after, .chip.end::after, .stickclock .chip::after{ content:""; position:absolute; inset:-4px; }
+.mehr::after, .techrow .chip::after, .durchip::after, .stickclock .chip::after{ content:""; position:absolute; inset:-4px; }
 .chip::after, .seg button::after, .wkpick::after{ content:""; position:absolute; inset:-5px 0; }
 .wk::after, .rhnav button::after{ content:""; position:absolute; inset:-4px -3px; }
 .addset::after, .cuefold::after{ content:""; position:absolute; inset:-6px 0; }
@@ -638,7 +635,7 @@ body.scrolled .runhead .pfu{ opacity:1; }
 .ss2 .exhead + .exhead{ margin-top:12px; padding-top:12px; border-top:.5px solid var(--hair); }
 .ss2 .exhead .kind{ display:none; }
 /* Blätter mit Gruppen wie in den iOS-Einstellungen (Mehr-Menü der Übung und seine Unterseiten) */
-.blattkopf{ display:flex; align-items:center; gap:12px; margin:0 0 16px; }
+.blattkopf{ display:flex; align-items:flex-start; gap:12px; margin:0 0 16px; }
 .blattkopf > div{ flex:1; min-width:0; }
 .blattkopf h3{ font-size:20px; line-height:1.2; }
 .blattkopf p{ margin:2px 0 0; font-size:var(--fs-sm); }
@@ -649,16 +646,16 @@ body.scrolled .runhead .pfu{ opacity:1; }
 .rund svg[viewBox="0 0 12 20"]{ width:9px; height:15px; margin-left:-2px; stroke-width:2.6; color:var(--gold); }
 .rund:active{ opacity:.5; }
 .sheet .karte{ background:var(--s2); margin:0 0 16px; }
-.sheet .karte .frow{ display:flex; width:100%; justify-content:space-between; align-items:center; gap:12px; padding:6px 0; min-height:50px; font-size:var(--fs-xl); text-align:left; }
-.sheet .karte .frow span{ min-width:0; }
-.sheet .karte .frow small{ display:block; font-size:var(--fs-sm); color:var(--muted); margin-top:1px; }
-.sheet .karte button.frow:active, .sheet .karte .btn:active{ opacity:.5; }
+:is(.sheet,.einheit) .karte .frow{ display:flex; width:100%; justify-content:space-between; align-items:center; gap:12px; padding:6px 0; min-height:50px; font-size:var(--fs-xl); text-align:left; }
+:is(.sheet,.einheit) .karte .frow span{ min-width:0; }
+:is(.sheet,.einheit) .karte .frow small{ display:block; font-size:var(--fs-sm); color:var(--muted); margin-top:1px; }
+:is(.sheet,.einheit) .karte button.frow:active, .sheet .karte .btn:active{ opacity:.5; }
 .sheet .karte .btn{ min-height:50px; font-size:var(--fs-xl); }
-.sheet .karte .chev{ color:#6A6A70; display:flex; }
-.sheet .karte .chev svg{ width:9px; height:15px; fill:none; stroke:currentColor; stroke-width:2.2; stroke-linecap:round; stroke-linejoin:round; }
-.sheet .karte .frow.sel select{ background-color:transparent; background-position:right 0 center; padding:0 18px 0 0; color:var(--muted); text-align:right; text-align-last:right; max-width:64%; height:40px; }
-.sheet .karte .frow.name input{ flex:1; border:0; border-radius:0; padding:0; min-width:0; height:40px; font-size:var(--fs-xl); }
-.sheet .karte .frow.name .linkbtn{ width:auto; margin:0; padding:8px 0; color:var(--gold); flex:0 0 auto; }
+:is(.sheet,.einheit) .karte .chev{ color:#6A6A70; display:flex; }
+:is(.sheet,.einheit) .karte .chev svg{ width:9px; height:15px; fill:none; stroke:currentColor; stroke-width:2.2; stroke-linecap:round; stroke-linejoin:round; }
+:is(.sheet,.einheit) .karte .frow.sel select{ background-color:transparent; background-position:right 0 center; padding:0 18px 0 0; color:var(--muted); text-align:right; text-align-last:right; max-width:64%; height:40px; }
+:is(.sheet,.einheit) .karte .frow.name input{ flex:1; border:0; border-radius:0; padding:0; min-width:0; height:40px; font-size:var(--fs-xl); }
+:is(.sheet,.einheit) .karte .frow.name .linkbtn{ width:auto; margin:0; padding:8px 0; color:var(--gold); flex:0 0 auto; }
 .sheet .karte .exnotein{ display:block; background:none; padding:12px 0; }
 .sheet .fuss{ margin:-8px 16px 16px; font-size:var(--fs-sm); }
 .sheet .fuss.oben{ margin:0 0 8px; }
@@ -669,6 +666,20 @@ body.scrolled .runhead .pfu{ opacity:1; }
 .schritte button:active{ opacity:.5; }
 .schritte svg{ width:20px; height:20px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
 .schritte b{ min-width:26px; text-align:center; font-family:var(--rund); font-weight:600; font-variant-numeric:tabular-nums; }
+/* Laufendes Training pausieren */
+.pausek{ width:38px; height:38px; color:var(--text); }
+.pausek svg{ width:20px; height:20px; stroke-width:2.6; }
+.steht [data-sess="pause"]{ background:var(--gold); color:var(--ink); }
+.steht [data-sess="pause"] svg{ fill:currentColor; stroke-width:1.5; }
+.steht .clock{ animation:steht 1.6s ease-in-out infinite; }
+@keyframes steht{ 50%{ opacity:.35; } }
+/* Auswahl einer Übung: Suche und Umschalter */
+.sheet .seg{ margin:0 0 12px; }
+.suche{ position:relative; margin:0 0 6px; }
+.suche svg{ position:absolute; left:12px; top:12px; width:18px; height:18px; fill:none; stroke:var(--muted); stroke-width:2; stroke-linecap:round; }
+.suche input{ width:100%; height:42px; border:0; border-radius:var(--r2); background:var(--inbg); padding:0 12px 0 38px; font-size:var(--fs-xl); -webkit-appearance:none; appearance:none; }
+.grp-wahl{ margin:10px 0 6px; }
+.einheit{ margin:28px 0 8px; }
 /* Übungen verschieben: kompakte Liste über dem abgedunkelten Training */
 .exhead, .sskopf, .sethead, section.ex{ -webkit-touch-callout:none; }
 .exhead, .sskopf, .sethead{ -webkit-user-select:none; user-select:none; }
@@ -1875,7 +1886,7 @@ const KEY_KOPIE = "kraftwerk.v1.vor-11.26.2"; // Kopie des Zustands vor der Umwa
 const KEY_KOPIE3 = "kraftwerk.v1.vor-12.26.2"; // … und vor der Umwandlung von Datenformat 2 auf 3
 const KEY_KOPIE4 = "kraftwerk.v1.vor-12.26.3"; // … und von Datenformat 3 auf 4
 const KEY_DEFEKT = "kraftwerk.v1.defekt"; // nicht lesbarer Speicherinhalt wird hierhin gerettet
-const APPVER = "12.26.17";
+const APPVER = "12.26.18";
 const SCHEMA = 4; // Datenformat: 1 = bis 11.26.1, 2 = ab 11.26.2, 3 = ab 12.26.2 (ohne leere Einträge), 4 = ab 12.26.3 (RIR höchstens 3)
 
 function iso(d) {
@@ -1926,6 +1937,7 @@ function DEF() {
     extraSwaps: {}, // Tausch/Entfernen selbst hinzugefügter Übungen je Ort: { "home" | studio: { platz: [...] } }
     custom: [], // eigene Übungen
     extra: {}, // hinzugefügte Übungen je Tag
+    tausch: {}, // Tausch nur für eine Einheit: "Woche|Platz" → Übung (bei Hauptübungen der Platz des Topsets)
     order: {}, // Reihenfolge je Tag und Ort
     cfg: {}, // je Platz: n = Sätze, ss = Supersatz, ps = Pause in Sekunden
     setov: {}, // Satzzahl einer einzelnen Woche ("Woche|Platz")
@@ -2088,6 +2100,24 @@ function aufSchema4(s) {
   s.rirAlt = letzte ? { cy: s.cycle, w: letzte + 1 } : null;
 }
 
+/**
+ * Bis 12.26.17 verschwand im Ganzkörper alles, was man dort hinzufügte, wurde aber trotzdem gespeichert – und wäre
+ * ab der nächsten Woche mehrfach am normalen Tag aufgetaucht. Diese nie gezeigten, nie trainierten Einträge fallen weg.
+ * Erkannt am Zeitpunkt in der Kennung: angelegt am Tag des Ganzkörpertrainings, für genau diese Woche.
+ */
+function raeumeGanzkoerper(s) {
+  const tag = (t) => iso(new Date(t));
+  for (const d in s.extra)
+    s.extra[d] = s.extra[d].filter((x) => {
+      const w = x.from,
+        se = s.sess[w + "|" + d];
+      if (!w || x.nur || s.wmerge[w] !== +d || !se || !se.s || tag(se.s) !== tag(parseInt(String(x.id).slice(1), 36))) return true;
+      if (Object.keys(s.log).some((k) => k.endsWith("|" + x.id))) return true;
+      for (const o in s.extraSwaps) delete s.extraSwaps[o][x.id];
+      return false;
+    });
+}
+
 /** Macht aus einem beliebigen gespeicherten Stand (auch sehr alten Sicherungen) einen vollständigen aktuellen Zustand. */
 function normalize(raw) {
   raw = raw && typeof raw === "object" ? raw : {};
@@ -2103,6 +2133,7 @@ function normalize(raw) {
   if (schema < 3) aufSchema3(s);
   if (schema < 4) aufSchema4(s);
   if (!s.onboarded && Object.keys(s.log).some((k) => s.log[k].sets.some((z) => z.ok))) s.onboarded = true;
+  raeumeGanzkoerper(s);
   s.schema = SCHEMA;
   return s;
 }
@@ -2133,6 +2164,10 @@ const GESCHUETZT = [
   "repMax",
 ];
 function pruefeUmwandlung(raw, s) {
+  if (raw.extra && raw.wmerge && raw.sess && raw.log) {
+    raw = JSON.parse(JSON.stringify({ extraSwaps: {}, ...raw }));
+    raeumeGanzkoerper(raw);
+  }
   const fehler = [];
   const gleich = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   const rlog = raw.log || {};
@@ -2233,7 +2268,7 @@ function importiere(text) {
   } catch (e) {
     return false;
   }
-  if (!d || typeof d !== "object" || !d.set || !d.log) return false;
+  if (!d || typeof d !== "object" || !d.set || !d.log || (d.schema || 1) > SCHEMA) return false;
   uebernimm(d);
   flush();
   return true;
@@ -2272,6 +2307,7 @@ function clearTraining() {
   st.wmerge = {};
   st.prioWahl = {};
   st.comeback = {};
+  st.tausch = {};
 }
 
 /* ==========================================================================
@@ -2377,7 +2413,6 @@ function W(w) {
   return P;
 }
 let DAYS = [];
-const SLOTDAY = {};
 const VARIANTE = "uk2v"; // Platz der pausierten Kniebeuge – als einzige Hauptübung tauschbar
 const _dc = {};
 function daysFor(w) {
@@ -2398,15 +2433,20 @@ function daysFor(w) {
     "|" +
     [0, 1, 2, 3].map((i) => (studioAn(w, i) ? studioVon(w, i) : 0)).join("|") +
     "|" +
-    (varianteName(w) || "");
+    (varianteName(w) || "") +
+    "|" +
+    JSON.stringify(st.tausch);
   if (_dc[key]) return _dc[key];
   // Eigene Reihenfolge des Tages. Was sie nicht kennt, steht wie im Plan: Hauptübungen vorn, neue Übungen hinten.
   const ord = (key, list) => {
     const o = st.order[key];
     if (!o) return list;
     const rang = (s) => {
-      const i = o.indexOf(s.id);
-      return i >= 0 ? i : s.t || s.fest ? -1 : 999;
+      const i = o.indexOf(s.ersatz || s.id);
+      if (i >= 0) return i;
+      const top = s.t === "BO" ? list.find((x) => x.t === "TOP" && x.lift === s.lift) : null;
+      const stelle = top ? o.indexOf(top.id) : -1;
+      return stelle >= 0 ? stelle + 0.5 : s.t || s.fest ? -1 : 999;
     };
     return [...list].sort((a, b) => rang(a) - rang(b));
   };
@@ -2422,7 +2462,7 @@ function daysFor(w) {
       optional: b.optional,
       split: sp === i,
       studio: stu,
-      slots: ord(okey, [...b.main.map((s) => varianteFuer(s, w)), ...(sp === i ? b.push : stu ? b.studio : b.mix), ...eigene(i, stu)]),
+      slots: ord(okey, [...hauptFuer(b, w), ...(sp === i ? b.push : stu ? b.studio : b.mix), ...eigene(i, stu)]),
     };
   });
   if (sp === 0 || sp === 2) {
@@ -2454,15 +2494,77 @@ function varianteFuer(s, w) {
   return { id: s.id, art: s.art, g: s.g, ex: s.ex, n: 3, rt: "G", p: s.p, fest: true };
 }
 /**
+ * Ersatz für eine Hauptübung, wenn das Gerät besetzt ist: gilt nur in dieser Woche und steht an einem eigenen Platz.
+ * So zählen die Sätze nicht als Topset, und nächste Woche rechnet der Plan mit der echten Hauptübung weiter.
+ */
+const ersatzFuer = (sid) => (/^(ok|uk)\dte$/.test(sid) ? sid.slice(0, -1) : null);
+const ersatzPlatz = (top, name, n) => ({ id: top.id + "e", art: "Ersatz", g: top.g, ex: name, n, rt: "G", p: "3 min", fest: true, ersatz: top.id, lift: top.lift });
+/** Platz des Topsets, wenn der Platz zu einer nicht dauerhaft tauschbaren Hauptübung gehört (Topset, Backoff oder ihr Ersatz), sonst null. */
+function hauptPlatz(slot) {
+  if (slot.ersatz) return slot.ersatz;
+  if (!slot.t || slot.id === VARIANTE) return null;
+  return BASE_DAYS[planTag(slot.id)].main.find((x) => x.t === "TOP").id;
+}
+// Womit sich eine Hauptübung am ehesten ersetzen lässt, das Ähnlichste zuerst
+const BANK_ERSATZ = {
+  Studio: ["Bankdrücken (KH · Studio)", "Bankdrücken (Multipresse)", "Brustpresse (Hantelscheiben; Maschine)", "Brustpresse (Maschine)", "Schrägbankdrücken (30°; KH · Studio)", "Dips (Zusatzgewicht; KG)"],
+  Homegym: ["Bankdrücken (KH)", "Floor Press (LH)", "Schrägbankdrücken (30°; LH)", "Schrägbankdrücken (30°; KH)"],
+};
+const ERSATZ = {
+  bd: BANK_ERSATZ,
+  pbd: BANK_ERSATZ,
+  kb: {
+    Studio: ["Hackenschmidt-Kniebeuge (Maschine)", "Kniebeuge (Multipresse)", "Pendulum Squat (Maschine)", "V-Squat (Maschine)", "Belt Squat (Maschine)", "Beinpresse (45°; Maschine)", "Beinpresse (Maschine)"],
+    Homegym: ["Frontkniebeuge (LH)", "Bulgarian Split Squat (KH)", "Bulgarian Split Squat (LH)", "Goblet Squat (KH)"],
+  },
+  kh: {
+    Studio: ["Kreuzheben (Trap-Bar)", "Rumänisches Kreuzheben (LH · Studio)", "Rumänisches Kreuzheben (Multipresse)", "Rumänisches Kreuzheben (KH · Studio)", "Hip Thrust (Maschine)", "Rückenstrecker (beinbeugerbetont; Hyperextension)"],
+    Homegym: ["Rumänisches Kreuzheben (LH)", "Kreuzheben (Sumo; LH)", "Rumänisches Kreuzheben (KH)", "Hip Thrust (LH)"],
+  },
+};
+// Gleiche Bewegung = gute Alternative, wenn das Gerät besetzt ist
+const BEWEGUNG = [/latzug|klimmz/i, /überzüge|pullover/i, /\brow\b|rudern/i, /seitheben|y-raise/i, /reverse|rear delt|face pull|w-raise/i, /flieg|flys|butterfly|crossover/i, /bankdr|brustpresse|brustdr|press \(|dips|liegest/i, /überkopf|stirndr/i, /trizeps|kickback/i, /curls/i, /schulterdr|press\b/i, /beinbeuger|nordic|glute-ham/i, /rumän|kreuzheben|good morning|rückenstrecker/i, /hip thrust|glute|pull-through/i, /split|ausfall|step-up|pistol/i, /beinstrecker|sissy/i, /knieb|squat|hacken|beinpresse/i, /waden/i, /adduk/i, /abduk/i, /crunch|beinheben|knieheben|toes/i];
+const bewegung = (n) => BEWEGUNG.findIndex((x) => x.test(n));
+// Grober Anteil am 1RM der Hauptübung – nur für ein erstes Startgewicht (Kurzhanteln: je Hand)
+const ANTEIL = [
+  [/^Bankdrücken \(Multipresse/, "bd", 0.9],
+  [/^Bankdrücken \(KH/, "bd", 0.38],
+  [/^Schrägbankdrücken \(30°; LH/, "bd", 0.8],
+  [/^Schrägbankdrücken \(30°; KH/, "bd", 0.33],
+  [/^Floor Press/, "bd", 0.9],
+  [/^Kniebeuge \(Multipresse/, "kb", 0.85],
+  [/^Frontkniebeuge \(LH/, "kb", 0.78],
+  [/^Kreuzheben \(Trap-Bar/, "kh", 0.95],
+  [/^Kreuzheben \(Sumo/, "kh", 0.9],
+  [/^Rumänisches Kreuzheben \((LH|Multipresse)/, "kh", 0.65],
+];
+/** Startgewicht für eine nie trainierte Ersatzübung, vorsichtig mit RIR 3 gerechnet – oder null. */
+function richtwert(name, w, loc) {
+  const a = ANTEIL.find(([x]) => x.test(name));
+  if (!a) return null;
+  const [lo, hi] = String(W(w).rg).split("–").map(Number),
+    kg = blockBase(a[1], W(w).block) * a[2] * pct(hi || lo, 3),
+    r = studioRaster(name, loc) || 2.5;
+  return Math.floor(kg / r) * r;
+}
+/** Hauptübungen eines Tages in Woche w – mit getauschter Variante und dem Ersatz dieser Woche. */
+function hauptFuer(b, w) {
+  const top = b.main.find((x) => x.t === "TOP"),
+    name = top && st.tausch[w + "|" + top.id];
+  if (!name) return b.main.map((x) => varianteFuer(x, w));
+  const saetze = 1 + W(w)[{ bd: "bds", kb: "kbs", kh: "khs", pbd: "pbs" }[top.lift]];
+  return [ersatzPlatz(top, name, saetze), ...b.main.filter((x) => x.lift !== top.lift).map((x) => varianteFuer(x, w))];
+}
+/**
  * Ganzkörper aus Tag a und a+1 bei wenig Zeit: zuerst Kniebeuge oder Kreuzheben, dann Bankdrücken (normal oder pausiert),
  * jeweils mit allen Pflichtsätzen, danach die Kniebeuge-Variante, falls sie dazugehört. Dazu Grundübungen (Priorität 1–2)
  * beider Tage im Wechsel, zuerst mit je 2 Sätzen, bei Luft bis zur Satzzahl eines normalen Trainings mit ihren vollen Sätzen.
- * Isolation, Optionales und die Zusatzsätze entfallen. Für Studio und Homegym jeweils aus der passenden Übungsliste.
+ * Isolation, Optionales und die Zusatzsätze entfallen – außer, was für diesen Tag selbst hinzugefügt wurde. Für Studio und Homegym jeweils aus der passenden Übungsliste.
  */
 function ganzkoerper(w, a, stu) {
   const teile = [a, a + 1].map((i) => {
     const b = BASE_DAYS[i];
-    return { main: b.main.filter((x) => !x.opt).map((x) => varianteFuer(x, w)), rest: [...(stu ? b.studio : b.mix), ...extraFuer(w, i, stu)].filter((x) => !x.opt && exName(x, w) != null) };
+    return { main: hauptFuer(b, w).filter((x) => !x.opt), rest: [...(stu ? b.studio : b.mix), ...extraFuer(w, i, stu)].filter((x) => !x.opt && !x.nur && exName(x, w) != null) };
   });
   const satz = (x) => rx(x, w).sets;
   const normal = teile.map((t) => [...t.main, ...t.rest].reduce((n, x) => n + satz(x), 0));
@@ -2490,7 +2592,8 @@ function ganzkoerper(w, a, stu) {
       n += mehr;
     }
   });
-  return out;
+  // Was du für heute selbst dazunimmst, steht immer dahinter – egal wie viele Sätze es schon sind
+  return [...out, ...extraFuer(w, a, stu).filter((x) => x.nur === w)];
 }
 /** Reihenfolge der Tagesreiter: Pull-Tag hinter seinem Push-Tag, ein im Ganzkörper aufgegangener Tag entfällt. */
 function tagFolge(w) {
@@ -2498,18 +2601,16 @@ function tagFolge(w) {
   const f = daysFor(w).length === 5 ? (sp === 0 ? [0, 4, 1, 2, 3] : [0, 1, 2, 4, 3]) : [0, 1, 2, 3];
   return f.filter((i) => daysFor(w)[i].inGK == null);
 }
-/** Eigene Übungen eines Tages, die an diesem Ort gelten (ohne Ort = überall). */
+/** Eigene Übungen eines Tages, die an diesem Ort gelten (ohne Ort = überall); „nur heute“ Hinzugefügtes nur in seiner Woche. */
 function extraFuer(w, i, stu) {
-  const ort = stu ? studioVon(w, i) : "home";
-  return (st.extra[i] || []).filter((x) => !x.ort || x.ort === ort);
+  const ort = stu ? studioVon(w, gkTag(w, i)) : "home";
+  return (st.extra[i] || []).filter((x) => (!x.ort || x.ort === ort) && (x.nur == null || x.nur === w));
 }
 function buildDays() {
   setzePlanLaenge();
   _frueher = null;
   for (const k in _dc) delete _dc[k];
   DAYS = daysFor(ui.w);
-  for (const k in SLOTDAY) delete SLOTDAY[k];
-  DAYS.forEach((d, i) => d.slots.forEach((s) => (SLOTDAY[s.id] = i)));
 }
 
 /* ---------- Übungen, Orte, Hinweise ---------- */
@@ -2618,6 +2719,8 @@ function nameTeile(name) {
     .join(" · ");
   return [m[1], [t.charAt(0).toUpperCase() + t.slice(1), m[3]].filter(Boolean).join(" · ")];
 }
+/** Name mit Ausführung als Text: „Kniebeuge · Langhantel“. */
+const nameText = (name) => nameTeile(name).filter(Boolean).join(" · ");
 /** Übungsname als HTML: Name groß, Ausführung und Gerät klein dahinter – oder darunter, wenn es nicht in die Zeile passt. */
 function nameHtml(name) {
   const [n, z] = nameTeile(name);
@@ -2746,11 +2849,15 @@ BASE_DAYS.forEach((b, d) => (b.studio || []).forEach((s) => (STUDIO_SLOT[s.id] =
  * trainiert wurde – so behalten ältere Einheiten ihre Übungen, auch wenn später ein anderes Studio dazukommt.
  */
 function swapOrt(sid, w) {
-  if (sid === VARIANTE) return locOf(w, 3); // je Ort: Hackenschmidt gibt es nur im Studio
-  const d = STUDIO_SLOT[sid];
-  if (d === undefined) return null;
+  if (sid === VARIANTE) return locOf(w, gkTag(w, 3)); // je Ort: Hackenschmidt gibt es nur im Studio
+  if (STUDIO_SLOT[sid] === undefined) return null;
+  const d = gkTag(w, STUDIO_SLOT[sid]);
   return studioAn(w, d) ? studioVon(w, d) : st.curStudio;
 }
+/** Plan-Platz → Tag, an dem er im Plan steht – auch wenn er in einer Ganzkörper-Woche am anderen Tag dran ist. */
+const PLATZ_TAG = {};
+BASE_DAYS.forEach((b, d) => [...b.main, ...b.mix, ...(b.push || []), ...(b.studio || [])].forEach((s) => (PLATZ_TAG[s.id] = PLATZ_TAG[s.id] ?? d)));
+const planTag = (sid) => PLATZ_TAG[sid] ?? PLATZ_TAG[ersatzFuer(sid)] ?? extraTag(sid);
 /** Tag einer selbst hinzugefügten Übung (sonst undefined). */
 function extraTag(sid) {
   for (const d in st.extra) if ((st.extra[d] || []).some((x) => x.id === sid)) return +d;
@@ -2759,7 +2866,7 @@ function swapsOf(sid, w) {
   const xd = extraTag(sid);
   if (xd !== undefined) {
     // Eigene Übung: frühere Einträge galten überall, neue nur am Ort, an dem trainiert wird
-    const hier = (st.extraSwaps[locOf(w, xd)] || {})[sid] || [];
+    const hier = (st.extraSwaps[locOf(w, gkTag(w, xd))] || {})[sid] || [];
     return [...(st.swaps[sid] || []), ...hier].sort((a, b) => a.from - b.from);
   }
   const ort = swapOrt(sid, w);
@@ -2767,9 +2874,10 @@ function swapsOf(sid, w) {
 }
 /** Trägt ab Woche w eine andere Übung ein (name = null: Übung entfernt). */
 function setSwap(sid, w, name) {
+  delete st.tausch[w + "|" + sid];
   const xd = extraTag(sid);
   if (xd !== undefined) {
-    const o = locOf(w, xd),
+    const o = locOf(w, gkTag(w, xd)),
       l = st.extraSwaps[o] || (st.extraSwaps[o] = {});
     l[sid] = (l[sid] || []).filter((x) => x.from < w).concat([{ from: w, name }]);
     return;
@@ -2833,8 +2941,14 @@ function gemerkt(fach, slot, w, rechne) {
 function exName(slot, w) {
   return _merk ? gemerkt("ex", slot, w, exNameRoh) : exNameRoh(slot, w);
 }
+/** Was ohne den Tausch „nur heute“ auf dem Platz steht. */
+function exNameDauer(slot, w) {
+  return exNameRoh({ ...slot, id: slot.id, dauer: true }, w);
+}
 function exNameRoh(slot, w) {
-  if (slot.from && w < slot.from) return null;
+  if ((slot.from && w < slot.from) || (slot.nur && w !== slot.nur)) return null;
+  const heute = st.tausch[w + "|" + slot.id];
+  if (heute && !slot.t && !slot.dauer) return canon(heute);
   const list = swapsOf(slot.id, w)
     .filter((s) => s.from <= w)
     .sort((a, b) => a.from - b.from);
@@ -2843,18 +2957,23 @@ function exNameRoh(slot, w) {
 function slotFor(d, sid) {
   const cur = (DAYS[d] || { slots: [] }).slots.find((s) => s.id === sid);
   if (cur) return cur;
-  const b = BASE_DAYS[d];
+  // Nicht im gerade gezeigten Plan (andere Woche, anderer Ort, Ganzkörper): am Tag suchen, zu dem der Platz gehört
+  const t = planTag(sid),
+    b = BASE_DAYS[t];
   if (!b) return null;
-  return [...b.main, ...b.mix, ...(b.push || []), ...(b.studio || []), ...(st.extra[d] || [])].find((s) => s.id === sid);
+  const fuer = ersatzFuer(sid);
+  if (fuer) return ersatzPlatz(b.main.find((s) => s.id === fuer), null, 3);
+  return [...b.main, ...b.mix, ...(b.push || []), ...(b.studio || []), ...(st.extra[t] || [])].find((s) => s.id === sid);
 }
-function posOf(d, slot) {
-  const b = BASE_DAYS[d];
+function posOf(slot) {
+  const d = planTag(slot.id),
+    b = BASE_DAYS[d];
   const acc = b.push && b.push.includes(slot) ? b.push : b.studio && b.studio.includes(slot) ? b.studio : b.mix;
   return [...b.main, ...acc, ...(st.extra[d] || [])].findIndex((s) => s.id === slot.id) + 1;
 }
 /** Priorität eines Plan-Platzes: Hauptübungen 1, Grundübungen 2, Isolation und Optionales 3 – oder wie selbst festgelegt. */
 function prioOf(s) {
-  return st.prio[s.id] ?? ((s.t && !s.opt) || s.fest ? 1 : s.opt || s.rt === "I" ? 3 : 2);
+  return st.prio[s.id] ?? ((s.t && !s.opt) || s.fest || s.nur ? 1 : s.opt || s.rt === "I" ? 3 : 2);
 }
 const prioWahl = (w, d) => st.prioWahl[w + "|" + d] ?? 3;
 /** Gilt die Übung heute? Nicht entfernt, nicht übersprungen, optionale nur eingeblendet, Priorität gewählt – Begonnenes gilt immer. */
@@ -2919,7 +3038,7 @@ function verschiebeBlock(d, von, nach) {
     ids = day.slots.map((s) => s.id).filter((id) => !zug.includes(id));
   const ziel = bl[nach].map((s) => s.id);
   ids.splice(nach < von ? ids.indexOf(ziel[0]) : ids.indexOf(ziel[ziel.length - 1]) + 1, 0, ...zug);
-  st.order[day.okey] = ids;
+  st.order[day.okey] = ids.map((id) => ersatzFuer(id) || id);
   buildDays();
   // Wer vorher keinen Supersatz-Partner hatte, bekommt durch das Verschieben nicht plötzlich einen
   if (!day.gk)
@@ -2953,6 +3072,17 @@ function ensureLog(w, d, sid, n) {
 }
 function sessOf(w, d) {
   return st.sess[w + "|" + d];
+}
+/** Trainingszeit einer Einheit in ms ohne Pausen. s.p = Summe der Pausen in ms, s.ps = Beginn der laufenden Pause. */
+function sessDauer(s) {
+  const bis = s.e || s.ps || Date.now();
+  return Math.max(0, new Date(bis) - new Date(s.s) - (s.p || 0));
+}
+/** Beendet eine laufende Pause und zählt sie zur Pausenzeit. */
+function pauseEnde(s, bis = Date.now()) {
+  if (!s || !s.ps) return;
+  s.p = (s.p || 0) + Math.max(0, bis - new Date(s.ps));
+  delete s.ps;
 }
 function sessDate(w, d) {
   const s = st.sess[w + "|" + d];
@@ -3068,7 +3198,7 @@ function sessionsAll() {
         d,
         tag: DX[d].pull ? "Pull" : DX[d].split ? "Push" : DX[d].tag,
         date: dt,
-        dur: s && s.s && s.e ? new Date(s.e) - new Date(s.s) : null,
+        dur: s && s.s && s.e ? sessDauer(s) : null,
         ok: dd.ok,
         all: dd.all,
         done: dd.done,
@@ -3161,7 +3291,7 @@ function rxRoh(slot, w) {
     red = P.deload ? 1 : 0;
   if (slot.t === "TOP") {
     const reps = P[{ bd: "bdt", kb: "kbt", kh: "kht", pbd: "pbt" }[slot.lift]];
-    const stufe = P.top + formAdj(w, SLOTDAY[slot.id]); // Laststufe; über RIR_MAX heißt: bewusst leichter
+    const stufe = P.top + formAdj(w, gkTag(w, planTag(slot.id))); // Laststufe; über RIR_MAX heißt: bewusst leichter
     const p = pct(reps, stufe);
     const a = anpassung(slot, w, base1RM(slot.lift, w));
     return { sets: 1, reps, rir: Math.min(P.rmax, stufe), stufe, leicht: stufe > P.rmax, pct: p, kg: rnd(a.ref * p), planKg: rnd(base1RM(slot.lift, w) * p), anpassung: a.vw, formUp: stufe > P.top };
@@ -3233,7 +3363,7 @@ function backoffVorwoche(slot, w, k) {
 const rirVerlauf = (ziel, n) => [...Array(n)].map((_, i) => ziel + (n - 1 - i) * 0.5);
 function vorwocheE1(slot, w) {
   const P = W(w),
-    d = SLOTDAY[slot.id];
+    d = planTag(slot.id);
   for (let v = w - 1; v >= 1; v--) {
     const Pv = W(v);
     if (Pv.block !== P.block || Pv.anlauf !== P.anlauf) return null;
@@ -3289,6 +3419,18 @@ function pauseSec(p) {
     .match(/[\d.]+/);
   return m ? Math.round(parseFloat(m[0]) * 60) : 0;
 }
+/**
+ * Aufwärmen im Studio ohne 25-kg-Scheiben: Stange + 2 × 20 (60 kg), dann je Schritt ein Scheibenpaar mehr – möglichst 20er,
+ * also 60 · 100 · 140 –, der letzte Aufwärmsatz bleibt gut 6 % unter dem Zielgewicht. Umgesteckt wird dabei nichts.
+ */
+function warmupsStudio(kg) {
+  const steps = [60];
+  for (let s = 60, p; steps.length < 5 && (p = [20, 15, 10].find((x) => s + 2 * x <= kg * 0.94)); ) steps.push((s += 2 * p));
+  const reps = [5, 3, 2, 1, 1];
+  return steps.map((s, k) => [s, reps[k]]);
+}
+/** Hat der Ort 25-kg-Scheiben? Homegym ja, Studios nur mit Häkchen in den Einstellungen. */
+const hat25 = (loc) => !loc || loc === "home" || !!(st.studios.find((x) => x.id === ortGleich(loc)) || {}).s25;
 function warmPlates(kg) {
   const S0 = num(st.set.wustart) ?? 70;
   const R = (kg - S0) / 2;
@@ -3310,7 +3452,8 @@ function warmPlates(kg) {
   }
   return { S0, R, big };
 }
-function warmups(kg) {
+function warmups(kg, loc) {
+  if (!hat25(loc) && kg > 65) return warmupsStudio(kg);
   const { S0, R, big } = warmPlates(kg);
   if (kg <= S0 + 5)
     return [
@@ -3357,7 +3500,7 @@ function frueher() {
       const s = D.sess[k];
       if (!s || !s.s) continue;
       const [w, d] = k.split("|").map(Number);
-      einheiten.push({ cy: a.n, w, d, tag: (D.wsplit || {})[w] === d ? "Push" : TAGS[d] === "PULL" ? "Pull" : TAGS[d] || "", date: new Date(s.s), dur: s.e ? new Date(s.e) - new Date(s.s) : null, ort: ortVon(k) });
+      einheiten.push({ cy: a.n, w, d, tag: (D.wsplit || {})[w] === d ? "Push" : TAGS[d] === "PULL" ? "Pull" : TAGS[d] || "", date: new Date(s.s), dur: s.e ? sessDauer(s) : null, ort: ortVon(k) });
     }
   });
   for (const n in nach) nach[n].sort((p, q) => q.cy - p.cy || q.aw - p.aw || q.tm - p.tm);
@@ -3379,14 +3522,15 @@ function exposures(name, w, d, sid) {
   const out = [];
   const curS = sessDate(w, d);
   const cutoff = curS ? curS.getTime() : Infinity;
-  const legDay = d === 1 || d === 3;
+  // Beinübungen laufen je Beintag getrennt weiter (UK1 mit UK1). Es zählt der Tag im Plan, nicht der im Ganzkörper.
+  const tag = (sid && planTag(sid)) ?? d,
+    legDay = tag === 1 || tag === 3;
   for (let x = w; x >= 1; x--) {
     const DX = daysFor(x);
     for (let di = 0; di < DX.length; di++) {
       if (x === w && di === d) continue;
-      if (legDay && di !== d) continue;
       for (const s of DX[di].slots) {
-        if (s.t) continue;
+        if (s.t || (legDay && (planTag(s.id) ?? di) !== tag)) continue;
         const L = getLog(x, di, s.id);
         if (!L || (canon(L.name) || exName(s, x)) !== name || !L.sets.some((z) => num(z.kg) != null)) continue;
         if (isMachine(name) && ortGleich(L.loc || locOf(x, di)) !== ortGleich(locOf(w, d))) continue;
@@ -3402,7 +3546,7 @@ function exposures(name, w, d, sid) {
   // Im neuen Zyklus noch nichts (oder erst einmal) gemacht: weiter mit dem, was im Zyklus davor zuletzt lief
   if (out.length < 2)
     for (const e of frueher().nach[name] || []) {
-      if (legDay && e.di !== d) continue;
+      if (legDay && (planTag(e.sid) ?? e.di) !== tag) continue;
       if (isMachine(name) && ortGleich(e.loc) !== ortGleich(locOf(w, d))) continue;
       out.push(e);
       if (out.length >= 2) break;
@@ -3465,6 +3609,7 @@ function stalled(name, w) {
 function lastInfo(slot, w, d) {
   const name = exName(slot, w);
   if (slot.t) {
+    d = planTag(slot.id);
     for (let x = w - 1; x >= 1; x--) {
       if ((W(x).deload && !W(w).deload) || exName(slot, x) !== name) continue;
       const L = getLog(x, d, slot.id);
@@ -3479,6 +3624,7 @@ function lastInfo(slot, w, d) {
 function prevSets(slot, w, d) {
   const name = exName(slot, w);
   if (slot.t) {
+    d = planTag(slot.id);
     for (let x = w - 1; x >= 1; x--) {
       const L = getLog(x, d, slot.id);
       if (exName(slot, x) === name && L && L.sets.some((z) => num(z.kg) != null)) return L.sets;
@@ -3491,10 +3637,10 @@ function prevSets(slot, w, d) {
 /** Letzter Eintrag eines Plan-Platzes der Hauptübungen in früheren Zyklen (ohne Deload-Wochen). */
 function hauptFrueher(d, slot) {
   for (let i = st.archive.length - 1; i >= 0; i--) {
-    const log = (st.archive[i].data || {}).log || {};
+    const { log = {}, wmerge = {} } = st.archive[i].data || {};
     for (let x = 30; x >= 1; x--) {
       if ((WK[x - 1] || [])[1] === "Deload") continue;
-      const L = log[x + "|" + d + "|" + slot.id];
+      const L = log[x + "|" + (wmerge[x] != null && d === wmerge[x] + 1 ? d - 1 : d) + "|" + slot.id];
       if (L && (!L.name || canon(L.name) === canon(slot.ex)) && L.sets.some((z) => num(z.kg) != null)) return L.sets;
     }
   }
@@ -3974,7 +4120,6 @@ function vTrain() {
     h += `<p class="lead small pausehinweis">${st.comeback[w].art === "einstieg" ? "Wiedereinstieg nach der Pause: Hauptübungen diese Woche leichter (mehr Reserve, Backoff −5 %)." : `Block ${W(w).block} nach der Pause neu gestartet – der Plan ist ${st.comeback[w].k} ${st.comeback[w].k === 1 ? "Woche" : "Wochen"} länger.`}</p>`;
   if (day.gk) h += `<p class="lead small">${day.gk.map((i) => BASE_DAYS[i].tag).join(" und ")} dieser Woche zusammengelegt: erst ${esc(D.MAIN[day.gk.includes(3) ? "kh" : "kb"].replace(/ \(.*/, ""))}, dann Bankdrücken, danach die Grundübungen.</p>`;
   const canPlace = !day.pull && !day.split && BASE_DAYS[d].studio;
-  const onS = studioAn(w, d);
   if (weekDone(NW))
     h += `<div class="cyclecard"><b>Zyklus ${st.cycle} geschafft.</b><span>Bereit für die nächste Runde mit neuen Startwerten?</span><button class="chip on" data-act="cycle">Nächsten Zyklus starten</button></div>`;
   h += vBackupNote();
@@ -3983,21 +4128,29 @@ function vTrain() {
   h += vSession(w, d);
   h += vUebungen(w, d);
   h += vSessionFoot(w, d);
-  if (canPlace && !started(w, d))
-    h += onS
-      ? `<button class="linkbtn" data-place="home">${st.hauptort.art === "studio" ? "Heute im Homegym trainieren?" : "Zurück zur Homegym-Variante"}</button><button class="linkbtn" data-place="studio">Anderes Studio wählen</button>`
-      : `<button class="linkbtn" data-place="studio">Heute im Studio trainieren?</button>`;
-  const sp = st.wsplit[w],
-    gk = st.wmerge[w];
-  if ((d === 0 || d === 2) && gk == null)
-    h +=
-      sp === d
-        ? `<button class="linkbtn" data-wsplit="off">Push/Pull-Split dieser Woche aufheben</button>`
-        : `<button class="linkbtn" data-wsplit="${d}">Mehr Zeit diese Woche? ${day.tag} in Push + Pull aufteilen</button>`;
-  if (day.gk && !started(w, d)) h += `<button class="linkbtn" data-wmerge="off">Ganzkörper aufheben – wieder ${day.gk.map((i) => BASE_DAYS[i].tag).join(" und ")} einzeln</button>`;
-  else if (sp == null && gk == null && d <= 2 && !started(w, d) && !started(w, d + 1))
-    h += `<button class="linkbtn" data-wmerge="${d}">Weniger Zeit diese Woche? ${day.tag} + ${BASE_DAYS[d + 1].tag} zu einem Ganzkörper-Training zusammenlegen</button>`;
-  return h;
+  return h + vEinheit(w, d, canPlace);
+}
+/** Unter den Übungen: was sich an dieser Einheit umstellen lässt – Ort, Zusammenlegen, Aufteilen. */
+function vEinheit(w, d, canPlace) {
+  const day = DAYS[d],
+    sp = st.wsplit[w],
+    gk = st.wmerge[w],
+    offen = !started(w, d),
+    z = [];
+  const zeile = (attr, titel, sub) => z.push(`<button class="frow" ${attr}><span>${titel}<small>${sub}</small></span>${CHEV}</button>`);
+  if (canPlace && offen) {
+    if (studioAn(w, d)) {
+      zeile('data-place="home"', "Im Homegym trainieren", "statt " + esc(studioName(locOf(w, d))));
+      if (st.studios.length > 1) zeile('data-place="studio"', "Anderes Studio wählen", `${st.studios.length} Studios`);
+    } else zeile('data-place="studio"', "Im Studio trainieren", "mit den Geräten dort");
+  }
+  if (day.gk && offen) zeile('data-wmerge="off"', "Ganzkörper aufheben", `wieder ${day.gk.map((i) => BASE_DAYS[i].tag).join(" und ")} einzeln`);
+  if (sp == null && gk == null && d <= 2 && offen && !started(w, d + 1)) zeile(`data-wmerge="${d}"`, "Zu Ganzkörper zusammenlegen", `weniger Zeit: ${BASE_DAYS[d].tag} und ${BASE_DAYS[d + 1].tag} in einem Training`);
+  if ((d === 0 || d === 2) && gk == null) {
+    if (sp === d) zeile('data-wsplit="off"', "Push/Pull aufheben", `wieder ein Training ${BASE_DAYS[d].tag}`);
+    else zeile(`data-wsplit="${d}"`, "In Push und Pull aufteilen", `mehr Zeit: ${BASE_DAYS[d].tag} auf zwei Tage`);
+  }
+  return z.length ? `<div class="einheit">${gruppe("Diese Einheit", z.join(""))}</div>` : "";
 }
 /** Während das Training läuft: schlichter Kopf (Einheit, Sätze, Uhr, Beenden) und die Übungen – sonst nichts. */
 function vTrainLaeuft(w, d) {
@@ -4006,8 +4159,8 @@ function vTrainLaeuft(w, d) {
     day = DAYS[d];
   const rest = dd.all ? Math.max(0, Math.round((dauer(w, d, prioWahl(w, d)) * (dd.all - dd.ok)) / dd.all)) : 0;
   const titel = (day.pull ? "Pull" : day.split ? "Push" : day.tag) + " · Woche " + w;
-  return `<div class="runhead"><button class="rh-l" data-act="navauf" aria-label="${esc(titel)} – Woche und Tag wählen"><b>${esc(titel)}${PFEIL_U}</b><span>${dd.ok} / ${dd.all} Sätze${dd.ok < dd.all ? ` · ca. ${rest} min übrig` : ""}</span></button>
-    <b class="clock" data-clock="${w}|${d}">${fmtClock(Date.now() - new Date(s.s))}</b><button class="chip end" data-sess="end">Beenden</button>
+  return `<div class="runhead ${s.ps ? "steht" : ""}"><button class="rh-l" data-act="navauf" aria-label="${esc(titel)} – Woche und Tag wählen"><b>${esc(titel)}${PFEIL_U}</b><span>${s.ps ? `Pause seit ${new Date(s.ps).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" })}` : `${dd.ok} / ${dd.all} Sätze${dd.ok < dd.all ? ` · noch ${rest} min` : ""}`}</span></button>
+    <b class="clock" data-clock="${w}|${d}">${fmtClock(sessDauer(s))}</b><button class="rund pausek" data-sess="pause" aria-label="${s.ps ? "Training fortsetzen" : "Training pausieren"}">${s.ps ? ICON_WEITER : ICON_PAUSE}</button><button class="rund pausek" data-sess="end" aria-label="Training beenden">${ICON_STOPP}</button>
     <i class="rhbar" style="width:${dd.all ? (100 * dd.ok) / dd.all : 0}%"></i></div>
     <div class="navfull rhnav"><button class="rhw" data-week="${w - 1}" ${w <= 1 ? "disabled" : ""} aria-label="Vorige Woche">‹</button><button class="rhw cur" data-wkpick="1">W${w}</button><button class="rhw" data-week="${w + 1}" ${w >= NW ? "disabled" : ""} aria-label="Nächste Woche">›</button>
     <span class="rhsep"></span>${tagFolge(w)
@@ -4142,10 +4295,9 @@ function openPrio() {
     d = ui.d,
     wahl = prioWahl(w, d);
   const zahl = (p) => DAYS[d].slots.filter((x) => zaehlt(w, d, x, p) && !(x.opt && !slotStarted(w, d, x))).length;
-  $("#sheet").innerHTML = `<div class="grab"></div><h3>Schaffst du heute alle Übungen?</h3><p>Bei wenig Zeit nur die wichtigsten – der Tag gilt dann trotzdem als geschafft.</p>
+  $("#sheet").innerHTML = `${blattKopf(`Schaffst du heute alle Übungen?`, `Bei wenig Zeit nur die wichtigsten – der Tag gilt dann trotzdem als geschafft.`)}
    ${[3, 2, 1].map((p) => `<button class="opt ${p === wahl ? "cur" : ""}" data-pwahl="${p}"><span class="n">${PRIONAME[p]}</span><span class="h">${zahl(p)} Übungen · ca. ${dauer(w, d, p)} min</span></button>`).join("")}
-   <p class="small" style="margin-top:14px">Priorität einer Übung ändern: über „⋯“ an der Übung.</p>
-   <button class="btn" data-act="close">Fertig</button>`;
+   <p class="small" style="margin-top:14px">Priorität einer Übung ändern: über „⋯“ an der Übung.</p>`;
   showSheet();
 }
 function vSessionFoot(w, d) {
@@ -4155,13 +4307,13 @@ function vSessionFoot(w, d) {
   const ds = new Date(s.s),
     de = new Date(s.e);
   const tf = (x) => x.toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" });
-  return `<div class="donefoot"><span>✓ Abgeschlossen am ${ds.toLocaleDateString("de-DE", { weekday: "short", day: "2-digit", month: "2-digit", year: "numeric" })} · ${tf(ds)}–${tf(de)} Uhr · ${fmtDur(de - ds)}${st.studio[w + "|" + d] ? " · " + esc(studioName(locOf(w, d))) : ""}</span><button class="linkbtn" data-sess="resume">Training fortsetzen</button><button class="linkbtn" data-sess="discard">Zeit zurücksetzen</button></div>`;
+  return `<div class="donefoot"><span>✓ Abgeschlossen am ${ds.toLocaleDateString("de-DE", { weekday: "short", day: "2-digit", month: "2-digit", year: "numeric" })} · ${tf(ds)}–${tf(de)} Uhr · ${fmtDur(sessDauer(s))}${s.p >= 6e4 ? ` + ${fmtDur(s.p)} Pause` : ""}${st.studio[w + "|" + d] ? " · " + esc(studioName(locOf(w, d))) : ""}</span><button class="linkbtn" data-sess="resume">Training fortsetzen</button><button class="linkbtn" data-sess="discard">Zeit zurücksetzen</button></div>`;
 }
 function runBanner(w, d) {
   const k = runningSess();
   if (!k || k === w + "|" + d) return "";
   const [rw, rd] = k.split("|").map(Number);
-  return `<div class="stickclock"><span>W${rw} · ${esc((daysFor(rw)[rd] || {}).tag || "")}</span><b class="clock" data-clock="${k}">${fmtClock(Date.now() - new Date(st.sess[k].s))}</b><button class="chip" data-jump="${rw}|${rd}">Zurück</button></div>`;
+  return `<div class="stickclock"><span>W${rw} · ${esc((daysFor(rw)[rd] || {}).tag || "")}</span><b class="clock" data-clock="${k}">${fmtClock(sessDauer(st.sess[k]))}</b><button class="chip" data-jump="${rw}|${rd}">Zurück</button></div>`;
 }
 function plateRing(n) {
   const R = 25,
@@ -4176,6 +4328,9 @@ function plateRing(n) {
   }
   return `<div class="plate" aria-label="${n} von 3 Einheiten diese Woche"><svg viewBox="0 0 64 64">${arcs}<circle cx="32" cy="32" r="16" fill="none" stroke="var(--line)" stroke-width="1"/></svg><b>${n}<i>/3</i></b></div>`;
 }
+const ICON_PAUSE = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 5.5v13M15.5 5.5v13"/></svg>`;
+const ICON_STOPP = `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="2" fill="currentColor"/></svg>`;
+const ICON_WEITER = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5l11 7-11 7z"/></svg>`;
 const ICON_MEHR = `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>`;
 /** Alles, was eine Übungskarte zum Zeichnen braucht – einmal berechnet. */
 function slotDaten(slot, w, d) {
@@ -4186,7 +4341,8 @@ function slotDaten(slot, w, d) {
     L = logView(w, d, slot.id, r.sets);
   const lt = main ? null : lastTime(name, w, d, slot.id);
   const sug = main ? null : suggest(name, lt, r.reps, w, d);
-  return { slot, name, r, P, main, L, lt, sug, showRir: slot.t !== "BO", vorher: lastInfo(slot, w, d) };
+  const richt = slot.ersatz && !sug ? richtwert(name, w, locOf(w, d)) : null;
+  return { slot, name, r, P, main, L, lt, sug, richt, showRir: slot.t !== "BO", vorher: lastInfo(slot, w, d) };
 }
 /** Was beim letzten Mal in diesem Satz gemacht wurde – klein unter der Satzzeile. */
 function zuletztSatz(k, i) {
@@ -4203,6 +4359,8 @@ function slotKopf(k, w, d, opt = {}) {
   const pause = opt.pause ?? esc(pauseTxt(slot));
   const meta = [`<b>${r.sets} × ${esc(String(r.reps))}</b>`, rirInfo, pause && `${UHR}${pause}`].filter(Boolean).join(" · ");
   const zeilen = [];
+  if (slot.ersatz) zeilen.push(`<div class="info gold">heute statt ${esc(nameText(D.MAIN[slot.lift]))}</div>`);
+  else if (st.tausch[w + "|" + slot.id]) zeilen.push(`<div class="info gold">nur heute getauscht</div>`);
   if (r.vorwoche) zeilen.push(`<div class="info up">↑ angepasst – in Woche ${r.vorwoche.w} ${fk(r.vorwoche.kg)} kg × ${r.vorwoche.reps} geschafft</div>`);
   if (r.anpassung && r.kg !== r.planKg)
     zeilen.push(
@@ -4211,13 +4369,14 @@ function slotKopf(k, w, d, opt = {}) {
         : `<div class="info up">↑ angepasst – in Woche ${r.anpassung.w} stärker als geplant (RIR ${r.anpassung.rirs.map(esc).join(" · ")}) · Plan wären ${fk(r.planKg)} kg</div>`,
     );
   if (slot.t === "TOP" || slot.t === "VAR")
-    zeilen.push(`<div class="info">Aufwärmen ${warmups(r.kg)
+    zeilen.push(`<div class="info">Aufwärmen ${warmups(r.kg, locOf(w, d))
       .map(([g, n]) => (typeof g === "number" ? fk(g) : g) + " × " + n)
       .join(" · ")}</div>`);
   if (!main) {
     const s = k.sug,
       lt = k.lt;
-    if (!s) zeilen.push(`<div class="info">Gewicht finden: mit einem leichten ersten Satz herantasten, dann so steigern, dass die Ziel-RIR passt.</div>`);
+    if (!s && k.richt) zeilen.push(`<div class="info">Richtwert ${fk(k.richt)} kg${/\bKH\b/.test(name) ? " je Hantel" : ""} – vorsichtig herantasten.</div>`);
+    else if (!s) zeilen.push(`<div class="info">Gewicht finden: mit einem leichten ersten Satz herantasten, dann so steigern, dass die Ziel-RIR passt.</div>`);
     else if (s.setback) zeilen.push(`<div class="info down">↓ Neuer Anlauf mit ${fk(s.kg)} kg – drei Wochen ohne Fortschritt</div>`);
     else if (s.umgerechnet) zeilen.push(`<div class="info">Neuer Zyklus: ${fk(s.kg)} kg – umgerechnet aus ${fk(lt.kg)} kg × ${lt.first} am Ende von Zyklus ${lt.alt}</div>`);
     else if (lt && s.kg > lt.kg) zeilen.push(`<div class="info gold">↑ +${fk(s.kg - lt.kg)} kg – letztes Mal ${lt.last || lt.first} Wdh. geschafft</div>`);
@@ -4232,7 +4391,7 @@ function slotKopf(k, w, d, opt = {}) {
 function satzZeile(k, w, d, i, tag) {
   const { slot, r, P, main, L, sug, showRir } = k;
   const s = L.sets[i];
-  const kph = main ? f1(r.kg).replace(",0", "") : sug ? fk(sug.kg) : "–";
+  const kph = main ? f1(r.kg).replace(",0", "") : sug ? fk(sug.kg) : k.richt ? fk(k.richt) : "–";
   const rt = slot.t === "VAR" ? r.rirSaetze[i] ?? r.rir : slot.t === "TOP" ? r.rir : main ? null : accRir(i, r.sets, P);
   const rirPh = rt != null ? rirTxt(rt) : "";
   return `<div class="swrap" data-sw="set|${slot.id}|${i}"${tag ? ` data-slot="${slot.id}"` : ""}><div class="swin"><div class="set ${showRir ? "hasrir" : ""} ${s.ok ? "ok" : ""} ${ui.pop === slot.id + "|" + i ? "pop" : ""}" data-i="${i}">
@@ -4374,7 +4533,7 @@ function showDone(w, d) {
   const o = $("#done");
   o.innerHTML = `<div class="card"><div class="ring"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52"/><path d="M38 62 l15 15 l30 -32"/></svg></div>
     <div class="t1">Einheit geschafft</div><div class="t2">${esc(day.pull ? "Pull" : day.split ? "Push" : day.tag)} · Woche ${w}</div>
-    <div class="vals"><div><b>${s ? fmtDur(new Date(s.e) - new Date(s.s)) : "–"}</b><span>Dauer</span></div><div><b>${dd.ok}/${dd.all}</b><span>Sätze</span></div>${e != null ? `<div><b>${f1(e)}</b><span>${pr ? "e1RM · Rekord" : "e1RM kg"}</span></div>` : ""}</div>
+    <div class="vals"><div><b>${s ? fmtDur(sessDauer(s)) : "–"}</b><span>Dauer</span></div><div><b>${dd.ok}/${dd.all}</b><span>Sätze</span></div>${e != null ? `<div><b>${f1(e)}</b><span>${pr ? "e1RM · Rekord" : "e1RM kg"}</span></div>` : ""}</div>
     ${bilanz(w, d, pr ? { name: exName(top, w), e } : null)}
     ${weekDone(w) ? `<button class="btn" data-rueck="${w}">Wochenrückblick ansehen</button>` : ""}<button class="btn" data-act="donex">Schließen</button></div>`;
   o.classList.remove("show");
@@ -4529,7 +4688,7 @@ function vGoals() {
 function zielBlatt(l) {
   const n = HAUPT.find((x) => x[0] === l)[1],
     g = goalInfo(l);
-  let h = `<div class="grab"></div><h3>${n}</h3><p>Aktuell ≈ ${f1(g.cur)} kg${g.goal ? ` · Ziel ${fk(g.goal)} kg` : ""}</p>`;
+  let h = `${blattKopf(`${n}`, `Aktuell ≈ ${f1(g.cur)} kg${g.goal ? ` · Ziel ${fk(g.goal)} kg` : ""}`)}`;
   const zeile = (a, b, c = "") => `<div class="row"><div class="l">${a}${c ? `<small>${c}</small>` : ""}</div><div class="r"><span class="wert">${b}</span></div></div>`;
   if (g.perWk != null) h += zeile("Tempo bisher", `${(g.perWk >= 0 ? "+" : "") + f1(g.perWk)} kg/Woche`) + zeile(`Prognose Ende W${NW}`, `${f1(g.fcEnd)} kg`);
   else h += `<p>Die Prognose wird ab 3 Wochen mit Topset aussagekräftig.</p>`;
@@ -4543,11 +4702,11 @@ function zielBlatt(l) {
       <p style="margin-top:12px">${l === "kh" ? "Außerdem: UK2 jede Woche machen – Kreuzheben nur alle zwei Wochen reicht für dieses Ziel kaum." : l === "kb" ? "Außerdem: an UK2 die Variante nach dem Kreuzheben konsequent mitnehmen – das ist deine zweite Kniebeuge-Einheit." : "Außerdem: Trizeps-Assistenz schwer halten, das pausierte Bankdrücken nicht auslassen."}</p>`;
     }
   } else if (g.goal) h += `<p class="gain">Ziel erreicht – Zeit für ein neues.</p>`;
-  return h + `<p class="small">Bis ≈ 0,25 % pro Woche gilt als realistisch, bis 0,5 % als ambitioniert. Je stärker du wirst, desto langsamer geht es – das ist normal.</p><button class="btn" data-act="close">Schließen</button>`;
+  return h + `<p class="small">Bis ≈ 0,25 % pro Woche gilt als realistisch, bis 0,5 % als ambitioniert. Je stärker du wirst, desto langsamer geht es – das ist normal.</p>`;
 }
 function kalibBlatt() {
   const res = calibResults();
-  let h = `<div class="grab"></div><h3>RIR-Kalibrierung</h3><p>In den Peak-Wochen 4, 9 und 14 machst du den letzten Backoff-Satz als Maximal-Satz. Die App vergleicht ihn mit deiner RIR-Angabe im Topset.</p>`;
+  let h = `${blattKopf(`RIR-Kalibrierung`, `In den Peak-Wochen 4, 9 und 14 machst du den letzten Backoff-Satz als Maximal-Satz. Die App vergleicht ihn mit deiner RIR-Angabe im Topset.`)}`;
   res
     .slice()
     .sort((a, b) => b.w - a.w)
@@ -4560,7 +4719,7 @@ function kalibBlatt() {
             : ["passt", "Deine Schätzung ist gut kalibriert.", "gain"];
       h += `<div class="goal"><div class="gh"><b>${x.n} · W${x.w}</b><span class="${v[2]}">${v[0]}</span></div><div class="glines"><div>Backoff ${fk(x.kg)} kg: erwartet ≈ ${x.pred} Wdh., geschafft <b>${x.act}</b> (${x.diff >= 0 ? "+" : "−"}${Math.abs(x.diff)})</div><div class="muted">${v[1]}</div></div></div>`;
     });
-  return h + `<p class="small">Aussagekräftig nur, wenn der letzte Backoff-Satz wirklich bis ans Limit ging.</p><button class="btn" data-act="close">Schließen</button>`;
+  return h + `<p class="small">Aussagekräftig nur, wenn der letzte Backoff-Satz wirklich bis ans Limit ging.</p>`;
 }
 /** Total aus den drei Hauptübungen (ohne Eintrag: Start-1RM), Körpergewicht und DOTS-Punkte. */
 function kraftTotal() {
@@ -4583,21 +4742,20 @@ function vRec() {
   return h + `<div class="sec"><h3>Verlauf</h3><div class="diakarte">${chartE1()}</div></div>`;
 }
 function zusatzBlatt() {
-  let h = `<div class="grab"></div><h3>Zusatz-Rekorde</h3><p>e1RM aus dem besten Satz. Übungen wählst du in den Einstellungen unter Training.</p>`;
+  let h = `${blattKopf(`Zusatz-Rekorde`, `e1RM aus dem besten Satz. Übungen wählst du in den Einstellungen unter Training.`)}`;
   st.set.tracked.forEach((n) => {
     const b = bestTracked(n),
       alt = bestTrackedFrueher(n);
     h += `<div class="row"><div class="l">${nameHtml(n)}<small>${b ? `${f1(b.kg)} kg × ${b.reps} @ RIR ${fk(b.rir)} · W${b.w}` : "noch keine Einträge"}${alt ? ` · Zyklus ${alt.cy}: ${f1(alt.e)}` : ""}</small></div><div class="r"><b>${b ? f1(b.e) : "–"}</b><small>${b ? `<span class="${b.e - b.first >= 0 ? "gain" : "neg"}">${(b.e - b.first >= 0 ? "+" : "") + f1(b.e - b.first)} kg</span> seit erster Messung` : "e1RM in kg"}</small></div></div>`;
   });
-  return h + `<button class="btn" data-act="close">Schließen</button>`;
+  return h + ``;
 }
 function totalBlatt() {
   const { total, bw, dots } = kraftTotal();
-  return `<div class="grab"></div><h3>Total & Relativkraft</h3>
+  return `${blattKopf(`Total & Relativkraft`, ``)}
    <div class="row"><div class="l">Total<small>Kniebeuge + Bankdrücken + Kreuzheben (ohne Eintrag: Start-1RM)</small></div><div class="r"><b>${f1(total)}</b><small>kg</small></div></div>
    <div class="row"><div class="l">Total ÷ Körpergewicht<small>${bw ? "bei " + f1(bw) + " kg" : "Körpergewicht unter Einstellungen eintragen"}</small></div><div class="r"><b>${bw ? (total / bw).toLocaleString("de-DE", { maximumFractionDigits: 2 }) : "–"}</b><small>× Körpergewicht</small></div></div>
-   <div class="row"><div class="l">DOTS-Punkte<small>Vergleichswert über Gewichtsklassen hinweg</small></div><div class="r"><b>${dots ? Math.round(dots) : "–"}</b><small>Punkte</small></div></div>
-   <button class="btn" data-act="close">Schließen</button>`;
+   <div class="row"><div class="l">DOTS-Punkte<small>Vergleichswert über Gewichtsklassen hinweg</small></div><div class="r"><b>${dots ? Math.round(dots) : "–"}</b><small>Punkte</small></div></div>`;
 }
 /**
  * Diagramm zum Antippen: Der Finger wählt den nächsten Messpunkt, darüber stehen Zeitpunkt und Werte (wie in Apple Health).
@@ -4863,7 +5021,16 @@ function vStudios() {
    ${mehrere && studiosNachBesuchen().some((s, i) => s !== list[i]) ? `<button class="btn" data-act="studiosort">Nach Besuchen sortieren</button>` : ""}
    <div class="newrow"><input id="newStudio2" placeholder="Neues Studio"><button class="chip on" data-act="studioadd">Anlegen</button></div>`,
     `${mehrere ? "Platz 1 ist dein Haupt-Studio, die Auswahl beim Training folgt dieser Reihenfolge. " : ""}Maschinen führen pro Studio eigene Gewichte, Hinweise und eine eigene Geräteliste.`,
-  )}${zuordnen}`;
+  )}${
+    list.length
+      ? gruppe(
+          "25-kg-Scheiben",
+          list.map((s) => `<div class="frow"><span>${esc(s.name)}</span><button class="toggle ${s.s25 ? "on" : ""}" data-scheiben="${s.id}" aria-label="${esc(s.name)} hat 25-kg-Scheiben"></button></div>`).join(""),
+          "Ohne 25er wärmst du dich in 20er-Schritten auf: 60 · 100 · 140 kg. Im Homegym gilt der Aufwärm-Start aus „Plan & Zyklus“.",
+          "form",
+        )
+      : ""
+  }${zuordnen}`;
 }
 function vCycles() {
   const cy = st.cycle;
@@ -5075,11 +5242,13 @@ function zeichne() {
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 
+let toastT = null;
 function toast(t) {
   const el = $("#toast");
   el.textContent = t;
   el.classList.add("show");
-  setTimeout(() => el.classList.remove("show"), 1800);
+  clearTimeout(toastT);
+  toastT = setTimeout(() => el.classList.remove("show"), Math.max(1800, 55 * String(t).length));
 }
 function haptic() {
   try {
@@ -5181,7 +5350,6 @@ const ui = {
   adj: {}, // Vorschlag „restliche Sätze mit … kg“ je Platz
   volPick: {}, // gewählte Option je Volumen-Vorschlag
   asked: {}, // „Alle Sätze geschafft“ wurde für diese Einheit schon gefragt
-  ctxCard: null, // Übungskarte, zu der das Kontextmenü offen ist
 };
 
 /* ---------- Blätter ---------- */
@@ -5191,27 +5359,70 @@ function openSwap(sid) {
   const d = ui.d,
     slot = slotFor(d, sid),
     w = ui.w,
-    cur = exName(slot, w);
-  const loc = DAYS[d].studio ? "Studio" : "Homegym";
-  const alle = ortsListe(slot.g, loc).filter((e) => !hidList().includes(e.n) || e.n === cur);
-  // Bei der Kniebeuge-Variante stehen Übungen mit Kniebeugebewegung oben
-  const variante = sid === VARIANTE,
-    beuge = (e) => !variante || KNIEBEUGE.test(e.n),
-    list = alle.filter((e) => beuge(e) && !(variante && e.n === D.MAIN.kb)),
-    rest = alle.filter((e) => !beuge(e));
-  // Reihenfolge: Plan, beidbeinige Kniebeugen und ihre Maschinen, Beinpressen, einbeinige Formen
-  const rang = (e) => (e.n === slot.ex ? 0 : /beinpresse/i.test(e.n) ? 2 : /split|goblet|cyclist|sissy|pistol/i.test(e.n) ? 4 : isMachine(e.n) || /Multipresse/.test(e.n) ? 1 : 3);
-  if (variante) list.sort((a, b) => rang(a) - rang(b));
-  const zeile = (e) => `<div class="swrap" data-sw="lib|${esc(e.n)}"><div class="swin"><button class="opt ${e.n === cur ? "cur" : ""}" data-pick="${esc(e.n)}"><span class="n">${nameHtml(e.n)}</span>${e.n === slot.ex ? `<span class="o">Plan</span>` : ""}</button></div><button class="swdel" data-del="lib|${esc(e.n)}">Löschen</button></div>`;
-  const auswahl = `${list.map(zeile).join("")}${rest.length ? `<div class="addlbl">Weitere Übungen für ${esc(slot.g)}</div>${rest.map(zeile).join("")}` : ""}
-   ${unhideRow()}<div class="addrow"><input id="customName" placeholder="Eigene Übung (${esc(slot.g)} · ${loc})"><button data-addcustom="1">Hinzufügen</button></div>`;
+    cur = exName(slot, w),
+    loc = DAYS[d].studio ? "Studio" : "Homegym",
+    haupt = hauptPlatz(slot),
+    variante = sid === VARIANTE;
+  if (!ui.sheetCtx || ui.sheetCtx[0] !== "swap" || ui.sheetCtx[1] !== sid) ui.swapHeute = !!haupt || runningSess() === w + "|" + d; // mitten im Training ist es meist nur für heute
   ui.sheetCtx = ["swap", sid];
+  ui.suchArt = "pick";
   $("#sheet").dataset.sid = sid;
-  const hier = DAYS[d].studio ? studioName(studioVon(w, d)) : "Homegym";
-  const fuss = !variante
-    ? ""
-    : `Nur für ${esc(hier)}. Getauscht richtet sich das Gewicht danach, was du beim letzten Mal geschafft hast.${loc === "Studio" ? "" : " Maschinen wie Hackenschmidt erscheinen, wenn der Tag auf Studio steht."}`;
-  openSheet(`${blattKopf("Übung tauschen", `${esc(slot.g)} · gilt ab Woche ${w}`, sid)}${fuss ? `<p class="fuss oben">${fuss}</p>` : ""}${auswahl}`);
+  const da = (n) => !hidList().includes(n) || n === cur,
+    alle = ortsListe(slot.g, loc).map((e) => e.n).filter(da),
+    plan = haupt ? D.MAIN[slot.lift] : slot.ex;
+  let gut, weitere;
+  if (haupt) {
+    gut = ERSATZ[slot.lift][loc].map(canon).filter(da);
+    weitere = alle.filter((n) => !gut.includes(n) && !MAIN_NAMES.includes(n));
+    if (slot.ersatz) gut.unshift(plan);
+  } else if (variante) {
+    // Übungen mit Kniebeugebewegung: Plan, beidbeinige Kniebeugen und ihre Maschinen, Beinpressen, einbeinige Formen
+    const rang = (n) => (n === slot.ex ? 0 : /beinpresse/i.test(n) ? 2 : /split|goblet|cyclist|sissy|pistol/i.test(n) ? 4 : isMachine(n) || /Multipresse/.test(n) ? 1 : 3);
+    gut = alle.filter((n) => KNIEBEUGE.test(n) && n !== D.MAIN.kb).sort((x, y) => rang(x) - rang(y));
+    weitere = alle.filter((n) => !KNIEBEUGE.test(n));
+  } else {
+    const b = bewegung(cur),
+      gleich = alle.filter((n) => b >= 0 && bewegung(n) === b && n !== cur).map((n) => [n, lastTime(n, w, d, sid) ? 0 : 1]);
+    gut = [cur, ...gleich.sort((x, y) => x[1] - y[1]).map((x) => x[0]).slice(0, 6)];
+    weitere = alle.filter((n) => !gut.includes(n));
+  }
+  const zuletzt = (n) => {
+    if (MAIN_NAMES.includes(n)) return n === plan ? "Plan" : "";
+    const lt = lastTime(n, w, d, sid),
+      r = haupt && !lt ? richtwert(n, w, locOf(w, d)) : null;
+    return lt ? `zuletzt ${fk(lt.kg)} kg` : r ? `etwa ${fk(r)} kg` : n === plan ? "Plan" : "";
+  };
+  const wo = DAYS[d].studio ? studioName(studioVon(w, d)) : "Homegym";
+  const fuss = haupt
+    ? `Falls gerade alles besetzt ist. Nächste Woche steht wieder ${esc(nameText(plan))} im Plan, ein Topset wird für heute nicht gewertet.`
+    : ui.swapHeute
+      ? `Nächste Woche steht wieder ${esc(nameText(exNameDauer(slot, w) || plan))} im Plan.`
+      : variante
+        ? `Nur für ${esc(wo)}. Das Gewicht richtet sich danach, was du beim letzten Mal geschafft hast.${loc === "Studio" ? "" : " Maschinen wie Hackenschmidt erscheinen, wenn der Tag auf Studio steht."}`
+        : "";
+  openSheet(`${blattKopf("Übung tauschen", nameHtml(cur), sid)}
+   ${haupt ? "" : segment("swapheute", [["1", "Nur heute"], ["", "Ab Woche " + w]], ui.swapHeute ? "1" : "")}
+   ${fuss ? `<p class="fuss oben">${fuss}</p>` : ""}
+   ${suchfeld()}
+   <div id="treffer"></div><div id="auswahl">
+   <div class="addlbl">Gute Alternativen</div>${gut.map((n) => uebungsZeile(n, "pick", n === cur, zuletzt(n))).join("")}
+   ${weitere.length ? `<div class="addlbl">Weitere für ${esc(slot.g)}</div>${weitere.map((n) => uebungsZeile(n, "pick", n === cur)).join("")}` : ""}
+   ${unhideRow()}<div class="addrow"><input id="customName" placeholder="Eigene Übung (${esc(slot.g)})" aria-label="Eigene Übung"><button data-addcustom="1">Hinzufügen</button></div></div>`);
+}
+/** Eine wählbare Übung; nach links wischen blendet sie aus. */
+const uebungsZeile = (n, akt, an, rechts) =>
+  `<div class="swrap" data-sw="lib|${esc(n)}"><div class="swin"><button class="opt ${an ? "cur" : ""}" data-${akt}="${esc(n)}"><span class="n">${nameHtml(n)}</span>${rechts ? `<span class="o">${esc(rechts)}</span>` : ""}</button></div><button class="swdel" data-del="lib|${esc(n)}">Löschen</button></div>`;
+const segment = (akt, liste, an) => `<div class="seg zwei">${liste.map(([v, x]) => `<button class="${v === an ? "on" : ""}" data-${akt}="${v}" aria-pressed="${v === an}">${x}</button>`).join("")}</div>`;
+const suchfeld = () => `<div class="suche"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg><input type="search" data-suche="1" placeholder="Alle Übungen durchsuchen" aria-label="Übungen durchsuchen" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search"></div>`;
+/** Treffer der Suche über alle Muskelgruppen; leer zeigt wieder die normale Auswahl. */
+function sucheUebung(text) {
+  const w = text.toLowerCase().split(/\s+/).filter(Boolean),
+    loc = DAYS[ui.d].studio ? "Studio" : "Homegym";
+  $("#auswahl").hidden = w.length > 0;
+  if (!w.length) return ($("#treffer").innerHTML = "");
+  const l = [];
+  GROUPS.forEach((g) => ortsListe(g, loc).forEach((e) => w.every((x) => (nameTeile(e.n).join(" ") + " " + g).toLowerCase().includes(x)) && !MAIN_NAMES.includes(e.n) && l.push([e.n, g])));
+  $("#treffer").innerHTML = l.length ? l.slice(0, 40).map(([n, g]) => uebungsZeile(n, ui.suchArt, false, g)).join("") : `<p class="fuss">Nichts gefunden. Unten bei leerer Suche kannst du eine eigene Übung anlegen.</p>`;
 }
 /** Seltene Einstellungen einer Übung, die für alle Wochen gelten. */
 function openAnpassen(sid) {
@@ -5244,7 +5455,7 @@ function openAnpassen(sid) {
 }
 /** Kopf eines Blatts: Titel, Unterzeile, rundes Schließen-Kreuz; mit sid führt der Pfeil zurück ins Mehr-Menü der Übung. */
 const blattKopf = (titel, unter, sid) =>
-  `<div class="grab"></div><div class="blattkopf">${sid ? `<button class="rund" data-blatt="menu|${sid}" aria-label="Zurück">${PFEIL_L}</button>` : ""}<div><h3>${titel}</h3><p>${unter}</p></div><button class="rund" data-act="close" aria-label="Schließen"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M2 2l10 10M12 2L2 12"/></svg></button></div>`;
+  `<div class="grab"></div><div class="blattkopf">${sid ? `<button class="rund" data-blatt="menu|${sid}" aria-label="Zurück">${PFEIL_L}</button>` : ""}<div><h3>${titel}</h3>${unter ? `<p>${unter}</p>` : ""}</div><button class="rund" data-act="close" aria-label="Schließen"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M2 2l10 10M12 2L2 12"/></svg></button></div>`;
 /** Zwei Knöpfe nebeneinander wie der iOS-Stepper: „− 3 +“ oder „↑ ↓“ (ohne Zahl). null = gesperrt. */
 const schritte = (akt, [ab, auf], zahl, was) => {
   const k = (v, name, d) => `<button data-${akt}="${v ?? ""}" ${v == null ? "disabled" : ""} aria-label="${name}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg></button>`;
@@ -5268,17 +5479,22 @@ function blattWechsel(zeige, richtung) {
 function openAdd(g) {
   g = g || ui.addg || "Brust";
   ui.addg = g;
-  const loc = DAYS[ui.d].studio ? "Studio" : "Homegym";
-  const list = ortsListe(g, loc).filter((e) => !hidList().includes(e.n));
+  ui.suchArt = "addpick";
+  const day = DAYS[ui.d],
+    loc = day.studio ? "Studio" : "Homegym",
+    wo = day.studio ? studioName(studioVon(ui.w, ui.d)) : "Homegym",
+    heute = !!day.gk || !!ui.addHeute;
+  if (!ui.sheetCtx || ui.sheetCtx[0] !== "add") $("#sheet").scrollTop = 0;
   ui.sheetCtx = ["add", g];
-  const hier = DAYS[ui.d].studio ? studioName(studioVon(ui.w, ui.d)) : "Homegym";
-  $("#sheet").innerHTML = `<div class="grab"></div><h3>Übung hinzufügen</h3><p>Zu „${esc(DAYS[ui.d].name)}“ ab Woche ${ui.w}.</p>
-   <div class="addlbl">Gilt für</div><div class="chips cwrap addort"><button class="chip ${ui.addAlle ? "" : "on"}" data-addort="hier">Nur ${esc(hier)}</button><button class="chip ${ui.addAlle ? "on" : ""}" data-addort="alle">Homegym und alle Studios</button></div><div class="addlbl">Muskelgruppe</div>
-   <div class="chips cwrap">${GROUPS.map((x) => `<button class="chip ${x === g ? "on" : ""}" data-addg="${esc(x)}">${esc(x)}</button>`).join("")}</div>
-   <div style="margin-top:10px">${list.map((e) => `<div class="swrap" data-sw="lib|${esc(e.n)}"><div class="swin"><button class="opt" data-addpick="${esc(e.n)}"><span class="n">${nameHtml(e.n)}</span><span class="o">${esc(e.o)}</span></button></div><button class="swdel" data-del="lib|${esc(e.n)}">Löschen</button></div>`).join("")}</div>
-   ${unhideRow()}<div class="addrow"><input id="customName2" placeholder="Eigene Übung (${esc(g)} · ${loc})"><button data-addcustom2="1">Hinzufügen</button></div>
-   <button class="btn" data-act="close">Abbrechen</button>`;
-  showSheet();
+  const list = ortsListe(g, loc).filter((e) => !hidList().includes(e.n));
+  openSheet(`${blattKopf("Übung hinzufügen", day.gk ? "Nur für dieses Ganzkörpertraining" : `${esc(day.name)} · ${heute ? "nur heute" : "jede Woche ab Woche " + ui.w}`)}
+   ${day.gk ? "" : segment("addheute", [["1", "Nur heute"], ["", "Jede Woche"]], heute ? "1" : "")}
+   ${heute ? "" : segment("addort", [["hier", "Nur " + esc(wo)], ["alle", "Überall"]], ui.addAlle ? "alle" : "hier")}
+   ${suchfeld()}
+   <div id="treffer"></div><div id="auswahl">
+   <div class="chips cwrap grp-wahl">${GROUPS.map((x) => `<button class="chip ${x === g ? "on" : ""}" data-addg="${esc(x)}">${esc(x)}</button>`).join("")}</div>
+   ${list.map((e) => uebungsZeile(e.n, "addpick")).join("")}
+   ${unhideRow()}<div class="addrow"><input id="customName2" placeholder="Eigene Übung (${esc(g)})" aria-label="Eigene Übung"><button data-addcustom2="1">Hinzufügen</button></div></div>`);
 }
 /** Auswahl einer Übung für einen Zusatz-Rekord: nach Muskelgruppe, schon trainierte Übungen zuerst. */
 function openTrack(i, g) {
@@ -5289,10 +5505,10 @@ function openTrack(i, g) {
     .map((e) => e.n)
     .filter((n) => !MAIN_NAMES.includes(n) && (n === st.set.tracked[i] || !st.set.tracked.includes(n)))
     .sort((a, b) => trainiert.has(b) - trainiert.has(a));
-  openSheet(`<div class="grab"></div><h3>Zusatz-Rekord ${i + 1}</h3><p>Für diese Übung führt die App ein geschätztes 1RM.</p>
+  openSheet(`${blattKopf(`Zusatz-Rekord ${i + 1}`, `Für diese Übung führt die App ein geschätztes 1RM.`)}
    <div class="chips cwrap">${GROUPS.map((x) => `<button class="chip ${x === g ? "on" : ""}" data-trackg="${i}|${esc(x)}">${esc(x)}</button>`).join("")}</div>
    <div style="margin-top:10px">${liste.map((n) => `<button class="opt ${n === st.set.tracked[i] ? "cur" : ""}" data-trackset="${i}|${esc(n)}"><span class="n">${nameHtml(n)}</span>${trainiert.has(n) ? `<span class="o">trainiert</span>` : ""}</button>`).join("")}</div>
-   ${st.set.tracked[i] ? `<button class="btn" data-trackset="${i}|">Keinen Zusatz-Rekord an dieser Stelle</button>` : ""}<button class="btn" data-act="close">Abbrechen</button>`);
+   ${st.set.tracked[i] ? `<button class="btn" data-trackset="${i}|">Keinen Zusatz-Rekord an dieser Stelle</button>` : ""}`);
   $("#sheet").scrollTop = 0;
 }
 function openRueckblick(w) {
@@ -5321,43 +5537,42 @@ function openRueckblick(w) {
       return `<div class="${v < lo ? "unter" : v > hi ? "ueber" : ""}"><span>${esc(mu)}</span><b>${fk(v)}</b><i>${lo}–${hi}</i></div>`;
     })
     .join("");
-  openSheet(`<div class="grab"></div><h3>Wochenrückblick</h3><p>Woche ${w} · ${r.P.deload ? "Deload" : "Block " + r.P.block + " · " + esc(r.P.phase)}${zeit}</p>
+  openSheet(`${blattKopf(`Wochenrückblick`, `Woche ${w} · ${r.P.deload ? "Deload" : "Block " + r.P.block + " · " + esc(r.P.phase)}${zeit}`)}
    <div class="rbnav">${vor ? `<button class="chip" data-rueck="${vor}">‹ Woche ${vor}</button>` : "<span></span>"}${nach ? `<button class="chip" data-rueck="${nach}">Woche ${nach} ›</button>` : ""}</div>
    <div class="stats"><div><b>${r.sess.length}</b><span>Einheiten</span></div><div><b>${r.dauer ? (Math.round((r.dauer / 36e5) * 10) / 10).toLocaleString("de-DE") : "–"}</b><span>Stunden</span></div><div><b>${r.saetze}</b><span>Sätze</span></div></div>
    ${r.offen.length ? `<p class="lead small" style="margin-top:8px">Noch offen: ${r.offen.map(esc).join(", ")}</p>` : ""}
    <div class="grp">Hauptübungen · geschätztes 1RM</div>${r.P.deload ? `<p class="lead small">Deload-Woche: bewusst leichter, zählt nicht für Bestwerte.</p>` : haupt}
    <div class="grp">Rekorde</div>${liste(r.rekorde, "Diese Woche kein neuer Bestwert.")}
    <div class="grp">Stockt</div>${r.stockt.length ? r.stockt.map(([a, b]) => `<div class="row"><div class="l">${esc(a)}<small>${esc(b)}</small></div></div>`).join("") : `<p class="lead small">Nichts – alles bewegt sich.</p>`}
-   <div class="grp">Erledigte Sätze je Muskelgruppe</div><div class="rbvol">${vol}</div><p class="lead small" style="margin-top:6px">Rechts der Zielbereich pro Woche. Mitarbeitende Muskeln zählen halb.</p>
-   <button class="btn" data-act="close">Schließen</button>`);
+   <div class="grp">Erledigte Sätze je Muskelgruppe</div><div class="rbvol">${vol}</div><p class="lead small" style="margin-top:6px">Rechts der Zielbereich pro Woche. Mitarbeitende Muskeln zählen halb.</p>`);
   $("#sheet").scrollTop = 0;
 }
 function openWeekPick() {
   const cw = currentWeek();
-  $("#sheet").innerHTML = `<div class="grab"></div><h3>Woche wählen</h3><p>Zum Ansehen oder Nachtragen – dein laufendes Training bleibt erhalten.</p>
-   ${WK.map((r, i) => {
+  $("#sheet").innerHTML = `${blattKopf(`Woche wählen`, `Zum Ansehen oder Nachtragen – dein laufendes Training bleibt erhalten.`)}
+   ${[...Array(NW)].map((_, i) => {
      const x = i + 1,
-       dl = r[1] === "Deload",
+       P = W(x),
+       dl = P.deload,
        n = [0, 1, 2].filter((d) => dayDone(x, d).done).length;
-     return `<button class="opt ${x === ui.w ? "cur" : ""}" data-weekgo="${x}"><span class="n">Woche ${x} · ${dl ? "Deload" : "Block " + r[0] + " · " + r[1]}${x === cw ? ' <span class="muted">· aktuell</span>' : ""}</span><span class="o ${weekDone(x) ? "gain" : ""}">${dshort(weekDate(x))} · ${n}/3</span></button>`;
-   }).join("")}
-   <button class="btn" data-act="close">Schließen</button>`;
+     return `<button class="opt ${x === ui.w ? "cur" : ""}" data-weekgo="${x}"><span class="n">Woche ${x} · ${dl ? "Deload" : "Block " + P.block + " · " + P.phase}${x === cw ? ' <span class="muted">· aktuell</span>' : ""}</span><span class="o ${weekDone(x) ? "gain" : ""}">${dshort(weekDate(x))} · ${n}/3</span></button>`;
+   }).join("")}`;
   showSheet();
 }
 function openStudioPick() {
   const list = st.studios;
   $("#sheet").innerHTML =
-    `<div class="grab"></div><h3>Wo trainierst du heute?</h3><p>Maschinen haben pro Studio eigene Gewichte, Hinweise und Geräteliste.</p>
+    `${blattKopf(`Wo trainierst du heute?`, `Maschinen haben pro Studio eigene Gewichte, Hinweise und Geräteliste.`)}
    ${list.map((s) => `<button class="opt" data-studiopick="${s.id}"><span class="n">${esc(s.name)}</span>${s.id === st.curStudio ? `<span class="o">zuletzt</span>` : ""}</button>`).join("")}
    <div class="newrow"><input id="newStudio" placeholder="Neues Studio, z. B. FitX Nordhorn"><button class="chip on" data-act="studionew">Anlegen</button></div>
-   ${list.length ? "" : `<button class="btn" data-studiopick="std">Ohne Namen weiter</button>`}<button class="btn" data-act="close">Abbrechen</button>`;
+   ${list.length ? "" : `<button class="btn" data-studiopick="std">Ohne Namen weiter</button>`}`;
   showSheet();
 }
 function openCycle() {
   const pr = cycleProposal(),
     cy = st.cycle;
   $("#sheet").innerHTML =
-    `<div class="grab"></div><h3>Zyklus ${cy + 1} starten</h3><p>Neue Startwerte aus deinen besten e1RMs (abgerundet). Übungsauswahl, Reihenfolge, Satzzahlen, Notizen und Ziele bleiben. Die Trainingsdaten von Zyklus ${cy} werden archiviert.</p>
+    `${blattKopf(`Zyklus ${cy + 1} starten`, `Neue Startwerte aus deinen besten e1RMs (abgerundet). Übungsauswahl, Reihenfolge, Satzzahlen, Notizen und Ziele bleiben. Die Trainingsdaten von Zyklus ${cy} werden archiviert.`)}
    <div class="form">${[
      ["kb", "Kniebeuge"],
      ["bd", "Bankdrücken"],
@@ -5369,7 +5584,7 @@ function openCycle() {
      )
      .join("")}
    <div class="frow"><span>Start Woche 1</span><input type="date" id="nc_start" value="${iso(nextMonday())}"></div></div>
-   <button class="btn gold" data-act="cyclego">Zyklus ${cy + 1} starten</button><button class="btn" data-act="close">Abbrechen</button>`;
+   <button class="btn gold" data-act="cyclego">Zyklus ${cy + 1} starten</button>`;
   showSheet();
 }
 function openExDetail(name) {
@@ -5395,7 +5610,7 @@ function openExDetail(name) {
     `<polyline fill="none" stroke="var(--gold)" stroke-width="2" points="${ws.map((w) => X(w) + "," + Y(e.weeks[w].kg)).join(" ")}"/>` +
     ws.map((w) => `<circle cx="${X(w)}" cy="${Y(e.weeks[w].kg)}" r="3.5" fill="var(--gold2)"/>`).join("");
   g += `<text x="${px}" y="${Hd - 1}" fill="#8D8D93" font-size="10">W1</text><text x="${Wd - 8}" y="${Hd - 1}" fill="#8D8D93" font-size="10" text-anchor="end">W${NW}</text></svg>`;
-  $("#sheet").innerHTML = `<div class="grab"></div><h3>${nameHtml(name)}</h3><p>${esc(e.g)} · Bestwert ${fk(e.best)} kg · ${e.n} Sätze</p>${diagramm(g, { b: Wd, x: ws.map(X), t: ws.map((w) => "Woche " + w + (W(w).deload ? " · Deload" : "")), s: [{ c: "var(--gold)", n: name, y: ws.map((w) => Y(e.weeks[w].kg)), v: ws.map((w) => fk(e.weeks[w].kg) + (e.weeks[w].reps ? " × " + e.weeks[w].reps : "")) }] })}
+  $("#sheet").innerHTML = `${blattKopf(`${nameHtml(name)}`, `${esc(e.g)} · Bestwert ${fk(e.best)} kg · ${e.n} Sätze`)}${diagramm(g, { b: Wd, x: ws.map(X), t: ws.map((w) => "Woche " + w + (W(w).deload ? " · Deload" : "")), s: [{ c: "var(--gold)", n: name, y: ws.map((w) => Y(e.weeks[w].kg)), v: ws.map((w) => fk(e.weeks[w].kg) + (e.weeks[w].reps ? " × " + e.weeks[w].reps : "")) }] })}
    <div style="margin-top:8px">${ws
      .slice()
      .reverse()
@@ -5404,7 +5619,7 @@ function openExDetail(name) {
          `<div class="row"><div class="l">Woche ${w}${W(w).deload ? " · Deload" : ""}</div><div class="r"><b style="font-size:18px">${fk(e.weeks[w].kg)} kg</b><small>× ${esc(e.weeks[w].reps || "–")}</small></div></div>`,
      )
      .join("")}</div>
-   ${locModeRow(name) ? `<div class="exdloc">${locModeRow(name)}</div>` : ""}<button class="btn" data-act="close">Schließen</button>`;
+   ${locModeRow(name) ? `<div class="exdloc">${locModeRow(name)}</div>` : ""}`;
   ui.exd = name;
   ui.exdOpen = true;
   showSheet();
@@ -5414,7 +5629,7 @@ function openSessDetail(w, d) {
   const s = st.sess[w + "|" + d],
     dt = sessDate(w, d),
     fv = st.form[w + "|" + d];
-  let h = `<div class="grab"></div><h3>${esc(day.pull ? "Pull" : day.split ? "Push" : day.tag)} · Woche ${w}</h3><p>${dt ? dt.toLocaleDateString("de-DE", { weekday: "long", day: "2-digit", month: "long" }) : ""}${s && s.e ? " · " + fmtDur(new Date(s.e) - new Date(s.s)) : ""}${fv ? " · Form " + fv : ""}</p>`;
+  let h = `${blattKopf(`${esc(day.pull ? "Pull" : day.split ? "Push" : day.tag)} · Woche ${w}`, `${dt ? dt.toLocaleDateString("de-DE", { weekday: "long", day: "2-digit", month: "long" }) : ""}${s && s.e ? " · " + fmtDur(sessDauer(s)) : ""}${fv ? " · Form " + fv : ""}`)}`;
   day.slots.forEach((sl) => {
     const L = getLog(w, d, sl.id);
     if (!L || !L.sets.some((z) => z.ok)) return;
@@ -5425,7 +5640,7 @@ function openSessDetail(w, d) {
   });
   const nt = st.notes[w + "|" + d];
   if (nt) h += `<p style="margin-top:12px;color:var(--silver)">✎ ${esc(nt)}</p>`;
-  h += `<button class="btn gold" data-jump="${w}|${d}">Zur Einheit springen</button><button class="btn" data-act="close">Schließen</button>`;
+  h += `<button class="btn gold" data-jump="${w}|${d}">Zur Einheit springen</button>`;
   $("#sheet").innerHTML = h;
   showSheet();
 }
@@ -5449,13 +5664,14 @@ function openMore(sid) {
     ${wahl("Priorität", "priosel", [[1, "1 · immer"], [2, "2 · mittel"], [3, "3 · zuerst weg"]], p)}
     </div>
     <div class="karte">
-    ${main && sid !== VARIANTE ? "" : zeile("swap", "Übung tauschen")}
+    ${zeile("swap", "Übung tauschen")}
     ${zeile("hint", "Hinweise")}
-    ${main ? "" : zeile("opt", "Einstellungen")}
+    ${main || slot.ersatz ? "" : zeile("opt", "Einstellungen")}
     </div>
     <div class="karte">
+    ${slot.ersatz || st.tausch[w + "|" + sid] ? `<button class="btn" data-tauschweg="${slot.ersatz || sid}">Zurück zu ${esc(nameText(slot.ersatz ? D.MAIN[slot.lift] : exNameDauer(slot, w) || slot.ex))}</button>` : ""}
     <button class="btn" data-skip="${sid}">Heute überspringen</button>
-    ${main || slot.fest ? "" : `<button class="btn danger" data-del="ex|${sid}">Ab Woche ${w} entfernen</button>`}
+    ${main || slot.fest ? "" : `<button class="btn danger" data-del="ex|${sid}">${slot.nur ? "Entfernen" : `Ab Woche ${w} entfernen`}</button>`}
     </div>`);
 }
 
@@ -5465,10 +5681,9 @@ function openMore(sid) {
    ========================================================================== */
 
 /* ---------- Satz abhaken, Vorausfüllen, Übungen und Orte ---------- */
-/** Priorität einer Übung eine Stufe weiter (1 → 2 → 3 → 1), gilt für alle Wochen. */
 /** Einen Satz weniger (nicht, wenn der letzte schon abgehakt ist). */
 function satzWeniger(sid) {
-    const r = rx(slotFor(ui.d, sid), ui.w);
+  const r = rx(slotFor(ui.d, sid), ui.w);
   if (r.sets <= 1) return;
   const L = getLog(ui.w, ui.d, sid);
   if (L && L.sets[r.sets - 1] && L.sets[r.sets - 1].ok) {
@@ -5532,6 +5747,7 @@ function toggleSet(sid, i, kgDefault, force) {
     const dk = ui.w + "|" + ui.d;
     if (!st.dates[dk]) st.dates[dk] = new Date().toISOString();
     if (!st.sess[dk]) st.sess[dk] = { s: new Date().toISOString(), e: null };
+    else pauseEnde(st.sess[dk]); // wer einen Satz abhakt, trainiert wieder
     const ss = slot.t ? null : ssInfo(slot, ui.d);
     if (!(ss && ss.pos === 1)) startTimer(slotPause(slot), naechsterSatz(sid));
     else toast("Weiter: " + exName(ss.other, ui.w));
@@ -5550,7 +5766,7 @@ function toggleSet(sid, i, kgDefault, force) {
       ui.asked[dk2] = true;
       setTimeout(() => {
         $("#sheet").innerHTML =
-          `<div class="grab"></div><h3>Alle Sätze geschafft</h3><p>Möchtest du das Training beenden oder noch etwas dranhängen?</p>
+          `${blattKopf(`Alle Sätze geschafft`, `Möchtest du das Training beenden oder noch etwas dranhängen?`)}
       <button class="btn gold" data-sess="endnow">Training beenden</button><button class="btn" data-act="close">Weitermachen</button>`;
         showSheet();
       }, 400);
@@ -5602,23 +5818,41 @@ function prefillRow(inp) {
   save();
 }
 function applySwap(sid, name) {
-  const w = ui.w;
-  setSwap(sid, w, name);
+  const w = ui.w,
+    slot = slotFor(ui.d, sid),
+    haupt = hauptPlatz(slot);
+  if (haupt && !slot.ersatz && DAYS[ui.d].slots.some((s) => s.t && s.lift === slot.lift && slotStarted(w, ui.d, s))) return toast("Schon begonnen – überspringe den Rest und füge die andere Übung hinzu");
+  if (haupt || ui.swapHeute) tauscheHeute(haupt || sid, name === (haupt ? D.MAIN[slot.lift] : exNameDauer(slot, w)) ? null : name);
+  else {
+    setSwap(sid, w, name);
+    toast("Ab Woche " + w + ": " + nameText(name));
+  }
   save();
   closeSheet();
   render();
-  toast("Ab Woche " + w + ": " + name);
+}
+/** Tausch nur für diese Woche; name = null: wieder wie im Plan. */
+function tauscheHeute(sid, name) {
+  const k = ui.w + "|" + sid;
+  if (name) st.tausch[k] = name;
+  else delete st.tausch[k];
+  toast(name ? "Heute: " + nameText(name) : "Wieder wie im Plan");
 }
 function addExercise(name, g) {
   const G = ["Brust", "Latissimus", "Oberer Rücken", "Schulter vorne", "Quadrizeps", "Beinbeuger", "Gesäß"];
   const rt = G.includes(g) && /(LH|KH)\)/.test(name) ? "G" : "I";
   const s = { id: "x" + Date.now().toString(36), art: "Assistenz", g, ex: name, n: 2, rt, p: rt === "G" ? "2 min" : "1–1,5 min", from: ui.w };
-  if (!ui.addAlle) s.ort = DAYS[ui.d].studio ? studioVon(ui.w, ui.d) : "home";
+  const day = DAYS[ui.d];
+  if (day.gk || ui.addHeute) s.nur = ui.w;
+  else if (!ui.addAlle) s.ort = day.studio ? studioVon(ui.w, ui.d) : "home";
   st.extra[ui.d] = (st.extra[ui.d] || []).concat([s]);
+  if (prioOf(s) > prioWahl(ui.w, ui.d)) st.prio[s.id] = prioWahl(ui.w, ui.d); // sonst bliebe sie bei „Nur Prio 1“ unsichtbar
   save();
   closeSheet();
   render();
-  toast(name + " hinzugefügt");
+  toast(nameText(name) + " hinzugefügt");
+  const karte = document.querySelector(`#app section.ex[data-slot="${s.id}"]`);
+  if (karte) karte.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "center" });
 }
 function applyStudio(id) {
   const k = ui.w + "|" + ui.d;
@@ -5638,7 +5872,7 @@ function planMitnehmen() {
   ab1(st.swaps);
   for (const ort in st.swapsBy) ab1(st.swapsBy[ort]);
   for (const ort in st.extraSwaps) ab1(st.extraSwaps[ort]);
-  for (const d in st.extra) st.extra[d] = st.extra[d].map((x) => (x.from ? { ...x, from: 1 } : x));
+  for (const d in st.extra) st.extra[d] = st.extra[d].filter((x) => !x.nur).map((x) => (x.from ? { ...x, from: 1 } : x));
 }
 function startCycle() {
   const cy = st.cycle,
@@ -5651,6 +5885,7 @@ function startCycle() {
     }
     vals[l] = v;
   }
+  autoSicherung("Vor Zyklus " + (cy + 1));
   ergaenzeLogNamen(); // das Archiv braucht die Übungsnamen, bevor sich der Plan ändert
   const best = {};
   ["kb", "bd", "kh"].forEach((l) => {
@@ -5685,6 +5920,7 @@ function startCycle() {
         prioWahl: st.prioWahl,
         comeback: st.comeback,
         fb: st.fb,
+        tausch: st.tausch,
       }),
     ),
   });
@@ -5792,8 +6028,13 @@ setAudioType("ambient");
 
 /* ---------- Display wach halten ---------- */
 let wl = null;
+/** Display anlassen: immer (Einstellung) oder während eines laufenden, nicht pausierten Trainings. */
+function wachNoetig() {
+  const k = runningSess();
+  return st.set.wake || !!(k && !st.sess[k].ps);
+}
 async function wake() {
-  if (!(st.set.wake || runningSess()) || !("wakeLock" in navigator)) return;
+  if (!wachNoetig() || !("wakeLock" in navigator)) return;
   try {
     wl = await navigator.wakeLock.request("screen");
   } catch (e) {}
@@ -5853,7 +6094,7 @@ setInterval(updJump, 600);
 setInterval(() => {
   document.querySelectorAll("[data-clock]").forEach((el) => {
     const s = st.sess[el.dataset.clock];
-    if (s && !s.e) el.textContent = fmtClock(Date.now() - new Date(s.s));
+    if (s && !s.e) el.textContent = fmtClock(sessDauer(s));
     else el.removeAttribute("data-clock");
   });
 }, 1000);
@@ -5888,7 +6129,7 @@ function doCsv() {
     const [w, d, sid] = k.split("|");
     const slot = slotFor(+d, sid);
     if (!slot || exName(slot, +w) == null) return;
-    const pos = posOf(+d, slot);
+    const pos = posOf(slot);
     const dt = sessDate(+w, +d);
     const ds = dt ? iso(dt) : "";
     st.log[k].sets.forEach((z, i) => {
@@ -5921,7 +6162,7 @@ function openHints(sid) {
      <p class="fuss">Technik und eigene Notizen. Jede Zeile steht einzeln unter der Übung.</p>`);
 }
 function openStartForm() {
-  openSheet(`<div class="grab"></div><h3>Wie fühlst du dich heute?</h3><p>Schlaf und Energie</p>
+  openSheet(`${blattKopf(`Wie fühlst du dich heute?`, `Schlaf und Energie`)}
       <div class="formpick">${FORM.map((f, i) => `<button class="fp" data-formstart="${i + 1}"><b>${i + 1}</b><span>${f[0]}</span></button>`).join("")}</div>
       <p class="quote">${esc(D.QUOTES[(ui.w * 4 + ui.d) % D.QUOTES.length])}</p>
       <button class="btn" data-formstart="0">Ohne Angabe starten</button>`);
@@ -5929,10 +6170,10 @@ function openStartForm() {
 function openSelftest() {
   const r = selfTest();
   openSheet(
-    `<div class="grab"></div><h3>Selbsttest</h3><p>${r.n} Prüfungen · ${r.errs.length ? r.errs.length + " Auffälligkeiten" : "alles in Ordnung"}</p>${r.errs
+    `${blattKopf(`Selbsttest`, `${r.n} Prüfungen · ${r.errs.length ? r.errs.length + " Auffälligkeiten" : "alles in Ordnung"}`)}${r.errs
       .slice(0, 20)
       .map((x) => `<div class="row"><div class="l">${esc(x)}</div></div>`)
-      .join("")}<p class="small">${esc(r.info)}</p><button class="btn" data-act="close">Schließen</button>`,
+      .join("")}<p class="small">${esc(r.info)}</p>`,
   );
 }
 /** Öffnet das zuletzt gezeigte Auswahl-Blatt neu (nach Ändern der Übungsliste). */
@@ -5958,18 +6199,28 @@ function skipExercise(sid) {
 /** Schließt die laufende Einheit ab und zeigt die Abschluss-Karte. */
 function finishSession() {
   const s = st.sess[ui.w + "|" + ui.d];
-  if (s) s.e = new Date().toISOString();
+  if (s) {
+    pauseEnde(s);
+    s.e = new Date().toISOString();
+  }
   flush();
   autoSicherung(`Nach dem Training · Woche ${ui.w} · ${DAYS[ui.d].tag}`);
   abgleichPlanen(1500);
 }
-function afterFinish() {
+/** Satzpausen-Leiste ausblenden. */
+function timerAus() {
   clearInterval(tInt);
   $("#timer").classList.remove("show");
-  if (wl && !st.set.wake && !runningSess()) {
-    wl.release();
-    wl = null;
-  }
+}
+/** Display darf wieder ausgehen – außer es soll immer an bleiben. */
+function displayFrei() {
+  if (!wl || wachNoetig()) return;
+  wl.release();
+  wl = null;
+}
+function afterFinish() {
+  timerAus();
+  displayFrei();
   showDone(ui.w, ui.d);
 }
 const FRAGE_BEENDEN = "Training beenden? Nicht abgehakte Sätze werden einfach ausgelassen.";
@@ -6005,7 +6256,7 @@ const AKTION = {
       toast("Für Woche " + w + " ist schon etwas eingetragen");
       return;
     }
-    openSheet(`<div class="grab"></div><h3>Pause eintragen</h3><p>Krank, stressig, keine Zeit? Wähle, wie es ab Woche ${w} weitergeht. Assistenzen laufen normal weiter – ein schwächeres erstes Mal zählt nicht als Rückschritt.</p>${pauseOptionen(w)}<button class="btn" data-act="close">Abbrechen</button>`);
+    openSheet(`${blattKopf(`Pause eintragen`, `Krank, stressig, keine Zeit? Wähle, wie es ab Woche ${w} weitergeht. Assistenzen laufen normal weiter – ein schwächeres erstes Mal zählt nicht als Rückschritt.`)}${pauseOptionen(w)}`);
   },  prioblatt() {
     openPrio();
   },
@@ -6099,6 +6350,7 @@ const AKTION = {
   },
   async reset() {
     if (!(await ask("Wirklich alle Trainingseinträge und Notizen löschen? Startwerte und Körpergewicht bleiben erhalten."))) return;
+    autoSicherung("Vor dem Löschen");
     clearTraining();
     st.swaps = {};
     st.swapsBy = { [st.curStudio]: {} };
@@ -6181,7 +6433,27 @@ const EINHEIT = {
   },
   resume() {
     const s = st.sess[ui.w + "|" + ui.d];
-    if (s) s.e = null;
+    if (s && s.e) {
+      // Die Zeit seit dem Beenden war kein Training
+      s.p = (s.p || 0) + Math.max(0, Date.now() - new Date(s.e));
+      s.e = null;
+    }
+    save();
+    render();
+    wake();
+  },
+  pause() {
+    const s = st.sess[ui.w + "|" + ui.d];
+    if (!s || s.e) return;
+    haptic();
+    if (s.ps) {
+      pauseEnde(s);
+      wake();
+    } else {
+      s.ps = new Date().toISOString();
+      timerAus();
+      displayFrei();
+    }
     save();
     render();
   },
@@ -6203,7 +6475,7 @@ const KLICK = {
     umbenennen(alt, neu);
     save();
     render();
-    reopenPicker();
+    openAnpassen(sheetSid());
     toast("Umbenannt in „" + neu + "“");
   },
   act(t, v) {
@@ -6385,6 +6657,27 @@ const KLICK = {
     toast(st.wmerge[ui.w] != null ? "Woche " + ui.w + ": Ganzkörper" : "Wieder getrennte Einheiten");
   },
 
+  addheute(t, v) {
+    ui.addHeute = !!v;
+    openAdd(ui.addg);
+  },
+  swapheute(t, v) {
+    ui.swapHeute = !!v;
+    openSwap(sheetSid());
+  },
+  tauschweg(t, sid) {
+    tauscheHeute(sid, null);
+    save();
+    closeSheet();
+    render();
+  },
+  scheiben(t, id) {
+    const s = st.studios.find((x) => x.id === id);
+    if (s.s25) delete s.s25;
+    else s.s25 = true;
+    save();
+    render();
+  },
   addort(t, v) {
     ui.addAlle = v === "alle";
     openAdd(ui.addg);
@@ -6423,9 +6716,9 @@ const KLICK = {
     const gekappt = W(ui.w).rmax === RIR_MAX; // ab 12.26.3: mehr als 3 lässt sich nicht schätzen – „3+“ heißt 3 oder mehr
     const werte = gekappt ? [0, 0.5, 1, 1.5, 2, 2.5, 3] : [0, 0.5, 1, 1.5, 2, 2.5, 3, 4, 5, 6];
     const an = cur ?? (typeof plan === "number" ? plan : null);
-    openSheet(`<div class="grab"></div><h3>RIR · Satz ${+i + 1}</h3><p>${esc(exName(slot, ui.w))} – wie viele Wiederholungen wären noch gegangen? Plan: ${esc(rirTxt(plan))}</p>
+    openSheet(`${blattKopf(`RIR · Satz ${+i + 1}`, `${esc(exName(slot, ui.w))} – wie viele Wiederholungen wären noch gegangen? Plan: ${esc(rirTxt(plan))}`)}
       <div class="rirpick">${werte.map((x) => `<button class="${x === an ? "on" : ""}" data-rirset="${sid}|${i}|${x}">${x === 6 ? "6+" : gekappt && x === RIR_MAX ? "3+" : fk(x)}</button>`).join("")}</div>
-      ${cur != null ? `<button class="btn" data-rirset="${sid}|${i}|">Eintrag löschen</button>` : ""}<button class="btn" data-act="close">Abbrechen</button>`);
+      ${cur != null ? `<button class="btn" data-rirset="${sid}|${i}|">Eintrag löschen</button>` : ""}`);
   },
   rirset(t, v) {
     const [sid, i, x] = v.split("|"),
@@ -6686,10 +6979,7 @@ const KLICK = {
     save();
     if (k === "wake") {
       if (st.set.wake) wake();
-      else if (wl) {
-        wl.release();
-        wl = null;
-      }
+      else displayFrei();
     }
     render();
   },
@@ -6701,10 +6991,7 @@ const KLICK = {
       tTot += 30;
       $("#timer").classList.remove("end");
       tick();
-    } else {
-      clearInterval(tInt);
-      $("#timer").classList.remove("show");
-    }
+    } else timerAus();
   },
   jumpset() {
     jumpToCurrentSet();
@@ -6725,6 +7012,9 @@ function registerCustom(n, g) {
 
 /** Tippen in Feldern: data-Attribut → Aktion(Feld, Wert des Attributs). */
 const EINGABE = {
+  suche(t) {
+    sucheUebung(t.value);
+  },
   f(t, feld) {
     // Satzzeile in der Liste
     const sid = t.closest("[data-slot]").dataset.slot,
@@ -6739,9 +7029,7 @@ const EINGABE = {
     DAYS[ui.d].slots
       .filter((s) => s.t === "BO")
       .forEach((bo) => {
-        const rb = rx(bo, ui.w),
-          big = document.querySelector(`[data-kg="${bo.id}"]`);
-        if (big) big.innerHTML = f1(rb.kg) + "<small> kg</small>";
+        const rb = rx(bo, ui.w);
         document.querySelectorAll(`[data-slot="${bo.id}"] [data-f=kg]`).forEach((i) => (i.placeholder = f1(rb.kg).replace(",0", "")));
       });
   },
@@ -6825,8 +7113,9 @@ const AUSWAHL = {
 function leseSicherung(datei) {
   const fr = new FileReader();
   fr.onload = () => {
+    autoSicherung("Vor dem Import");
     if (!importiere(fr.result)) {
-      toast("Datei ist keine Kraftwerk-Sicherung");
+      toast("Keine lesbare Kraftwerk-Sicherung (oder aus einer neueren Version)");
       return;
     }
     buildDays();

@@ -1,5 +1,5 @@
 // Kraftwerk – Offline-Cache. Bei Updates die Versionsnummer erhöhen.
-const CACHE = "kraftwerk-12.26.17";
+const CACHE = "kraftwerk-12.26.18";
 const ASSETS = ["./", "./index.html", "./manifest.webmanifest", "./icon-180.png", "./icon-192.png", "./icon-512.png", "./start-1080x2340.png", "./start-1170x2532.png", "./start-1179x2556.png", "./start-1206x2622.png", "./start-1284x2778.png", "./start-1290x2796.png", "./start-1320x2868.png", "./start-750x1334.png"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting())); });
 self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });

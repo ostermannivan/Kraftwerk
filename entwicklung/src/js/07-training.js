@@ -45,7 +45,6 @@ function vTrain() {
     h += `<p class="lead small pausehinweis">${st.comeback[w].art === "einstieg" ? "Wiedereinstieg nach der Pause: Hauptübungen diese Woche leichter (mehr Reserve, Backoff −5 %)." : `Block ${W(w).block} nach der Pause neu gestartet – der Plan ist ${st.comeback[w].k} ${st.comeback[w].k === 1 ? "Woche" : "Wochen"} länger.`}</p>`;
   if (day.gk) h += `<p class="lead small">${day.gk.map((i) => BASE_DAYS[i].tag).join(" und ")} dieser Woche zusammengelegt: erst ${esc(D.MAIN[day.gk.includes(3) ? "kh" : "kb"].replace(/ \(.*/, ""))}, dann Bankdrücken, danach die Grundübungen.</p>`;
   const canPlace = !day.pull && !day.split && BASE_DAYS[d].studio;
-  const onS = studioAn(w, d);
   if (weekDone(NW))
     h += `<div class="cyclecard"><b>Zyklus ${st.cycle} geschafft.</b><span>Bereit für die nächste Runde mit neuen Startwerten?</span><button class="chip on" data-act="cycle">Nächsten Zyklus starten</button></div>`;
   h += vBackupNote();
@@ -54,21 +53,29 @@ function vTrain() {
   h += vSession(w, d);
   h += vUebungen(w, d);
   h += vSessionFoot(w, d);
-  if (canPlace && !started(w, d))
-    h += onS
-      ? `<button class="linkbtn" data-place="home">${st.hauptort.art === "studio" ? "Heute im Homegym trainieren?" : "Zurück zur Homegym-Variante"}</button><button class="linkbtn" data-place="studio">Anderes Studio wählen</button>`
-      : `<button class="linkbtn" data-place="studio">Heute im Studio trainieren?</button>`;
-  const sp = st.wsplit[w],
-    gk = st.wmerge[w];
-  if ((d === 0 || d === 2) && gk == null)
-    h +=
-      sp === d
-        ? `<button class="linkbtn" data-wsplit="off">Push/Pull-Split dieser Woche aufheben</button>`
-        : `<button class="linkbtn" data-wsplit="${d}">Mehr Zeit diese Woche? ${day.tag} in Push + Pull aufteilen</button>`;
-  if (day.gk && !started(w, d)) h += `<button class="linkbtn" data-wmerge="off">Ganzkörper aufheben – wieder ${day.gk.map((i) => BASE_DAYS[i].tag).join(" und ")} einzeln</button>`;
-  else if (sp == null && gk == null && d <= 2 && !started(w, d) && !started(w, d + 1))
-    h += `<button class="linkbtn" data-wmerge="${d}">Weniger Zeit diese Woche? ${day.tag} + ${BASE_DAYS[d + 1].tag} zu einem Ganzkörper-Training zusammenlegen</button>`;
-  return h;
+  return h + vEinheit(w, d, canPlace);
+}
+/** Unter den Übungen: was sich an dieser Einheit umstellen lässt – Ort, Zusammenlegen, Aufteilen. */
+function vEinheit(w, d, canPlace) {
+  const day = DAYS[d],
+    sp = st.wsplit[w],
+    gk = st.wmerge[w],
+    offen = !started(w, d),
+    z = [];
+  const zeile = (attr, titel, sub) => z.push(`<button class="frow" ${attr}><span>${titel}<small>${sub}</small></span>${CHEV}</button>`);
+  if (canPlace && offen) {
+    if (studioAn(w, d)) {
+      zeile('data-place="home"', "Im Homegym trainieren", "statt " + esc(studioName(locOf(w, d))));
+      if (st.studios.length > 1) zeile('data-place="studio"', "Anderes Studio wählen", `${st.studios.length} Studios`);
+    } else zeile('data-place="studio"', "Im Studio trainieren", "mit den Geräten dort");
+  }
+  if (day.gk && offen) zeile('data-wmerge="off"', "Ganzkörper aufheben", `wieder ${day.gk.map((i) => BASE_DAYS[i].tag).join(" und ")} einzeln`);
+  if (sp == null && gk == null && d <= 2 && offen && !started(w, d + 1)) zeile(`data-wmerge="${d}"`, "Zu Ganzkörper zusammenlegen", `weniger Zeit: ${BASE_DAYS[d].tag} und ${BASE_DAYS[d + 1].tag} in einem Training`);
+  if ((d === 0 || d === 2) && gk == null) {
+    if (sp === d) zeile('data-wsplit="off"', "Push/Pull aufheben", `wieder ein Training ${BASE_DAYS[d].tag}`);
+    else zeile(`data-wsplit="${d}"`, "In Push und Pull aufteilen", `mehr Zeit: ${BASE_DAYS[d].tag} auf zwei Tage`);
+  }
+  return z.length ? `<div class="einheit">${gruppe("Diese Einheit", z.join(""))}</div>` : "";
 }
 /** Während das Training läuft: schlichter Kopf (Einheit, Sätze, Uhr, Beenden) und die Übungen – sonst nichts. */
 function vTrainLaeuft(w, d) {
@@ -77,8 +84,8 @@ function vTrainLaeuft(w, d) {
     day = DAYS[d];
   const rest = dd.all ? Math.max(0, Math.round((dauer(w, d, prioWahl(w, d)) * (dd.all - dd.ok)) / dd.all)) : 0;
   const titel = (day.pull ? "Pull" : day.split ? "Push" : day.tag) + " · Woche " + w;
-  return `<div class="runhead"><button class="rh-l" data-act="navauf" aria-label="${esc(titel)} – Woche und Tag wählen"><b>${esc(titel)}${PFEIL_U}</b><span>${dd.ok} / ${dd.all} Sätze${dd.ok < dd.all ? ` · ca. ${rest} min übrig` : ""}</span></button>
-    <b class="clock" data-clock="${w}|${d}">${fmtClock(Date.now() - new Date(s.s))}</b><button class="chip end" data-sess="end">Beenden</button>
+  return `<div class="runhead ${s.ps ? "steht" : ""}"><button class="rh-l" data-act="navauf" aria-label="${esc(titel)} – Woche und Tag wählen"><b>${esc(titel)}${PFEIL_U}</b><span>${s.ps ? `Pause seit ${new Date(s.ps).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" })}` : `${dd.ok} / ${dd.all} Sätze${dd.ok < dd.all ? ` · noch ${rest} min` : ""}`}</span></button>
+    <b class="clock" data-clock="${w}|${d}">${fmtClock(sessDauer(s))}</b><button class="rund pausek" data-sess="pause" aria-label="${s.ps ? "Training fortsetzen" : "Training pausieren"}">${s.ps ? ICON_WEITER : ICON_PAUSE}</button><button class="rund pausek" data-sess="end" aria-label="Training beenden">${ICON_STOPP}</button>
     <i class="rhbar" style="width:${dd.all ? (100 * dd.ok) / dd.all : 0}%"></i></div>
     <div class="navfull rhnav"><button class="rhw" data-week="${w - 1}" ${w <= 1 ? "disabled" : ""} aria-label="Vorige Woche">‹</button><button class="rhw cur" data-wkpick="1">W${w}</button><button class="rhw" data-week="${w + 1}" ${w >= NW ? "disabled" : ""} aria-label="Nächste Woche">›</button>
     <span class="rhsep"></span>${tagFolge(w)
@@ -213,10 +220,9 @@ function openPrio() {
     d = ui.d,
     wahl = prioWahl(w, d);
   const zahl = (p) => DAYS[d].slots.filter((x) => zaehlt(w, d, x, p) && !(x.opt && !slotStarted(w, d, x))).length;
-  $("#sheet").innerHTML = `<div class="grab"></div><h3>Schaffst du heute alle Übungen?</h3><p>Bei wenig Zeit nur die wichtigsten – der Tag gilt dann trotzdem als geschafft.</p>
+  $("#sheet").innerHTML = `${blattKopf(`Schaffst du heute alle Übungen?`, `Bei wenig Zeit nur die wichtigsten – der Tag gilt dann trotzdem als geschafft.`)}
    ${[3, 2, 1].map((p) => `<button class="opt ${p === wahl ? "cur" : ""}" data-pwahl="${p}"><span class="n">${PRIONAME[p]}</span><span class="h">${zahl(p)} Übungen · ca. ${dauer(w, d, p)} min</span></button>`).join("")}
-   <p class="small" style="margin-top:14px">Priorität einer Übung ändern: über „⋯“ an der Übung.</p>
-   <button class="btn" data-act="close">Fertig</button>`;
+   <p class="small" style="margin-top:14px">Priorität einer Übung ändern: über „⋯“ an der Übung.</p>`;
   showSheet();
 }
 function vSessionFoot(w, d) {
@@ -226,13 +232,13 @@ function vSessionFoot(w, d) {
   const ds = new Date(s.s),
     de = new Date(s.e);
   const tf = (x) => x.toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" });
-  return `<div class="donefoot"><span>✓ Abgeschlossen am ${ds.toLocaleDateString("de-DE", { weekday: "short", day: "2-digit", month: "2-digit", year: "numeric" })} · ${tf(ds)}–${tf(de)} Uhr · ${fmtDur(de - ds)}${st.studio[w + "|" + d] ? " · " + esc(studioName(locOf(w, d))) : ""}</span><button class="linkbtn" data-sess="resume">Training fortsetzen</button><button class="linkbtn" data-sess="discard">Zeit zurücksetzen</button></div>`;
+  return `<div class="donefoot"><span>✓ Abgeschlossen am ${ds.toLocaleDateString("de-DE", { weekday: "short", day: "2-digit", month: "2-digit", year: "numeric" })} · ${tf(ds)}–${tf(de)} Uhr · ${fmtDur(sessDauer(s))}${s.p >= 6e4 ? ` + ${fmtDur(s.p)} Pause` : ""}${st.studio[w + "|" + d] ? " · " + esc(studioName(locOf(w, d))) : ""}</span><button class="linkbtn" data-sess="resume">Training fortsetzen</button><button class="linkbtn" data-sess="discard">Zeit zurücksetzen</button></div>`;
 }
 function runBanner(w, d) {
   const k = runningSess();
   if (!k || k === w + "|" + d) return "";
   const [rw, rd] = k.split("|").map(Number);
-  return `<div class="stickclock"><span>W${rw} · ${esc((daysFor(rw)[rd] || {}).tag || "")}</span><b class="clock" data-clock="${k}">${fmtClock(Date.now() - new Date(st.sess[k].s))}</b><button class="chip" data-jump="${rw}|${rd}">Zurück</button></div>`;
+  return `<div class="stickclock"><span>W${rw} · ${esc((daysFor(rw)[rd] || {}).tag || "")}</span><b class="clock" data-clock="${k}">${fmtClock(sessDauer(st.sess[k]))}</b><button class="chip" data-jump="${rw}|${rd}">Zurück</button></div>`;
 }
 function plateRing(n) {
   const R = 25,
@@ -247,6 +253,9 @@ function plateRing(n) {
   }
   return `<div class="plate" aria-label="${n} von 3 Einheiten diese Woche"><svg viewBox="0 0 64 64">${arcs}<circle cx="32" cy="32" r="16" fill="none" stroke="var(--line)" stroke-width="1"/></svg><b>${n}<i>/3</i></b></div>`;
 }
+const ICON_PAUSE = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 5.5v13M15.5 5.5v13"/></svg>`;
+const ICON_STOPP = `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="2" fill="currentColor"/></svg>`;
+const ICON_WEITER = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5l11 7-11 7z"/></svg>`;
 const ICON_MEHR = `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>`;
 /** Alles, was eine Übungskarte zum Zeichnen braucht – einmal berechnet. */
 function slotDaten(slot, w, d) {
@@ -257,7 +266,8 @@ function slotDaten(slot, w, d) {
     L = logView(w, d, slot.id, r.sets);
   const lt = main ? null : lastTime(name, w, d, slot.id);
   const sug = main ? null : suggest(name, lt, r.reps, w, d);
-  return { slot, name, r, P, main, L, lt, sug, showRir: slot.t !== "BO", vorher: lastInfo(slot, w, d) };
+  const richt = slot.ersatz && !sug ? richtwert(name, w, locOf(w, d)) : null;
+  return { slot, name, r, P, main, L, lt, sug, richt, showRir: slot.t !== "BO", vorher: lastInfo(slot, w, d) };
 }
 /** Was beim letzten Mal in diesem Satz gemacht wurde – klein unter der Satzzeile. */
 function zuletztSatz(k, i) {
@@ -274,6 +284,8 @@ function slotKopf(k, w, d, opt = {}) {
   const pause = opt.pause ?? esc(pauseTxt(slot));
   const meta = [`<b>${r.sets} × ${esc(String(r.reps))}</b>`, rirInfo, pause && `${UHR}${pause}`].filter(Boolean).join(" · ");
   const zeilen = [];
+  if (slot.ersatz) zeilen.push(`<div class="info gold">heute statt ${esc(nameText(D.MAIN[slot.lift]))}</div>`);
+  else if (st.tausch[w + "|" + slot.id]) zeilen.push(`<div class="info gold">nur heute getauscht</div>`);
   if (r.vorwoche) zeilen.push(`<div class="info up">↑ angepasst – in Woche ${r.vorwoche.w} ${fk(r.vorwoche.kg)} kg × ${r.vorwoche.reps} geschafft</div>`);
   if (r.anpassung && r.kg !== r.planKg)
     zeilen.push(
@@ -282,13 +294,14 @@ function slotKopf(k, w, d, opt = {}) {
         : `<div class="info up">↑ angepasst – in Woche ${r.anpassung.w} stärker als geplant (RIR ${r.anpassung.rirs.map(esc).join(" · ")}) · Plan wären ${fk(r.planKg)} kg</div>`,
     );
   if (slot.t === "TOP" || slot.t === "VAR")
-    zeilen.push(`<div class="info">Aufwärmen ${warmups(r.kg)
+    zeilen.push(`<div class="info">Aufwärmen ${warmups(r.kg, locOf(w, d))
       .map(([g, n]) => (typeof g === "number" ? fk(g) : g) + " × " + n)
       .join(" · ")}</div>`);
   if (!main) {
     const s = k.sug,
       lt = k.lt;
-    if (!s) zeilen.push(`<div class="info">Gewicht finden: mit einem leichten ersten Satz herantasten, dann so steigern, dass die Ziel-RIR passt.</div>`);
+    if (!s && k.richt) zeilen.push(`<div class="info">Richtwert ${fk(k.richt)} kg${/\bKH\b/.test(name) ? " je Hantel" : ""} – vorsichtig herantasten.</div>`);
+    else if (!s) zeilen.push(`<div class="info">Gewicht finden: mit einem leichten ersten Satz herantasten, dann so steigern, dass die Ziel-RIR passt.</div>`);
     else if (s.setback) zeilen.push(`<div class="info down">↓ Neuer Anlauf mit ${fk(s.kg)} kg – drei Wochen ohne Fortschritt</div>`);
     else if (s.umgerechnet) zeilen.push(`<div class="info">Neuer Zyklus: ${fk(s.kg)} kg – umgerechnet aus ${fk(lt.kg)} kg × ${lt.first} am Ende von Zyklus ${lt.alt}</div>`);
     else if (lt && s.kg > lt.kg) zeilen.push(`<div class="info gold">↑ +${fk(s.kg - lt.kg)} kg – letztes Mal ${lt.last || lt.first} Wdh. geschafft</div>`);
@@ -303,7 +316,7 @@ function slotKopf(k, w, d, opt = {}) {
 function satzZeile(k, w, d, i, tag) {
   const { slot, r, P, main, L, sug, showRir } = k;
   const s = L.sets[i];
-  const kph = main ? f1(r.kg).replace(",0", "") : sug ? fk(sug.kg) : "–";
+  const kph = main ? f1(r.kg).replace(",0", "") : sug ? fk(sug.kg) : k.richt ? fk(k.richt) : "–";
   const rt = slot.t === "VAR" ? r.rirSaetze[i] ?? r.rir : slot.t === "TOP" ? r.rir : main ? null : accRir(i, r.sets, P);
   const rirPh = rt != null ? rirTxt(rt) : "";
   return `<div class="swrap" data-sw="set|${slot.id}|${i}"${tag ? ` data-slot="${slot.id}"` : ""}><div class="swin"><div class="set ${showRir ? "hasrir" : ""} ${s.ok ? "ok" : ""} ${ui.pop === slot.id + "|" + i ? "pop" : ""}" data-i="${i}">
@@ -445,7 +458,7 @@ function showDone(w, d) {
   const o = $("#done");
   o.innerHTML = `<div class="card"><div class="ring"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52"/><path d="M38 62 l15 15 l30 -32"/></svg></div>
     <div class="t1">Einheit geschafft</div><div class="t2">${esc(day.pull ? "Pull" : day.split ? "Push" : day.tag)} · Woche ${w}</div>
-    <div class="vals"><div><b>${s ? fmtDur(new Date(s.e) - new Date(s.s)) : "–"}</b><span>Dauer</span></div><div><b>${dd.ok}/${dd.all}</b><span>Sätze</span></div>${e != null ? `<div><b>${f1(e)}</b><span>${pr ? "e1RM · Rekord" : "e1RM kg"}</span></div>` : ""}</div>
+    <div class="vals"><div><b>${s ? fmtDur(sessDauer(s)) : "–"}</b><span>Dauer</span></div><div><b>${dd.ok}/${dd.all}</b><span>Sätze</span></div>${e != null ? `<div><b>${f1(e)}</b><span>${pr ? "e1RM · Rekord" : "e1RM kg"}</span></div>` : ""}</div>
     ${bilanz(w, d, pr ? { name: exName(top, w), e } : null)}
     ${weekDone(w) ? `<button class="btn" data-rueck="${w}">Wochenrückblick ansehen</button>` : ""}<button class="btn" data-act="donex">Schließen</button></div>`;
   o.classList.remove("show");

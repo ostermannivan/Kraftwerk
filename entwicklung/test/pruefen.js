@@ -766,6 +766,150 @@ function falschesGitHub() {
     await p.ctx.close();
   }
 
+  teil("12 · Hinzufügen, Tauschen nur heute, Pause, Aufwärmen im Studio");
+  if (dran(12)) {
+    const p = await oeffne(PORT, SICHERUNG);
+    const r = await p.evaluate(() => {
+      const aus = {},
+        klick = (s) => document.querySelector(s).click(),
+        w = 13;
+      st.onboarded = true;
+      if (!st.studios.length) st.studios.push({ id: "sA", name: "Studio A" });
+      const id = st.studios[0].id;
+      delete st.studios[0].s25;
+      for (const k of Object.keys(st.log)) if (/^1[345]\|/.test(k)) delete st.log[k];
+      for (const k of Object.keys(st.sess)) if (/^1[345]\|/.test(k)) delete st.sess[k];
+      delete st.wsplit[w];
+      st.wmerge[w] = 0;
+      for (const x of [13, 14]) [0, 1].forEach((d) => ((st.studio[x + "|" + d] = true), (st.studioId[x + "|" + d] = id)));
+      Object.assign(ui, { tab: "train", w, d: 0 });
+      render();
+      const namen = (x, d) => daysFor(x)[d].slots.map((s) => exName(s, x));
+      // 1 Hinzufügen im Ganzkörper: sofort sichtbar, nur in dieser Woche, auch bei „nur Prio 1“
+      st.prioWahl[w + "|0"] = 1;
+      render();
+      const SH = "Seitheben (Maschine)",
+        spaeter = JSON.stringify([namen(14, 0), namen(14, 1)]);
+      openAdd("Schulter seitlich");
+      const such = document.querySelector("[data-suche]");
+      such.value = "seith masch";
+      such.dispatchEvent(new Event("input", { bubbles: true }));
+      const treffer = [...document.querySelectorAll("#treffer [data-addpick]")];
+      aus.suche = treffer.length > 0 && treffer.every((b) => /seith/i.test(b.dataset.addpick) && /masch/i.test(b.dataset.addpick)) && document.querySelector("#auswahl").hidden;
+      treffer.find((b) => b.dataset.addpick === SH).click();
+      const neu = DAYS[0].slots.find((s) => exName(s, w) === SH && s.nur === w);
+      aus.dazu = !!neu && DAYS[0].slots.at(-1) === neu && !!document.querySelector(`#app section.ex[data-slot="${neu.id}"]`);
+      aus.nurHeute = JSON.stringify([namen(14, 0), namen(14, 1)]) === spaeter;
+      delete st.prioWahl[w + "|0"];
+      // 2 Alle Übungen jeder Gruppe lassen sich im Ganzkörper hinzufügen
+      const vorher = JSON.stringify(st.extra);
+      aus.nicht = GROUPS.flatMap((g) => ortsListe(g, "Studio").map((e) => [g, e.n])).filter(([g, n]) => {
+        addExercise(n, g);
+        const da = DAYS[0].slots.some((s) => s.nur === w && exName(s, w) === n);
+        st.extra = JSON.parse(vorher);
+        buildDays();
+        return !da;
+      }).length;
+      render();
+      // 3 Hauptübung nur heute tauschen
+      const kern = (x, d) => JSON.stringify(daysFor(x)[d].slots.filter((s) => s.t).map((s) => [s.id, exName(s, x), rx(s, x).kg]));
+      const planW = kern(w, 0),
+        plan14 = kern(14, 1),
+        top = DAYS[0].slots[0].id;
+      openMore(top);
+      klick("#sheet [data-blatt^=swap]");
+      const wahl = [...document.querySelectorAll("#auswahl [data-pick]")].map((b) => b.dataset.pick);
+      aus.vorschlaege = /Hackenschmidt/.test(wahl.slice(0, 3).join()) && !wahl.includes("Bankdrücken (LH)");
+      [...document.querySelectorAll("#auswahl [data-pick]")].find((b) => /Hackenschmidt/.test(b.dataset.pick)).click();
+      const e = DAYS[0].slots[0];
+      aus.ersatz = e.ersatz === top && !e.t && /Hackenschmidt/.test(exName(e, w)) && rx(e, w).sets >= 2 && prioOf(e) === 1 && DAYS[0].slots[1].lift === "bd" && !DAYS[0].slots.some((s) => s.t && s.lift === "kb");
+      aus.naechste = kern(14, 1) === plan14;
+      flush();
+      uebernimm(JSON.parse(localStorage.getItem(KEY)));
+      buildDays();
+      render();
+      aus.geladen = DAYS[0].slots[0].ersatz === top;
+      aus.selbst = selfTest().errs;
+      openMore(DAYS[0].slots[0].id);
+      klick("#sheet [data-tauschweg]");
+      aus.zurueck = kern(w, 0) === planW;
+      // begonnen: kein Tausch mehr
+      ensureLog(w, 0, top, 1).sets[0].ok = true;
+      buildDays();
+      applySwap(top, "Hackenschmidt-Kniebeuge (Maschine)");
+      aus.begonnen = !Object.keys(st.tausch).some((k) => k === w + "|" + top);
+      delete st.log[w + "|0|" + top];
+      closeSheet();
+      // 4 Assistenz nur heute
+      const a = DAYS[0].slots.find((s) => !s.t && !s.nur),
+        alt = exName(a, w);
+      openSwap(a.id);
+      klick('#sheet [data-swapheute="1"]');
+      const n = [...document.querySelectorAll("#auswahl [data-pick]")].map((b) => b.dataset.pick).find((x) => x !== alt);
+      applySwap(a.id, n);
+      const pt = planTag(a.id);
+      aus.assistenz = exName(slotFor(0, a.id), w) === n && !namen(14, pt).includes(n) === !daysFor(14)[pt].slots.some((s) => s.id === a.id && exName(s, 14) === n);
+      aus.assistenz = aus.assistenz && daysFor(14)[pt].slots.filter((s) => s.id === a.id).every((s) => exName(s, 14) !== n);
+      // 5 Aufwärmen
+      const kg = (z, o) => warmups(z, o).map((x) => x[0]).join(" ");
+      aus.auf = [kg(152.5, id), kg(150, id), kg(105, id), kg(110, id), kg(122.5, id), kg(185, id)];
+      const paare = [20, 15, 10, 5, 2.5, 1.25];
+      aus.scheiben = [...Array(60)].every((_, i) => {
+        const l = warmups(70 + i * 2.5, id).map((x) => x[0]);
+        return l[0] === 60 && l.every((x, k) => x < 70 + i * 2.5 && (!k || paare.includes((x - l[k - 1]) / 2)));
+      });
+      aus.daheim = kg(152.5, "home");
+      st.studios[0].s25 = true;
+      aus.mit25 = kg(152.5, id) === aus.daheim;
+      delete st.studios[0].s25;
+      closeSheet();
+      return aus;
+    }).catch((e) => ({ err: e.stack, selbst: [] }));
+    const roh = JSON.stringify(r);
+    ok(r.suche && r.dazu && r.nurHeute, "Ganzkörper: Seitheben gesucht, hinzugefügt, sofort zu sehen, nur diese Woche", roh);
+    ok(r.nicht === 0, "Ganzkörper: jede Übung aller Muskelgruppen lässt sich hinzufügen", roh);
+    ok(r.vorschlaege && r.ersatz && r.naechste && r.geladen, "Hauptübung nur heute getauscht, nächste Woche wieder im Plan", roh);
+    ok(r.zurueck && r.begonnen, "zurück zum Plan rechnet wie zuvor; begonnene Hauptübung bleibt", roh);
+    ok(r.assistenz, "Assistenz nur heute getauscht", roh);
+    ok(r.scheiben && r.auf[0] === "60 100 140" && r.mit25 && /120/.test(r.daheim), `Aufwärmen im Studio ohne 25er: ${r.auf && r.auf.join(" | ")}`, roh);
+    // Pause: 10 min Training, 20 min Pause, 5 min Training = 15 min
+    await p.evaluate(() => {
+      st.sess["13|0"] = { s: new Date().toISOString(), e: null };
+      render();
+    });
+    const uhr = () => p.evaluate(() => Math.round(sessDauer(st.sess["13|0"]) / 60000));
+    const tipp = () => p.evaluate(() => document.querySelector('[data-sess="pause"]').click());
+    await p.clock.runFor(6e5);
+    const z = [await uhr()];
+    await tipp();
+    await p.clock.fastForward(12e5);
+    z.push(await uhr(), await p.evaluate(() => document.querySelector(".runhead .clock").textContent));
+    await tipp();
+    await p.clock.runFor(3e5);
+    z.push(await uhr());
+    const lage = await p.evaluate(() => {
+      const h = document.querySelector(".runhead"),
+        k = [...h.children].filter((x) => x.matches("b,button")).map((x) => x.getBoundingClientRect());
+      return { zeile: Math.max(...k.map((x) => x.top)) < Math.min(...k.map((x) => x.bottom)), rand: Math.max(...k.map((x) => x.right)) <= innerWidth };
+    });
+    await tipp();
+    await p.clock.fastForward(6e5);
+    const ende = await p.evaluate(() => {
+      finishSession(13, 0);
+      const s = st.sess["13|0"];
+      return [Math.round(sessDauer(s) / 60000), Math.round((s.p || 0) / 60000), "ps" in s];
+    }).catch((e) => e.message);
+    ok(JSON.stringify(z) === '[10,10,"10:00",15]' && lage.zeile && lage.rand, "Pause hält die Uhr an, danach läuft sie weiter; Kopf bleibt einzeilig", JSON.stringify([z, lage]));
+    ok(JSON.stringify(ende) === "[15,30,false]", "in der Pause beendet: Pause zählt nicht zur Trainingszeit", JSON.stringify(ende));
+    // Reste aus der Version davor: beim Ganzkörper hinzugefügt, nie zu sehen gewesen
+    const reste = await p.evaluate(() => {
+      const s = JSON.parse(JSON.stringify(st));
+      return [JSON.stringify(normalize(s)) === JSON.stringify(normalize(normalize(s))), selfTest().errs];
+    });
+    ok(reste[0] && r.selbst.length + reste[1].length === 0 && p.fehler.length === 0, "Umwandlung stabil, Selbsttest und Laufzeit ohne Befund", JSON.stringify([reste, r.selbst.slice(0, 4), p.fehler]));
+    await p.ctx.close();
+  }
+
   teil("10 · Startbildschirm und Wegschieben der Blätter");
   if (dran(10)) {
     const p = await oeffne(PORT, SICHERUNG);

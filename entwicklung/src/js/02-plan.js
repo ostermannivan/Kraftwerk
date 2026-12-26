@@ -167,7 +167,7 @@ const KEY_KOPIE = "kraftwerk.v1.vor-11.26.2"; // Kopie des Zustands vor der Umwa
 const KEY_KOPIE3 = "kraftwerk.v1.vor-12.26.2"; // … und vor der Umwandlung von Datenformat 2 auf 3
 const KEY_KOPIE4 = "kraftwerk.v1.vor-12.26.3"; // … und von Datenformat 3 auf 4
 const KEY_DEFEKT = "kraftwerk.v1.defekt"; // nicht lesbarer Speicherinhalt wird hierhin gerettet
-const APPVER = "12.26.17";
+const APPVER = "12.26.18";
 const SCHEMA = 4; // Datenformat: 1 = bis 11.26.1, 2 = ab 11.26.2, 3 = ab 12.26.2 (ohne leere Einträge), 4 = ab 12.26.3 (RIR höchstens 3)
 
 function iso(d) {
@@ -218,6 +218,7 @@ function DEF() {
     extraSwaps: {}, // Tausch/Entfernen selbst hinzugefügter Übungen je Ort: { "home" | studio: { platz: [...] } }
     custom: [], // eigene Übungen
     extra: {}, // hinzugefügte Übungen je Tag
+    tausch: {}, // Tausch nur für eine Einheit: "Woche|Platz" → Übung (bei Hauptübungen der Platz des Topsets)
     order: {}, // Reihenfolge je Tag und Ort
     cfg: {}, // je Platz: n = Sätze, ss = Supersatz, ps = Pause in Sekunden
     setov: {}, // Satzzahl einer einzelnen Woche ("Woche|Platz")

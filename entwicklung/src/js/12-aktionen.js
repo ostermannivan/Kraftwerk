@@ -14,18 +14,28 @@ function skipExercise(sid) {
 /** Schließt die laufende Einheit ab und zeigt die Abschluss-Karte. */
 function finishSession() {
   const s = st.sess[ui.w + "|" + ui.d];
-  if (s) s.e = new Date().toISOString();
+  if (s) {
+    pauseEnde(s);
+    s.e = new Date().toISOString();
+  }
   flush();
   autoSicherung(`Nach dem Training · Woche ${ui.w} · ${DAYS[ui.d].tag}`);
   abgleichPlanen(1500);
 }
-function afterFinish() {
+/** Satzpausen-Leiste ausblenden. */
+function timerAus() {
   clearInterval(tInt);
   $("#timer").classList.remove("show");
-  if (wl && !st.set.wake && !runningSess()) {
-    wl.release();
-    wl = null;
-  }
+}
+/** Display darf wieder ausgehen – außer es soll immer an bleiben. */
+function displayFrei() {
+  if (!wl || wachNoetig()) return;
+  wl.release();
+  wl = null;
+}
+function afterFinish() {
+  timerAus();
+  displayFrei();
   showDone(ui.w, ui.d);
 }
 const FRAGE_BEENDEN = "Training beenden? Nicht abgehakte Sätze werden einfach ausgelassen.";
@@ -61,7 +71,7 @@ const AKTION = {
       toast("Für Woche " + w + " ist schon etwas eingetragen");
       return;
     }
-    openSheet(`<div class="grab"></div><h3>Pause eintragen</h3><p>Krank, stressig, keine Zeit? Wähle, wie es ab Woche ${w} weitergeht. Assistenzen laufen normal weiter – ein schwächeres erstes Mal zählt nicht als Rückschritt.</p>${pauseOptionen(w)}<button class="btn" data-act="close">Abbrechen</button>`);
+    openSheet(`${blattKopf(`Pause eintragen`, `Krank, stressig, keine Zeit? Wähle, wie es ab Woche ${w} weitergeht. Assistenzen laufen normal weiter – ein schwächeres erstes Mal zählt nicht als Rückschritt.`)}${pauseOptionen(w)}`);
   },  prioblatt() {
     openPrio();
   },
@@ -155,6 +165,7 @@ const AKTION = {
   },
   async reset() {
     if (!(await ask("Wirklich alle Trainingseinträge und Notizen löschen? Startwerte und Körpergewicht bleiben erhalten."))) return;
+    autoSicherung("Vor dem Löschen");
     clearTraining();
     st.swaps = {};
     st.swapsBy = { [st.curStudio]: {} };
@@ -237,7 +248,27 @@ const EINHEIT = {
   },
   resume() {
     const s = st.sess[ui.w + "|" + ui.d];
-    if (s) s.e = null;
+    if (s && s.e) {
+      // Die Zeit seit dem Beenden war kein Training
+      s.p = (s.p || 0) + Math.max(0, Date.now() - new Date(s.e));
+      s.e = null;
+    }
+    save();
+    render();
+    wake();
+  },
+  pause() {
+    const s = st.sess[ui.w + "|" + ui.d];
+    if (!s || s.e) return;
+    haptic();
+    if (s.ps) {
+      pauseEnde(s);
+      wake();
+    } else {
+      s.ps = new Date().toISOString();
+      timerAus();
+      displayFrei();
+    }
     save();
     render();
   },
@@ -259,7 +290,7 @@ const KLICK = {
     umbenennen(alt, neu);
     save();
     render();
-    reopenPicker();
+    openAnpassen(sheetSid());
     toast("Umbenannt in „" + neu + "“");
   },
   act(t, v) {
@@ -441,6 +472,27 @@ const KLICK = {
     toast(st.wmerge[ui.w] != null ? "Woche " + ui.w + ": Ganzkörper" : "Wieder getrennte Einheiten");
   },
 
+  addheute(t, v) {
+    ui.addHeute = !!v;
+    openAdd(ui.addg);
+  },
+  swapheute(t, v) {
+    ui.swapHeute = !!v;
+    openSwap(sheetSid());
+  },
+  tauschweg(t, sid) {
+    tauscheHeute(sid, null);
+    save();
+    closeSheet();
+    render();
+  },
+  scheiben(t, id) {
+    const s = st.studios.find((x) => x.id === id);
+    if (s.s25) delete s.s25;
+    else s.s25 = true;
+    save();
+    render();
+  },
   addort(t, v) {
     ui.addAlle = v === "alle";
     openAdd(ui.addg);
@@ -479,9 +531,9 @@ const KLICK = {
     const gekappt = W(ui.w).rmax === RIR_MAX; // ab 12.26.3: mehr als 3 lässt sich nicht schätzen – „3+“ heißt 3 oder mehr
     const werte = gekappt ? [0, 0.5, 1, 1.5, 2, 2.5, 3] : [0, 0.5, 1, 1.5, 2, 2.5, 3, 4, 5, 6];
     const an = cur ?? (typeof plan === "number" ? plan : null);
-    openSheet(`<div class="grab"></div><h3>RIR · Satz ${+i + 1}</h3><p>${esc(exName(slot, ui.w))} – wie viele Wiederholungen wären noch gegangen? Plan: ${esc(rirTxt(plan))}</p>
+    openSheet(`${blattKopf(`RIR · Satz ${+i + 1}`, `${esc(exName(slot, ui.w))} – wie viele Wiederholungen wären noch gegangen? Plan: ${esc(rirTxt(plan))}`)}
       <div class="rirpick">${werte.map((x) => `<button class="${x === an ? "on" : ""}" data-rirset="${sid}|${i}|${x}">${x === 6 ? "6+" : gekappt && x === RIR_MAX ? "3+" : fk(x)}</button>`).join("")}</div>
-      ${cur != null ? `<button class="btn" data-rirset="${sid}|${i}|">Eintrag löschen</button>` : ""}<button class="btn" data-act="close">Abbrechen</button>`);
+      ${cur != null ? `<button class="btn" data-rirset="${sid}|${i}|">Eintrag löschen</button>` : ""}`);
   },
   rirset(t, v) {
     const [sid, i, x] = v.split("|"),
@@ -742,10 +794,7 @@ const KLICK = {
     save();
     if (k === "wake") {
       if (st.set.wake) wake();
-      else if (wl) {
-        wl.release();
-        wl = null;
-      }
+      else displayFrei();
     }
     render();
   },
@@ -757,10 +806,7 @@ const KLICK = {
       tTot += 30;
       $("#timer").classList.remove("end");
       tick();
-    } else {
-      clearInterval(tInt);
-      $("#timer").classList.remove("show");
-    }
+    } else timerAus();
   },
   jumpset() {
     jumpToCurrentSet();
@@ -781,6 +827,9 @@ function registerCustom(n, g) {
 
 /** Tippen in Feldern: data-Attribut → Aktion(Feld, Wert des Attributs). */
 const EINGABE = {
+  suche(t) {
+    sucheUebung(t.value);
+  },
   f(t, feld) {
     // Satzzeile in der Liste
     const sid = t.closest("[data-slot]").dataset.slot,
@@ -795,9 +844,7 @@ const EINGABE = {
     DAYS[ui.d].slots
       .filter((s) => s.t === "BO")
       .forEach((bo) => {
-        const rb = rx(bo, ui.w),
-          big = document.querySelector(`[data-kg="${bo.id}"]`);
-        if (big) big.innerHTML = f1(rb.kg) + "<small> kg</small>";
+        const rb = rx(bo, ui.w);
         document.querySelectorAll(`[data-slot="${bo.id}"] [data-f=kg]`).forEach((i) => (i.placeholder = f1(rb.kg).replace(",0", "")));
       });
   },
@@ -881,8 +928,9 @@ const AUSWAHL = {
 function leseSicherung(datei) {
   const fr = new FileReader();
   fr.onload = () => {
+    autoSicherung("Vor dem Import");
     if (!importiere(fr.result)) {
-      toast("Datei ist keine Kraftwerk-Sicherung");
+      toast("Keine lesbare Kraftwerk-Sicherung (oder aus einer neueren Version)");
       return;
     }
     buildDays();

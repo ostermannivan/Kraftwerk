@@ -79,7 +79,16 @@ function vStudios() {
    ${mehrere && studiosNachBesuchen().some((s, i) => s !== list[i]) ? `<button class="btn" data-act="studiosort">Nach Besuchen sortieren</button>` : ""}
    <div class="newrow"><input id="newStudio2" placeholder="Neues Studio"><button class="chip on" data-act="studioadd">Anlegen</button></div>`,
     `${mehrere ? "Platz 1 ist dein Haupt-Studio, die Auswahl beim Training folgt dieser Reihenfolge. " : ""}Maschinen führen pro Studio eigene Gewichte, Hinweise und eine eigene Geräteliste.`,
-  )}${zuordnen}`;
+  )}${
+    list.length
+      ? gruppe(
+          "25-kg-Scheiben",
+          list.map((s) => `<div class="frow"><span>${esc(s.name)}</span><button class="toggle ${s.s25 ? "on" : ""}" data-scheiben="${s.id}" aria-label="${esc(s.name)} hat 25-kg-Scheiben"></button></div>`).join(""),
+          "Ohne 25er wärmst du dich in 20er-Schritten auf: 60 · 100 · 140 kg. Im Homegym gilt der Aufwärm-Start aus „Plan & Zyklus“.",
+          "form",
+        )
+      : ""
+  }${zuordnen}`;
 }
 function vCycles() {
   const cy = st.cycle;
@@ -291,11 +300,13 @@ function zeichne() {
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 
+let toastT = null;
 function toast(t) {
   const el = $("#toast");
   el.textContent = t;
   el.classList.add("show");
-  setTimeout(() => el.classList.remove("show"), 1800);
+  clearTimeout(toastT);
+  toastT = setTimeout(() => el.classList.remove("show"), Math.max(1800, 55 * String(t).length));
 }
 function haptic() {
   try {

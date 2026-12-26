@@ -1,8 +1,7 @@
 /* ---------- Satz abhaken, Vorausfüllen, Übungen und Orte ---------- */
-/** Priorität einer Übung eine Stufe weiter (1 → 2 → 3 → 1), gilt für alle Wochen. */
 /** Einen Satz weniger (nicht, wenn der letzte schon abgehakt ist). */
 function satzWeniger(sid) {
-    const r = rx(slotFor(ui.d, sid), ui.w);
+  const r = rx(slotFor(ui.d, sid), ui.w);
   if (r.sets <= 1) return;
   const L = getLog(ui.w, ui.d, sid);
   if (L && L.sets[r.sets - 1] && L.sets[r.sets - 1].ok) {
@@ -66,6 +65,7 @@ function toggleSet(sid, i, kgDefault, force) {
     const dk = ui.w + "|" + ui.d;
     if (!st.dates[dk]) st.dates[dk] = new Date().toISOString();
     if (!st.sess[dk]) st.sess[dk] = { s: new Date().toISOString(), e: null };
+    else pauseEnde(st.sess[dk]); // wer einen Satz abhakt, trainiert wieder
     const ss = slot.t ? null : ssInfo(slot, ui.d);
     if (!(ss && ss.pos === 1)) startTimer(slotPause(slot), naechsterSatz(sid));
     else toast("Weiter: " + exName(ss.other, ui.w));
@@ -84,7 +84,7 @@ function toggleSet(sid, i, kgDefault, force) {
       ui.asked[dk2] = true;
       setTimeout(() => {
         $("#sheet").innerHTML =
-          `<div class="grab"></div><h3>Alle Sätze geschafft</h3><p>Möchtest du das Training beenden oder noch etwas dranhängen?</p>
+          `${blattKopf(`Alle Sätze geschafft`, `Möchtest du das Training beenden oder noch etwas dranhängen?`)}
       <button class="btn gold" data-sess="endnow">Training beenden</button><button class="btn" data-act="close">Weitermachen</button>`;
         showSheet();
       }, 400);
@@ -136,23 +136,41 @@ function prefillRow(inp) {
   save();
 }
 function applySwap(sid, name) {
-  const w = ui.w;
-  setSwap(sid, w, name);
+  const w = ui.w,
+    slot = slotFor(ui.d, sid),
+    haupt = hauptPlatz(slot);
+  if (haupt && !slot.ersatz && DAYS[ui.d].slots.some((s) => s.t && s.lift === slot.lift && slotStarted(w, ui.d, s))) return toast("Schon begonnen – überspringe den Rest und füge die andere Übung hinzu");
+  if (haupt || ui.swapHeute) tauscheHeute(haupt || sid, name === (haupt ? D.MAIN[slot.lift] : exNameDauer(slot, w)) ? null : name);
+  else {
+    setSwap(sid, w, name);
+    toast("Ab Woche " + w + ": " + nameText(name));
+  }
   save();
   closeSheet();
   render();
-  toast("Ab Woche " + w + ": " + name);
+}
+/** Tausch nur für diese Woche; name = null: wieder wie im Plan. */
+function tauscheHeute(sid, name) {
+  const k = ui.w + "|" + sid;
+  if (name) st.tausch[k] = name;
+  else delete st.tausch[k];
+  toast(name ? "Heute: " + nameText(name) : "Wieder wie im Plan");
 }
 function addExercise(name, g) {
   const G = ["Brust", "Latissimus", "Oberer Rücken", "Schulter vorne", "Quadrizeps", "Beinbeuger", "Gesäß"];
   const rt = G.includes(g) && /(LH|KH)\)/.test(name) ? "G" : "I";
   const s = { id: "x" + Date.now().toString(36), art: "Assistenz", g, ex: name, n: 2, rt, p: rt === "G" ? "2 min" : "1–1,5 min", from: ui.w };
-  if (!ui.addAlle) s.ort = DAYS[ui.d].studio ? studioVon(ui.w, ui.d) : "home";
+  const day = DAYS[ui.d];
+  if (day.gk || ui.addHeute) s.nur = ui.w;
+  else if (!ui.addAlle) s.ort = day.studio ? studioVon(ui.w, ui.d) : "home";
   st.extra[ui.d] = (st.extra[ui.d] || []).concat([s]);
+  if (prioOf(s) > prioWahl(ui.w, ui.d)) st.prio[s.id] = prioWahl(ui.w, ui.d); // sonst bliebe sie bei „Nur Prio 1“ unsichtbar
   save();
   closeSheet();
   render();
-  toast(name + " hinzugefügt");
+  toast(nameText(name) + " hinzugefügt");
+  const karte = document.querySelector(`#app section.ex[data-slot="${s.id}"]`);
+  if (karte) karte.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "center" });
 }
 function applyStudio(id) {
   const k = ui.w + "|" + ui.d;
@@ -172,7 +190,7 @@ function planMitnehmen() {
   ab1(st.swaps);
   for (const ort in st.swapsBy) ab1(st.swapsBy[ort]);
   for (const ort in st.extraSwaps) ab1(st.extraSwaps[ort]);
-  for (const d in st.extra) st.extra[d] = st.extra[d].map((x) => (x.from ? { ...x, from: 1 } : x));
+  for (const d in st.extra) st.extra[d] = st.extra[d].filter((x) => !x.nur).map((x) => (x.from ? { ...x, from: 1 } : x));
 }
 function startCycle() {
   const cy = st.cycle,
@@ -185,6 +203,7 @@ function startCycle() {
     }
     vals[l] = v;
   }
+  autoSicherung("Vor Zyklus " + (cy + 1));
   ergaenzeLogNamen(); // das Archiv braucht die Übungsnamen, bevor sich der Plan ändert
   const best = {};
   ["kb", "bd", "kh"].forEach((l) => {
@@ -219,6 +238,7 @@ function startCycle() {
         prioWahl: st.prioWahl,
         comeback: st.comeback,
         fb: st.fb,
+        tausch: st.tausch,
       }),
     ),
   });
@@ -326,8 +346,13 @@ setAudioType("ambient");
 
 /* ---------- Display wach halten ---------- */
 let wl = null;
+/** Display anlassen: immer (Einstellung) oder während eines laufenden, nicht pausierten Trainings. */
+function wachNoetig() {
+  const k = runningSess();
+  return st.set.wake || !!(k && !st.sess[k].ps);
+}
 async function wake() {
-  if (!(st.set.wake || runningSess()) || !("wakeLock" in navigator)) return;
+  if (!wachNoetig() || !("wakeLock" in navigator)) return;
   try {
     wl = await navigator.wakeLock.request("screen");
   } catch (e) {}
@@ -387,7 +412,7 @@ setInterval(updJump, 600);
 setInterval(() => {
   document.querySelectorAll("[data-clock]").forEach((el) => {
     const s = st.sess[el.dataset.clock];
-    if (s && !s.e) el.textContent = fmtClock(Date.now() - new Date(s.s));
+    if (s && !s.e) el.textContent = fmtClock(sessDauer(s));
     else el.removeAttribute("data-clock");
   });
 }, 1000);
@@ -422,7 +447,7 @@ function doCsv() {
     const [w, d, sid] = k.split("|");
     const slot = slotFor(+d, sid);
     if (!slot || exName(slot, +w) == null) return;
-    const pos = posOf(+d, slot);
+    const pos = posOf(slot);
     const dt = sessDate(+w, +d);
     const ds = dt ? iso(dt) : "";
     st.log[k].sets.forEach((z, i) => {
@@ -455,7 +480,7 @@ function openHints(sid) {
      <p class="fuss">Technik und eigene Notizen. Jede Zeile steht einzeln unter der Übung.</p>`);
 }
 function openStartForm() {
-  openSheet(`<div class="grab"></div><h3>Wie fühlst du dich heute?</h3><p>Schlaf und Energie</p>
+  openSheet(`${blattKopf(`Wie fühlst du dich heute?`, `Schlaf und Energie`)}
       <div class="formpick">${FORM.map((f, i) => `<button class="fp" data-formstart="${i + 1}"><b>${i + 1}</b><span>${f[0]}</span></button>`).join("")}</div>
       <p class="quote">${esc(D.QUOTES[(ui.w * 4 + ui.d) % D.QUOTES.length])}</p>
       <button class="btn" data-formstart="0">Ohne Angabe starten</button>`);
@@ -463,10 +488,10 @@ function openStartForm() {
 function openSelftest() {
   const r = selfTest();
   openSheet(
-    `<div class="grab"></div><h3>Selbsttest</h3><p>${r.n} Prüfungen · ${r.errs.length ? r.errs.length + " Auffälligkeiten" : "alles in Ordnung"}</p>${r.errs
+    `${blattKopf(`Selbsttest`, `${r.n} Prüfungen · ${r.errs.length ? r.errs.length + " Auffälligkeiten" : "alles in Ordnung"}`)}${r.errs
       .slice(0, 20)
       .map((x) => `<div class="row"><div class="l">${esc(x)}</div></div>`)
-      .join("")}<p class="small">${esc(r.info)}</p><button class="btn" data-act="close">Schließen</button>`,
+      .join("")}<p class="small">${esc(r.info)}</p>`,
   );
 }
 /** Öffnet das zuletzt gezeigte Auswahl-Blatt neu (nach Ändern der Übungsliste). */

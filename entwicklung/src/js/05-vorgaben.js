@@ -20,6 +20,17 @@ function ensureLog(w, d, sid, n) {
 function sessOf(w, d) {
   return st.sess[w + "|" + d];
 }
+/** Trainingszeit einer Einheit in ms ohne Pausen. s.p = Summe der Pausen in ms, s.ps = Beginn der laufenden Pause. */
+function sessDauer(s) {
+  const bis = s.e || s.ps || Date.now();
+  return Math.max(0, new Date(bis) - new Date(s.s) - (s.p || 0));
+}
+/** Beendet eine laufende Pause und zählt sie zur Pausenzeit. */
+function pauseEnde(s, bis = Date.now()) {
+  if (!s || !s.ps) return;
+  s.p = (s.p || 0) + Math.max(0, bis - new Date(s.ps));
+  delete s.ps;
+}
 function sessDate(w, d) {
   const s = st.sess[w + "|" + d];
   const x = (s && s.s) || st.dates[w + "|" + d];
@@ -134,7 +145,7 @@ function sessionsAll() {
         d,
         tag: DX[d].pull ? "Pull" : DX[d].split ? "Push" : DX[d].tag,
         date: dt,
-        dur: s && s.s && s.e ? new Date(s.e) - new Date(s.s) : null,
+        dur: s && s.s && s.e ? sessDauer(s) : null,
         ok: dd.ok,
         all: dd.all,
         done: dd.done,
@@ -227,7 +238,7 @@ function rxRoh(slot, w) {
     red = P.deload ? 1 : 0;
   if (slot.t === "TOP") {
     const reps = P[{ bd: "bdt", kb: "kbt", kh: "kht", pbd: "pbt" }[slot.lift]];
-    const stufe = P.top + formAdj(w, SLOTDAY[slot.id]); // Laststufe; über RIR_MAX heißt: bewusst leichter
+    const stufe = P.top + formAdj(w, gkTag(w, planTag(slot.id))); // Laststufe; über RIR_MAX heißt: bewusst leichter
     const p = pct(reps, stufe);
     const a = anpassung(slot, w, base1RM(slot.lift, w));
     return { sets: 1, reps, rir: Math.min(P.rmax, stufe), stufe, leicht: stufe > P.rmax, pct: p, kg: rnd(a.ref * p), planKg: rnd(base1RM(slot.lift, w) * p), anpassung: a.vw, formUp: stufe > P.top };
@@ -299,7 +310,7 @@ function backoffVorwoche(slot, w, k) {
 const rirVerlauf = (ziel, n) => [...Array(n)].map((_, i) => ziel + (n - 1 - i) * 0.5);
 function vorwocheE1(slot, w) {
   const P = W(w),
-    d = SLOTDAY[slot.id];
+    d = planTag(slot.id);
   for (let v = w - 1; v >= 1; v--) {
     const Pv = W(v);
     if (Pv.block !== P.block || Pv.anlauf !== P.anlauf) return null;
@@ -355,6 +366,18 @@ function pauseSec(p) {
     .match(/[\d.]+/);
   return m ? Math.round(parseFloat(m[0]) * 60) : 0;
 }
+/**
+ * Aufwärmen im Studio ohne 25-kg-Scheiben: Stange + 2 × 20 (60 kg), dann je Schritt ein Scheibenpaar mehr – möglichst 20er,
+ * also 60 · 100 · 140 –, der letzte Aufwärmsatz bleibt gut 6 % unter dem Zielgewicht. Umgesteckt wird dabei nichts.
+ */
+function warmupsStudio(kg) {
+  const steps = [60];
+  for (let s = 60, p; steps.length < 5 && (p = [20, 15, 10].find((x) => s + 2 * x <= kg * 0.94)); ) steps.push((s += 2 * p));
+  const reps = [5, 3, 2, 1, 1];
+  return steps.map((s, k) => [s, reps[k]]);
+}
+/** Hat der Ort 25-kg-Scheiben? Homegym ja, Studios nur mit Häkchen in den Einstellungen. */
+const hat25 = (loc) => !loc || loc === "home" || !!(st.studios.find((x) => x.id === ortGleich(loc)) || {}).s25;
 function warmPlates(kg) {
   const S0 = num(st.set.wustart) ?? 70;
   const R = (kg - S0) / 2;
@@ -376,7 +399,8 @@ function warmPlates(kg) {
   }
   return { S0, R, big };
 }
-function warmups(kg) {
+function warmups(kg, loc) {
+  if (!hat25(loc) && kg > 65) return warmupsStudio(kg);
   const { S0, R, big } = warmPlates(kg);
   if (kg <= S0 + 5)
     return [
@@ -423,7 +447,7 @@ function frueher() {
       const s = D.sess[k];
       if (!s || !s.s) continue;
       const [w, d] = k.split("|").map(Number);
-      einheiten.push({ cy: a.n, w, d, tag: (D.wsplit || {})[w] === d ? "Push" : TAGS[d] === "PULL" ? "Pull" : TAGS[d] || "", date: new Date(s.s), dur: s.e ? new Date(s.e) - new Date(s.s) : null, ort: ortVon(k) });
+      einheiten.push({ cy: a.n, w, d, tag: (D.wsplit || {})[w] === d ? "Push" : TAGS[d] === "PULL" ? "Pull" : TAGS[d] || "", date: new Date(s.s), dur: s.e ? sessDauer(s) : null, ort: ortVon(k) });
     }
   });
   for (const n in nach) nach[n].sort((p, q) => q.cy - p.cy || q.aw - p.aw || q.tm - p.tm);
@@ -445,14 +469,15 @@ function exposures(name, w, d, sid) {
   const out = [];
   const curS = sessDate(w, d);
   const cutoff = curS ? curS.getTime() : Infinity;
-  const legDay = d === 1 || d === 3;
+  // Beinübungen laufen je Beintag getrennt weiter (UK1 mit UK1). Es zählt der Tag im Plan, nicht der im Ganzkörper.
+  const tag = (sid && planTag(sid)) ?? d,
+    legDay = tag === 1 || tag === 3;
   for (let x = w; x >= 1; x--) {
     const DX = daysFor(x);
     for (let di = 0; di < DX.length; di++) {
       if (x === w && di === d) continue;
-      if (legDay && di !== d) continue;
       for (const s of DX[di].slots) {
-        if (s.t) continue;
+        if (s.t || (legDay && (planTag(s.id) ?? di) !== tag)) continue;
         const L = getLog(x, di, s.id);
         if (!L || (canon(L.name) || exName(s, x)) !== name || !L.sets.some((z) => num(z.kg) != null)) continue;
         if (isMachine(name) && ortGleich(L.loc || locOf(x, di)) !== ortGleich(locOf(w, d))) continue;
@@ -468,7 +493,7 @@ function exposures(name, w, d, sid) {
   // Im neuen Zyklus noch nichts (oder erst einmal) gemacht: weiter mit dem, was im Zyklus davor zuletzt lief
   if (out.length < 2)
     for (const e of frueher().nach[name] || []) {
-      if (legDay && e.di !== d) continue;
+      if (legDay && (planTag(e.sid) ?? e.di) !== tag) continue;
       if (isMachine(name) && ortGleich(e.loc) !== ortGleich(locOf(w, d))) continue;
       out.push(e);
       if (out.length >= 2) break;
@@ -531,6 +556,7 @@ function stalled(name, w) {
 function lastInfo(slot, w, d) {
   const name = exName(slot, w);
   if (slot.t) {
+    d = planTag(slot.id);
     for (let x = w - 1; x >= 1; x--) {
       if ((W(x).deload && !W(w).deload) || exName(slot, x) !== name) continue;
       const L = getLog(x, d, slot.id);
@@ -545,6 +571,7 @@ function lastInfo(slot, w, d) {
 function prevSets(slot, w, d) {
   const name = exName(slot, w);
   if (slot.t) {
+    d = planTag(slot.id);
     for (let x = w - 1; x >= 1; x--) {
       const L = getLog(x, d, slot.id);
       if (exName(slot, x) === name && L && L.sets.some((z) => num(z.kg) != null)) return L.sets;
@@ -557,10 +584,10 @@ function prevSets(slot, w, d) {
 /** Letzter Eintrag eines Plan-Platzes der Hauptübungen in früheren Zyklen (ohne Deload-Wochen). */
 function hauptFrueher(d, slot) {
   for (let i = st.archive.length - 1; i >= 0; i--) {
-    const log = (st.archive[i].data || {}).log || {};
+    const { log = {}, wmerge = {} } = st.archive[i].data || {};
     for (let x = 30; x >= 1; x--) {
       if ((WK[x - 1] || [])[1] === "Deload") continue;
-      const L = log[x + "|" + d + "|" + slot.id];
+      const L = log[x + "|" + (wmerge[x] != null && d === wmerge[x] + 1 ? d - 1 : d) + "|" + slot.id];
       if (L && (!L.name || canon(L.name) === canon(slot.ex)) && L.sets.some((z) => num(z.kg) != null)) return L.sets;
     }
   }

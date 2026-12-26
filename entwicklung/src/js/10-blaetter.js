@@ -91,7 +91,6 @@ const ui = {
   adj: {}, // Vorschlag „restliche Sätze mit … kg“ je Platz
   volPick: {}, // gewählte Option je Volumen-Vorschlag
   asked: {}, // „Alle Sätze geschafft“ wurde für diese Einheit schon gefragt
-  ctxCard: null, // Übungskarte, zu der das Kontextmenü offen ist
 };
 
 /* ---------- Blätter ---------- */
@@ -101,27 +100,70 @@ function openSwap(sid) {
   const d = ui.d,
     slot = slotFor(d, sid),
     w = ui.w,
-    cur = exName(slot, w);
-  const loc = DAYS[d].studio ? "Studio" : "Homegym";
-  const alle = ortsListe(slot.g, loc).filter((e) => !hidList().includes(e.n) || e.n === cur);
-  // Bei der Kniebeuge-Variante stehen Übungen mit Kniebeugebewegung oben
-  const variante = sid === VARIANTE,
-    beuge = (e) => !variante || KNIEBEUGE.test(e.n),
-    list = alle.filter((e) => beuge(e) && !(variante && e.n === D.MAIN.kb)),
-    rest = alle.filter((e) => !beuge(e));
-  // Reihenfolge: Plan, beidbeinige Kniebeugen und ihre Maschinen, Beinpressen, einbeinige Formen
-  const rang = (e) => (e.n === slot.ex ? 0 : /beinpresse/i.test(e.n) ? 2 : /split|goblet|cyclist|sissy|pistol/i.test(e.n) ? 4 : isMachine(e.n) || /Multipresse/.test(e.n) ? 1 : 3);
-  if (variante) list.sort((a, b) => rang(a) - rang(b));
-  const zeile = (e) => `<div class="swrap" data-sw="lib|${esc(e.n)}"><div class="swin"><button class="opt ${e.n === cur ? "cur" : ""}" data-pick="${esc(e.n)}"><span class="n">${nameHtml(e.n)}</span>${e.n === slot.ex ? `<span class="o">Plan</span>` : ""}</button></div><button class="swdel" data-del="lib|${esc(e.n)}">Löschen</button></div>`;
-  const auswahl = `${list.map(zeile).join("")}${rest.length ? `<div class="addlbl">Weitere Übungen für ${esc(slot.g)}</div>${rest.map(zeile).join("")}` : ""}
-   ${unhideRow()}<div class="addrow"><input id="customName" placeholder="Eigene Übung (${esc(slot.g)} · ${loc})"><button data-addcustom="1">Hinzufügen</button></div>`;
+    cur = exName(slot, w),
+    loc = DAYS[d].studio ? "Studio" : "Homegym",
+    haupt = hauptPlatz(slot),
+    variante = sid === VARIANTE;
+  if (!ui.sheetCtx || ui.sheetCtx[0] !== "swap" || ui.sheetCtx[1] !== sid) ui.swapHeute = !!haupt || runningSess() === w + "|" + d; // mitten im Training ist es meist nur für heute
   ui.sheetCtx = ["swap", sid];
+  ui.suchArt = "pick";
   $("#sheet").dataset.sid = sid;
-  const hier = DAYS[d].studio ? studioName(studioVon(w, d)) : "Homegym";
-  const fuss = !variante
-    ? ""
-    : `Nur für ${esc(hier)}. Getauscht richtet sich das Gewicht danach, was du beim letzten Mal geschafft hast.${loc === "Studio" ? "" : " Maschinen wie Hackenschmidt erscheinen, wenn der Tag auf Studio steht."}`;
-  openSheet(`${blattKopf("Übung tauschen", `${esc(slot.g)} · gilt ab Woche ${w}`, sid)}${fuss ? `<p class="fuss oben">${fuss}</p>` : ""}${auswahl}`);
+  const da = (n) => !hidList().includes(n) || n === cur,
+    alle = ortsListe(slot.g, loc).map((e) => e.n).filter(da),
+    plan = haupt ? D.MAIN[slot.lift] : slot.ex;
+  let gut, weitere;
+  if (haupt) {
+    gut = ERSATZ[slot.lift][loc].map(canon).filter(da);
+    weitere = alle.filter((n) => !gut.includes(n) && !MAIN_NAMES.includes(n));
+    if (slot.ersatz) gut.unshift(plan);
+  } else if (variante) {
+    // Übungen mit Kniebeugebewegung: Plan, beidbeinige Kniebeugen und ihre Maschinen, Beinpressen, einbeinige Formen
+    const rang = (n) => (n === slot.ex ? 0 : /beinpresse/i.test(n) ? 2 : /split|goblet|cyclist|sissy|pistol/i.test(n) ? 4 : isMachine(n) || /Multipresse/.test(n) ? 1 : 3);
+    gut = alle.filter((n) => KNIEBEUGE.test(n) && n !== D.MAIN.kb).sort((x, y) => rang(x) - rang(y));
+    weitere = alle.filter((n) => !KNIEBEUGE.test(n));
+  } else {
+    const b = bewegung(cur),
+      gleich = alle.filter((n) => b >= 0 && bewegung(n) === b && n !== cur).map((n) => [n, lastTime(n, w, d, sid) ? 0 : 1]);
+    gut = [cur, ...gleich.sort((x, y) => x[1] - y[1]).map((x) => x[0]).slice(0, 6)];
+    weitere = alle.filter((n) => !gut.includes(n));
+  }
+  const zuletzt = (n) => {
+    if (MAIN_NAMES.includes(n)) return n === plan ? "Plan" : "";
+    const lt = lastTime(n, w, d, sid),
+      r = haupt && !lt ? richtwert(n, w, locOf(w, d)) : null;
+    return lt ? `zuletzt ${fk(lt.kg)} kg` : r ? `etwa ${fk(r)} kg` : n === plan ? "Plan" : "";
+  };
+  const wo = DAYS[d].studio ? studioName(studioVon(w, d)) : "Homegym";
+  const fuss = haupt
+    ? `Falls gerade alles besetzt ist. Nächste Woche steht wieder ${esc(nameText(plan))} im Plan, ein Topset wird für heute nicht gewertet.`
+    : ui.swapHeute
+      ? `Nächste Woche steht wieder ${esc(nameText(exNameDauer(slot, w) || plan))} im Plan.`
+      : variante
+        ? `Nur für ${esc(wo)}. Das Gewicht richtet sich danach, was du beim letzten Mal geschafft hast.${loc === "Studio" ? "" : " Maschinen wie Hackenschmidt erscheinen, wenn der Tag auf Studio steht."}`
+        : "";
+  openSheet(`${blattKopf("Übung tauschen", nameHtml(cur), sid)}
+   ${haupt ? "" : segment("swapheute", [["1", "Nur heute"], ["", "Ab Woche " + w]], ui.swapHeute ? "1" : "")}
+   ${fuss ? `<p class="fuss oben">${fuss}</p>` : ""}
+   ${suchfeld()}
+   <div id="treffer"></div><div id="auswahl">
+   <div class="addlbl">Gute Alternativen</div>${gut.map((n) => uebungsZeile(n, "pick", n === cur, zuletzt(n))).join("")}
+   ${weitere.length ? `<div class="addlbl">Weitere für ${esc(slot.g)}</div>${weitere.map((n) => uebungsZeile(n, "pick", n === cur)).join("")}` : ""}
+   ${unhideRow()}<div class="addrow"><input id="customName" placeholder="Eigene Übung (${esc(slot.g)})" aria-label="Eigene Übung"><button data-addcustom="1">Hinzufügen</button></div></div>`);
+}
+/** Eine wählbare Übung; nach links wischen blendet sie aus. */
+const uebungsZeile = (n, akt, an, rechts) =>
+  `<div class="swrap" data-sw="lib|${esc(n)}"><div class="swin"><button class="opt ${an ? "cur" : ""}" data-${akt}="${esc(n)}"><span class="n">${nameHtml(n)}</span>${rechts ? `<span class="o">${esc(rechts)}</span>` : ""}</button></div><button class="swdel" data-del="lib|${esc(n)}">Löschen</button></div>`;
+const segment = (akt, liste, an) => `<div class="seg zwei">${liste.map(([v, x]) => `<button class="${v === an ? "on" : ""}" data-${akt}="${v}" aria-pressed="${v === an}">${x}</button>`).join("")}</div>`;
+const suchfeld = () => `<div class="suche"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg><input type="search" data-suche="1" placeholder="Alle Übungen durchsuchen" aria-label="Übungen durchsuchen" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search"></div>`;
+/** Treffer der Suche über alle Muskelgruppen; leer zeigt wieder die normale Auswahl. */
+function sucheUebung(text) {
+  const w = text.toLowerCase().split(/\s+/).filter(Boolean),
+    loc = DAYS[ui.d].studio ? "Studio" : "Homegym";
+  $("#auswahl").hidden = w.length > 0;
+  if (!w.length) return ($("#treffer").innerHTML = "");
+  const l = [];
+  GROUPS.forEach((g) => ortsListe(g, loc).forEach((e) => w.every((x) => (nameTeile(e.n).join(" ") + " " + g).toLowerCase().includes(x)) && !MAIN_NAMES.includes(e.n) && l.push([e.n, g])));
+  $("#treffer").innerHTML = l.length ? l.slice(0, 40).map(([n, g]) => uebungsZeile(n, ui.suchArt, false, g)).join("") : `<p class="fuss">Nichts gefunden. Unten bei leerer Suche kannst du eine eigene Übung anlegen.</p>`;
 }
 /** Seltene Einstellungen einer Übung, die für alle Wochen gelten. */
 function openAnpassen(sid) {
@@ -154,7 +196,7 @@ function openAnpassen(sid) {
 }
 /** Kopf eines Blatts: Titel, Unterzeile, rundes Schließen-Kreuz; mit sid führt der Pfeil zurück ins Mehr-Menü der Übung. */
 const blattKopf = (titel, unter, sid) =>
-  `<div class="grab"></div><div class="blattkopf">${sid ? `<button class="rund" data-blatt="menu|${sid}" aria-label="Zurück">${PFEIL_L}</button>` : ""}<div><h3>${titel}</h3><p>${unter}</p></div><button class="rund" data-act="close" aria-label="Schließen"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M2 2l10 10M12 2L2 12"/></svg></button></div>`;
+  `<div class="grab"></div><div class="blattkopf">${sid ? `<button class="rund" data-blatt="menu|${sid}" aria-label="Zurück">${PFEIL_L}</button>` : ""}<div><h3>${titel}</h3>${unter ? `<p>${unter}</p>` : ""}</div><button class="rund" data-act="close" aria-label="Schließen"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M2 2l10 10M12 2L2 12"/></svg></button></div>`;
 /** Zwei Knöpfe nebeneinander wie der iOS-Stepper: „− 3 +“ oder „↑ ↓“ (ohne Zahl). null = gesperrt. */
 const schritte = (akt, [ab, auf], zahl, was) => {
   const k = (v, name, d) => `<button data-${akt}="${v ?? ""}" ${v == null ? "disabled" : ""} aria-label="${name}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg></button>`;
@@ -178,17 +220,22 @@ function blattWechsel(zeige, richtung) {
 function openAdd(g) {
   g = g || ui.addg || "Brust";
   ui.addg = g;
-  const loc = DAYS[ui.d].studio ? "Studio" : "Homegym";
-  const list = ortsListe(g, loc).filter((e) => !hidList().includes(e.n));
+  ui.suchArt = "addpick";
+  const day = DAYS[ui.d],
+    loc = day.studio ? "Studio" : "Homegym",
+    wo = day.studio ? studioName(studioVon(ui.w, ui.d)) : "Homegym",
+    heute = !!day.gk || !!ui.addHeute;
+  if (!ui.sheetCtx || ui.sheetCtx[0] !== "add") $("#sheet").scrollTop = 0;
   ui.sheetCtx = ["add", g];
-  const hier = DAYS[ui.d].studio ? studioName(studioVon(ui.w, ui.d)) : "Homegym";
-  $("#sheet").innerHTML = `<div class="grab"></div><h3>Übung hinzufügen</h3><p>Zu „${esc(DAYS[ui.d].name)}“ ab Woche ${ui.w}.</p>
-   <div class="addlbl">Gilt für</div><div class="chips cwrap addort"><button class="chip ${ui.addAlle ? "" : "on"}" data-addort="hier">Nur ${esc(hier)}</button><button class="chip ${ui.addAlle ? "on" : ""}" data-addort="alle">Homegym und alle Studios</button></div><div class="addlbl">Muskelgruppe</div>
-   <div class="chips cwrap">${GROUPS.map((x) => `<button class="chip ${x === g ? "on" : ""}" data-addg="${esc(x)}">${esc(x)}</button>`).join("")}</div>
-   <div style="margin-top:10px">${list.map((e) => `<div class="swrap" data-sw="lib|${esc(e.n)}"><div class="swin"><button class="opt" data-addpick="${esc(e.n)}"><span class="n">${nameHtml(e.n)}</span><span class="o">${esc(e.o)}</span></button></div><button class="swdel" data-del="lib|${esc(e.n)}">Löschen</button></div>`).join("")}</div>
-   ${unhideRow()}<div class="addrow"><input id="customName2" placeholder="Eigene Übung (${esc(g)} · ${loc})"><button data-addcustom2="1">Hinzufügen</button></div>
-   <button class="btn" data-act="close">Abbrechen</button>`;
-  showSheet();
+  const list = ortsListe(g, loc).filter((e) => !hidList().includes(e.n));
+  openSheet(`${blattKopf("Übung hinzufügen", day.gk ? "Nur für dieses Ganzkörpertraining" : `${esc(day.name)} · ${heute ? "nur heute" : "jede Woche ab Woche " + ui.w}`)}
+   ${day.gk ? "" : segment("addheute", [["1", "Nur heute"], ["", "Jede Woche"]], heute ? "1" : "")}
+   ${heute ? "" : segment("addort", [["hier", "Nur " + esc(wo)], ["alle", "Überall"]], ui.addAlle ? "alle" : "hier")}
+   ${suchfeld()}
+   <div id="treffer"></div><div id="auswahl">
+   <div class="chips cwrap grp-wahl">${GROUPS.map((x) => `<button class="chip ${x === g ? "on" : ""}" data-addg="${esc(x)}">${esc(x)}</button>`).join("")}</div>
+   ${list.map((e) => uebungsZeile(e.n, "addpick")).join("")}
+   ${unhideRow()}<div class="addrow"><input id="customName2" placeholder="Eigene Übung (${esc(g)})" aria-label="Eigene Übung"><button data-addcustom2="1">Hinzufügen</button></div></div>`);
 }
 /** Auswahl einer Übung für einen Zusatz-Rekord: nach Muskelgruppe, schon trainierte Übungen zuerst. */
 function openTrack(i, g) {
@@ -199,10 +246,10 @@ function openTrack(i, g) {
     .map((e) => e.n)
     .filter((n) => !MAIN_NAMES.includes(n) && (n === st.set.tracked[i] || !st.set.tracked.includes(n)))
     .sort((a, b) => trainiert.has(b) - trainiert.has(a));
-  openSheet(`<div class="grab"></div><h3>Zusatz-Rekord ${i + 1}</h3><p>Für diese Übung führt die App ein geschätztes 1RM.</p>
+  openSheet(`${blattKopf(`Zusatz-Rekord ${i + 1}`, `Für diese Übung führt die App ein geschätztes 1RM.`)}
    <div class="chips cwrap">${GROUPS.map((x) => `<button class="chip ${x === g ? "on" : ""}" data-trackg="${i}|${esc(x)}">${esc(x)}</button>`).join("")}</div>
    <div style="margin-top:10px">${liste.map((n) => `<button class="opt ${n === st.set.tracked[i] ? "cur" : ""}" data-trackset="${i}|${esc(n)}"><span class="n">${nameHtml(n)}</span>${trainiert.has(n) ? `<span class="o">trainiert</span>` : ""}</button>`).join("")}</div>
-   ${st.set.tracked[i] ? `<button class="btn" data-trackset="${i}|">Keinen Zusatz-Rekord an dieser Stelle</button>` : ""}<button class="btn" data-act="close">Abbrechen</button>`);
+   ${st.set.tracked[i] ? `<button class="btn" data-trackset="${i}|">Keinen Zusatz-Rekord an dieser Stelle</button>` : ""}`);
   $("#sheet").scrollTop = 0;
 }
 function openRueckblick(w) {
@@ -231,43 +278,42 @@ function openRueckblick(w) {
       return `<div class="${v < lo ? "unter" : v > hi ? "ueber" : ""}"><span>${esc(mu)}</span><b>${fk(v)}</b><i>${lo}–${hi}</i></div>`;
     })
     .join("");
-  openSheet(`<div class="grab"></div><h3>Wochenrückblick</h3><p>Woche ${w} · ${r.P.deload ? "Deload" : "Block " + r.P.block + " · " + esc(r.P.phase)}${zeit}</p>
+  openSheet(`${blattKopf(`Wochenrückblick`, `Woche ${w} · ${r.P.deload ? "Deload" : "Block " + r.P.block + " · " + esc(r.P.phase)}${zeit}`)}
    <div class="rbnav">${vor ? `<button class="chip" data-rueck="${vor}">‹ Woche ${vor}</button>` : "<span></span>"}${nach ? `<button class="chip" data-rueck="${nach}">Woche ${nach} ›</button>` : ""}</div>
    <div class="stats"><div><b>${r.sess.length}</b><span>Einheiten</span></div><div><b>${r.dauer ? (Math.round((r.dauer / 36e5) * 10) / 10).toLocaleString("de-DE") : "–"}</b><span>Stunden</span></div><div><b>${r.saetze}</b><span>Sätze</span></div></div>
    ${r.offen.length ? `<p class="lead small" style="margin-top:8px">Noch offen: ${r.offen.map(esc).join(", ")}</p>` : ""}
    <div class="grp">Hauptübungen · geschätztes 1RM</div>${r.P.deload ? `<p class="lead small">Deload-Woche: bewusst leichter, zählt nicht für Bestwerte.</p>` : haupt}
    <div class="grp">Rekorde</div>${liste(r.rekorde, "Diese Woche kein neuer Bestwert.")}
    <div class="grp">Stockt</div>${r.stockt.length ? r.stockt.map(([a, b]) => `<div class="row"><div class="l">${esc(a)}<small>${esc(b)}</small></div></div>`).join("") : `<p class="lead small">Nichts – alles bewegt sich.</p>`}
-   <div class="grp">Erledigte Sätze je Muskelgruppe</div><div class="rbvol">${vol}</div><p class="lead small" style="margin-top:6px">Rechts der Zielbereich pro Woche. Mitarbeitende Muskeln zählen halb.</p>
-   <button class="btn" data-act="close">Schließen</button>`);
+   <div class="grp">Erledigte Sätze je Muskelgruppe</div><div class="rbvol">${vol}</div><p class="lead small" style="margin-top:6px">Rechts der Zielbereich pro Woche. Mitarbeitende Muskeln zählen halb.</p>`);
   $("#sheet").scrollTop = 0;
 }
 function openWeekPick() {
   const cw = currentWeek();
-  $("#sheet").innerHTML = `<div class="grab"></div><h3>Woche wählen</h3><p>Zum Ansehen oder Nachtragen – dein laufendes Training bleibt erhalten.</p>
-   ${WK.map((r, i) => {
+  $("#sheet").innerHTML = `${blattKopf(`Woche wählen`, `Zum Ansehen oder Nachtragen – dein laufendes Training bleibt erhalten.`)}
+   ${[...Array(NW)].map((_, i) => {
      const x = i + 1,
-       dl = r[1] === "Deload",
+       P = W(x),
+       dl = P.deload,
        n = [0, 1, 2].filter((d) => dayDone(x, d).done).length;
-     return `<button class="opt ${x === ui.w ? "cur" : ""}" data-weekgo="${x}"><span class="n">Woche ${x} · ${dl ? "Deload" : "Block " + r[0] + " · " + r[1]}${x === cw ? ' <span class="muted">· aktuell</span>' : ""}</span><span class="o ${weekDone(x) ? "gain" : ""}">${dshort(weekDate(x))} · ${n}/3</span></button>`;
-   }).join("")}
-   <button class="btn" data-act="close">Schließen</button>`;
+     return `<button class="opt ${x === ui.w ? "cur" : ""}" data-weekgo="${x}"><span class="n">Woche ${x} · ${dl ? "Deload" : "Block " + P.block + " · " + P.phase}${x === cw ? ' <span class="muted">· aktuell</span>' : ""}</span><span class="o ${weekDone(x) ? "gain" : ""}">${dshort(weekDate(x))} · ${n}/3</span></button>`;
+   }).join("")}`;
   showSheet();
 }
 function openStudioPick() {
   const list = st.studios;
   $("#sheet").innerHTML =
-    `<div class="grab"></div><h3>Wo trainierst du heute?</h3><p>Maschinen haben pro Studio eigene Gewichte, Hinweise und Geräteliste.</p>
+    `${blattKopf(`Wo trainierst du heute?`, `Maschinen haben pro Studio eigene Gewichte, Hinweise und Geräteliste.`)}
    ${list.map((s) => `<button class="opt" data-studiopick="${s.id}"><span class="n">${esc(s.name)}</span>${s.id === st.curStudio ? `<span class="o">zuletzt</span>` : ""}</button>`).join("")}
    <div class="newrow"><input id="newStudio" placeholder="Neues Studio, z. B. FitX Nordhorn"><button class="chip on" data-act="studionew">Anlegen</button></div>
-   ${list.length ? "" : `<button class="btn" data-studiopick="std">Ohne Namen weiter</button>`}<button class="btn" data-act="close">Abbrechen</button>`;
+   ${list.length ? "" : `<button class="btn" data-studiopick="std">Ohne Namen weiter</button>`}`;
   showSheet();
 }
 function openCycle() {
   const pr = cycleProposal(),
     cy = st.cycle;
   $("#sheet").innerHTML =
-    `<div class="grab"></div><h3>Zyklus ${cy + 1} starten</h3><p>Neue Startwerte aus deinen besten e1RMs (abgerundet). Übungsauswahl, Reihenfolge, Satzzahlen, Notizen und Ziele bleiben. Die Trainingsdaten von Zyklus ${cy} werden archiviert.</p>
+    `${blattKopf(`Zyklus ${cy + 1} starten`, `Neue Startwerte aus deinen besten e1RMs (abgerundet). Übungsauswahl, Reihenfolge, Satzzahlen, Notizen und Ziele bleiben. Die Trainingsdaten von Zyklus ${cy} werden archiviert.`)}
    <div class="form">${[
      ["kb", "Kniebeuge"],
      ["bd", "Bankdrücken"],
@@ -279,7 +325,7 @@ function openCycle() {
      )
      .join("")}
    <div class="frow"><span>Start Woche 1</span><input type="date" id="nc_start" value="${iso(nextMonday())}"></div></div>
-   <button class="btn gold" data-act="cyclego">Zyklus ${cy + 1} starten</button><button class="btn" data-act="close">Abbrechen</button>`;
+   <button class="btn gold" data-act="cyclego">Zyklus ${cy + 1} starten</button>`;
   showSheet();
 }
 function openExDetail(name) {
@@ -305,7 +351,7 @@ function openExDetail(name) {
     `<polyline fill="none" stroke="var(--gold)" stroke-width="2" points="${ws.map((w) => X(w) + "," + Y(e.weeks[w].kg)).join(" ")}"/>` +
     ws.map((w) => `<circle cx="${X(w)}" cy="${Y(e.weeks[w].kg)}" r="3.5" fill="var(--gold2)"/>`).join("");
   g += `<text x="${px}" y="${Hd - 1}" fill="#8D8D93" font-size="10">W1</text><text x="${Wd - 8}" y="${Hd - 1}" fill="#8D8D93" font-size="10" text-anchor="end">W${NW}</text></svg>`;
-  $("#sheet").innerHTML = `<div class="grab"></div><h3>${nameHtml(name)}</h3><p>${esc(e.g)} · Bestwert ${fk(e.best)} kg · ${e.n} Sätze</p>${diagramm(g, { b: Wd, x: ws.map(X), t: ws.map((w) => "Woche " + w + (W(w).deload ? " · Deload" : "")), s: [{ c: "var(--gold)", n: name, y: ws.map((w) => Y(e.weeks[w].kg)), v: ws.map((w) => fk(e.weeks[w].kg) + (e.weeks[w].reps ? " × " + e.weeks[w].reps : "")) }] })}
+  $("#sheet").innerHTML = `${blattKopf(`${nameHtml(name)}`, `${esc(e.g)} · Bestwert ${fk(e.best)} kg · ${e.n} Sätze`)}${diagramm(g, { b: Wd, x: ws.map(X), t: ws.map((w) => "Woche " + w + (W(w).deload ? " · Deload" : "")), s: [{ c: "var(--gold)", n: name, y: ws.map((w) => Y(e.weeks[w].kg)), v: ws.map((w) => fk(e.weeks[w].kg) + (e.weeks[w].reps ? " × " + e.weeks[w].reps : "")) }] })}
    <div style="margin-top:8px">${ws
      .slice()
      .reverse()
@@ -314,7 +360,7 @@ function openExDetail(name) {
          `<div class="row"><div class="l">Woche ${w}${W(w).deload ? " · Deload" : ""}</div><div class="r"><b style="font-size:18px">${fk(e.weeks[w].kg)} kg</b><small>× ${esc(e.weeks[w].reps || "–")}</small></div></div>`,
      )
      .join("")}</div>
-   ${locModeRow(name) ? `<div class="exdloc">${locModeRow(name)}</div>` : ""}<button class="btn" data-act="close">Schließen</button>`;
+   ${locModeRow(name) ? `<div class="exdloc">${locModeRow(name)}</div>` : ""}`;
   ui.exd = name;
   ui.exdOpen = true;
   showSheet();
@@ -324,7 +370,7 @@ function openSessDetail(w, d) {
   const s = st.sess[w + "|" + d],
     dt = sessDate(w, d),
     fv = st.form[w + "|" + d];
-  let h = `<div class="grab"></div><h3>${esc(day.pull ? "Pull" : day.split ? "Push" : day.tag)} · Woche ${w}</h3><p>${dt ? dt.toLocaleDateString("de-DE", { weekday: "long", day: "2-digit", month: "long" }) : ""}${s && s.e ? " · " + fmtDur(new Date(s.e) - new Date(s.s)) : ""}${fv ? " · Form " + fv : ""}</p>`;
+  let h = `${blattKopf(`${esc(day.pull ? "Pull" : day.split ? "Push" : day.tag)} · Woche ${w}`, `${dt ? dt.toLocaleDateString("de-DE", { weekday: "long", day: "2-digit", month: "long" }) : ""}${s && s.e ? " · " + fmtDur(sessDauer(s)) : ""}${fv ? " · Form " + fv : ""}`)}`;
   day.slots.forEach((sl) => {
     const L = getLog(w, d, sl.id);
     if (!L || !L.sets.some((z) => z.ok)) return;
@@ -335,7 +381,7 @@ function openSessDetail(w, d) {
   });
   const nt = st.notes[w + "|" + d];
   if (nt) h += `<p style="margin-top:12px;color:var(--silver)">✎ ${esc(nt)}</p>`;
-  h += `<button class="btn gold" data-jump="${w}|${d}">Zur Einheit springen</button><button class="btn" data-act="close">Schließen</button>`;
+  h += `<button class="btn gold" data-jump="${w}|${d}">Zur Einheit springen</button>`;
   $("#sheet").innerHTML = h;
   showSheet();
 }
@@ -359,13 +405,14 @@ function openMore(sid) {
     ${wahl("Priorität", "priosel", [[1, "1 · immer"], [2, "2 · mittel"], [3, "3 · zuerst weg"]], p)}
     </div>
     <div class="karte">
-    ${main && sid !== VARIANTE ? "" : zeile("swap", "Übung tauschen")}
+    ${zeile("swap", "Übung tauschen")}
     ${zeile("hint", "Hinweise")}
-    ${main ? "" : zeile("opt", "Einstellungen")}
+    ${main || slot.ersatz ? "" : zeile("opt", "Einstellungen")}
     </div>
     <div class="karte">
+    ${slot.ersatz || st.tausch[w + "|" + sid] ? `<button class="btn" data-tauschweg="${slot.ersatz || sid}">Zurück zu ${esc(nameText(slot.ersatz ? D.MAIN[slot.lift] : exNameDauer(slot, w) || slot.ex))}</button>` : ""}
     <button class="btn" data-skip="${sid}">Heute überspringen</button>
-    ${main || slot.fest ? "" : `<button class="btn danger" data-del="ex|${sid}">Ab Woche ${w} entfernen</button>`}
+    ${main || slot.fest ? "" : `<button class="btn danger" data-del="ex|${sid}">${slot.nur ? "Entfernen" : `Ab Woche ${w} entfernen`}</button>`}
     </div>`);
 }
 

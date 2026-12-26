@@ -111,6 +111,24 @@ function aufSchema4(s) {
   s.rirAlt = letzte ? { cy: s.cycle, w: letzte + 1 } : null;
 }
 
+/**
+ * Bis 12.26.17 verschwand im Ganzkörper alles, was man dort hinzufügte, wurde aber trotzdem gespeichert – und wäre
+ * ab der nächsten Woche mehrfach am normalen Tag aufgetaucht. Diese nie gezeigten, nie trainierten Einträge fallen weg.
+ * Erkannt am Zeitpunkt in der Kennung: angelegt am Tag des Ganzkörpertrainings, für genau diese Woche.
+ */
+function raeumeGanzkoerper(s) {
+  const tag = (t) => iso(new Date(t));
+  for (const d in s.extra)
+    s.extra[d] = s.extra[d].filter((x) => {
+      const w = x.from,
+        se = s.sess[w + "|" + d];
+      if (!w || x.nur || s.wmerge[w] !== +d || !se || !se.s || tag(se.s) !== tag(parseInt(String(x.id).slice(1), 36))) return true;
+      if (Object.keys(s.log).some((k) => k.endsWith("|" + x.id))) return true;
+      for (const o in s.extraSwaps) delete s.extraSwaps[o][x.id];
+      return false;
+    });
+}
+
 /** Macht aus einem beliebigen gespeicherten Stand (auch sehr alten Sicherungen) einen vollständigen aktuellen Zustand. */
 function normalize(raw) {
   raw = raw && typeof raw === "object" ? raw : {};
@@ -126,6 +144,7 @@ function normalize(raw) {
   if (schema < 3) aufSchema3(s);
   if (schema < 4) aufSchema4(s);
   if (!s.onboarded && Object.keys(s.log).some((k) => s.log[k].sets.some((z) => z.ok))) s.onboarded = true;
+  raeumeGanzkoerper(s);
   s.schema = SCHEMA;
   return s;
 }
@@ -156,6 +175,10 @@ const GESCHUETZT = [
   "repMax",
 ];
 function pruefeUmwandlung(raw, s) {
+  if (raw.extra && raw.wmerge && raw.sess && raw.log) {
+    raw = JSON.parse(JSON.stringify({ extraSwaps: {}, ...raw }));
+    raeumeGanzkoerper(raw);
+  }
   const fehler = [];
   const gleich = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   const rlog = raw.log || {};
@@ -256,7 +279,7 @@ function importiere(text) {
   } catch (e) {
     return false;
   }
-  if (!d || typeof d !== "object" || !d.set || !d.log) return false;
+  if (!d || typeof d !== "object" || !d.set || !d.log || (d.schema || 1) > SCHEMA) return false;
   uebernimm(d);
   flush();
   return true;
@@ -295,6 +318,7 @@ function clearTraining() {
   st.wmerge = {};
   st.prioWahl = {};
   st.comeback = {};
+  st.tausch = {};
 }
 
 /* ==========================================================================

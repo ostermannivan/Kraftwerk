@@ -118,7 +118,7 @@ function vGoals() {
 function zielBlatt(l) {
   const n = HAUPT.find((x) => x[0] === l)[1],
     g = goalInfo(l);
-  let h = `<div class="grab"></div><h3>${n}</h3><p>Aktuell ≈ ${f1(g.cur)} kg${g.goal ? ` · Ziel ${fk(g.goal)} kg` : ""}</p>`;
+  let h = `${blattKopf(`${n}`, `Aktuell ≈ ${f1(g.cur)} kg${g.goal ? ` · Ziel ${fk(g.goal)} kg` : ""}`)}`;
   const zeile = (a, b, c = "") => `<div class="row"><div class="l">${a}${c ? `<small>${c}</small>` : ""}</div><div class="r"><span class="wert">${b}</span></div></div>`;
   if (g.perWk != null) h += zeile("Tempo bisher", `${(g.perWk >= 0 ? "+" : "") + f1(g.perWk)} kg/Woche`) + zeile(`Prognose Ende W${NW}`, `${f1(g.fcEnd)} kg`);
   else h += `<p>Die Prognose wird ab 3 Wochen mit Topset aussagekräftig.</p>`;
@@ -132,11 +132,11 @@ function zielBlatt(l) {
       <p style="margin-top:12px">${l === "kh" ? "Außerdem: UK2 jede Woche machen – Kreuzheben nur alle zwei Wochen reicht für dieses Ziel kaum." : l === "kb" ? "Außerdem: an UK2 die Variante nach dem Kreuzheben konsequent mitnehmen – das ist deine zweite Kniebeuge-Einheit." : "Außerdem: Trizeps-Assistenz schwer halten, das pausierte Bankdrücken nicht auslassen."}</p>`;
     }
   } else if (g.goal) h += `<p class="gain">Ziel erreicht – Zeit für ein neues.</p>`;
-  return h + `<p class="small">Bis ≈ 0,25 % pro Woche gilt als realistisch, bis 0,5 % als ambitioniert. Je stärker du wirst, desto langsamer geht es – das ist normal.</p><button class="btn" data-act="close">Schließen</button>`;
+  return h + `<p class="small">Bis ≈ 0,25 % pro Woche gilt als realistisch, bis 0,5 % als ambitioniert. Je stärker du wirst, desto langsamer geht es – das ist normal.</p>`;
 }
 function kalibBlatt() {
   const res = calibResults();
-  let h = `<div class="grab"></div><h3>RIR-Kalibrierung</h3><p>In den Peak-Wochen 4, 9 und 14 machst du den letzten Backoff-Satz als Maximal-Satz. Die App vergleicht ihn mit deiner RIR-Angabe im Topset.</p>`;
+  let h = `${blattKopf(`RIR-Kalibrierung`, `In den Peak-Wochen 4, 9 und 14 machst du den letzten Backoff-Satz als Maximal-Satz. Die App vergleicht ihn mit deiner RIR-Angabe im Topset.`)}`;
   res
     .slice()
     .sort((a, b) => b.w - a.w)
@@ -149,7 +149,7 @@ function kalibBlatt() {
             : ["passt", "Deine Schätzung ist gut kalibriert.", "gain"];
       h += `<div class="goal"><div class="gh"><b>${x.n} · W${x.w}</b><span class="${v[2]}">${v[0]}</span></div><div class="glines"><div>Backoff ${fk(x.kg)} kg: erwartet ≈ ${x.pred} Wdh., geschafft <b>${x.act}</b> (${x.diff >= 0 ? "+" : "−"}${Math.abs(x.diff)})</div><div class="muted">${v[1]}</div></div></div>`;
     });
-  return h + `<p class="small">Aussagekräftig nur, wenn der letzte Backoff-Satz wirklich bis ans Limit ging.</p><button class="btn" data-act="close">Schließen</button>`;
+  return h + `<p class="small">Aussagekräftig nur, wenn der letzte Backoff-Satz wirklich bis ans Limit ging.</p>`;
 }
 /** Total aus den drei Hauptübungen (ohne Eintrag: Start-1RM), Körpergewicht und DOTS-Punkte. */
 function kraftTotal() {
@@ -172,21 +172,20 @@ function vRec() {
   return h + `<div class="sec"><h3>Verlauf</h3><div class="diakarte">${chartE1()}</div></div>`;
 }
 function zusatzBlatt() {
-  let h = `<div class="grab"></div><h3>Zusatz-Rekorde</h3><p>e1RM aus dem besten Satz. Übungen wählst du in den Einstellungen unter Training.</p>`;
+  let h = `${blattKopf(`Zusatz-Rekorde`, `e1RM aus dem besten Satz. Übungen wählst du in den Einstellungen unter Training.`)}`;
   st.set.tracked.forEach((n) => {
     const b = bestTracked(n),
       alt = bestTrackedFrueher(n);
     h += `<div class="row"><div class="l">${nameHtml(n)}<small>${b ? `${f1(b.kg)} kg × ${b.reps} @ RIR ${fk(b.rir)} · W${b.w}` : "noch keine Einträge"}${alt ? ` · Zyklus ${alt.cy}: ${f1(alt.e)}` : ""}</small></div><div class="r"><b>${b ? f1(b.e) : "–"}</b><small>${b ? `<span class="${b.e - b.first >= 0 ? "gain" : "neg"}">${(b.e - b.first >= 0 ? "+" : "") + f1(b.e - b.first)} kg</span> seit erster Messung` : "e1RM in kg"}</small></div></div>`;
   });
-  return h + `<button class="btn" data-act="close">Schließen</button>`;
+  return h + ``;
 }
 function totalBlatt() {
   const { total, bw, dots } = kraftTotal();
-  return `<div class="grab"></div><h3>Total & Relativkraft</h3>
+  return `${blattKopf(`Total & Relativkraft`, ``)}
    <div class="row"><div class="l">Total<small>Kniebeuge + Bankdrücken + Kreuzheben (ohne Eintrag: Start-1RM)</small></div><div class="r"><b>${f1(total)}</b><small>kg</small></div></div>
    <div class="row"><div class="l">Total ÷ Körpergewicht<small>${bw ? "bei " + f1(bw) + " kg" : "Körpergewicht unter Einstellungen eintragen"}</small></div><div class="r"><b>${bw ? (total / bw).toLocaleString("de-DE", { maximumFractionDigits: 2 }) : "–"}</b><small>× Körpergewicht</small></div></div>
-   <div class="row"><div class="l">DOTS-Punkte<small>Vergleichswert über Gewichtsklassen hinweg</small></div><div class="r"><b>${dots ? Math.round(dots) : "–"}</b><small>Punkte</small></div></div>
-   <button class="btn" data-act="close">Schließen</button>`;
+   <div class="row"><div class="l">DOTS-Punkte<small>Vergleichswert über Gewichtsklassen hinweg</small></div><div class="r"><b>${dots ? Math.round(dots) : "–"}</b><small>Punkte</small></div></div>`;
 }
 /**
  * Diagramm zum Antippen: Der Finger wählt den nächsten Messpunkt, darüber stehen Zeitpunkt und Werte (wie in Apple Health).
