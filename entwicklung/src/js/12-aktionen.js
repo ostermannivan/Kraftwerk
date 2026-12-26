@@ -568,21 +568,11 @@ const KLICK = {
 
 
 
-  psec(t, v) {
-    const [sid, sec] = v.split("|"),
-      c = st.cfg[sid] || {};
-    if (sec === "plan") delete c.ps;
-    else c.ps = +sec;
-    st.cfg[sid] = c;
-    save();
-    closeSheet();
-    render();
-  },
   setn(t, v) {
     const sid = sheetSid();
     st.cfg[sid] = Object.assign(st.cfg[sid] || {}, { n: +v });
     save();
-    openSwap(sid);
+    openAnpassen(sid);
     render();
   },
   ss() {
@@ -591,21 +581,15 @@ const KLICK = {
     c.ss = !c.ss;
     st.cfg[sid] = c;
     save();
-    openSwap(sid);
+    openAnpassen(sid);
     render();
   },
   move(t, v) {
     const sid = sheetSid(),
-      day = DAYS[ui.d];
-    const ids = day.slots.filter((s) => !s.t && !s.fest).map((s) => s.id);
-    const i = ids.indexOf(sid),
-      j = i + +v;
-    if (i < 0 || j < 0 || j >= ids.length) return;
-    [ids[i], ids[j]] = [ids[j], ids[i]];
-    st.order[day.okey] = ids;
-    save();
+      i = bloecke(ui.d).findIndex((b) => b.some((s) => s.id === sid));
+    if (!verschiebeBlock(ui.d, i, i + +v)) return;
     render();
-    openSwap(sid);
+    openAnpassen(sid);
     toast(+v < 0 ? "Nach oben verschoben" : "Nach unten verschoben");
   },
   pick(t, name) {
@@ -674,22 +658,18 @@ const KLICK = {
   more(t, sid) {
     openMore(sid);
   },
-  ctx(t, v) {
+  /** Schritt im Mehr-Menü: eine Seite weiter (Hinweise, Tauschen, Einstellungen) oder zurück zum Menü. */
+  blatt(t, v) {
     const [a, sid] = v.split("|");
-    closeSheet();
-    setTimeout(() => {
-      if (a === "swap") openSwap(sid);
-      else if (a === "hint") openHints(sid);
-      else if (a === "pause") openPause(sid);
-      else if (a === "add") KLICK.addset(t, sid);
-      else if (a === "plan") applySwap(sid, slotFor(ui.d, sid).ex);
-      else if (a === "sub") satzWeniger(sid);
-      else if (a === "prio") prioWeiter(sid);
-      else if (a === "skip") {
-        skipExercise(sid);
-        render();
-      } else if (a === "del") removeExercise(sid);
-    }, 120);
+    if (a === "menu") blattWechsel(() => openMore(sid), -1);
+    else blattWechsel(() => ({ hint: openHints, swap: openSwap, opt: openAnpassen })[a](sid), 1);
+  },
+  /** „−“ und „+“ im Mehr-Menü: Sätze nur in dieser Woche. */
+  satz(t, v) {
+    const [a, sid] = v.split("|");
+    if (a === "mehr") KLICK.addset(t, sid);
+    else satzWeniger(sid);
+    openMore(sid);
   },
 
   /* --- Block-Feedback, Ziele, Volumen --- */
@@ -852,6 +832,18 @@ const EINGABE = {
 
 /** Auswahlfelder: data-Attribut → Aktion(Feld, Wert des Attributs). */
 const AUSWAHL = {
+  pausesel(t, sid) {
+    const c = (st.cfg[sid] = st.cfg[sid] || {});
+    if (t.value === "plan") delete c.ps;
+    else c.ps = +t.value;
+    save();
+    render();
+  },
+  priosel(t, sid) {
+    st.prio[sid] = +t.value;
+    save();
+    render();
+  },
   locmode(t, name) {
     if (t.value === "split") st.locMode[name] = "split";
     else delete st.locMode[name];
@@ -859,7 +851,7 @@ const AUSWAHL = {
     render();
     toast(t.value === "split" ? "Studio wird getrennt geführt" : "Homegym & Studio teilen sich die Gewichte");
     if (ui.exdOpen) openExDetail(canon(ui.exd));
-    else if (ui.sheetCtx && ui.sheetCtx[0] === "swap" && $("#sheet").classList.contains("show")) openSwap(sheetSid());
+    else if ($("#sheet").classList.contains("show")) openAnpassen(sheetSid());
   },
   grpsel(t, name) {
     const g = t.value,

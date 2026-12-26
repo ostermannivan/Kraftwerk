@@ -1,13 +1,5 @@
 /* ---------- Satz abhaken, Vorausfüllen, Übungen und Orte ---------- */
 /** Priorität einer Übung eine Stufe weiter (1 → 2 → 3 → 1), gilt für alle Wochen. */
-function prioWeiter(sid) {
-    const s = slotFor(ui.d, sid),
-    p = (prioOf(s) % 3) + 1;
-  st.prio[sid] = p;
-  save();
-  render();
-  toast(`${exName(s, ui.w)}: Priorität ${p} – gilt für alle Wochen`);
-}
 /** Einen Satz weniger (nicht, wenn der letzte schon abgehakt ist). */
 function satzWeniger(sid) {
     const r = rx(slotFor(ui.d, sid), ui.w);
@@ -453,23 +445,14 @@ async function doExport() {
   if (ui.tab === "train") render();
 }
 /* ---------- Kleine Blätter, die direkt aus der Bedienung geöffnet werden ---------- */
-function openPause(sid) {
-  const sl = slotFor(ui.d, sid),
-    cur = slotPause(sl),
-    c = st.cfg[sid] || {};
-  openSheet(`<div class="grab"></div><h3>Pause</h3><p>${esc(exName(sl, ui.w))} · gilt für alle Wochen</p>
-     <div class="pausepick">${[60, 90, 120, 150, 180, 210, 240, 300].map((s) => `<button class="fp ${s === cur ? "on" : ""}" data-psec="${sid}|${s}"><b>${mmss(s)}</b><span>min</span></button>`).join("")}</div>
-     ${c.ps != null ? `<button class="btn" data-psec="${sid}|plan">Wie im Plan (${esc(sl.p)})</button>` : ""}<button class="btn" data-act="close">Fertig</button>`);
-}
 function openHints(sid) {
   const sl = slotFor(ui.d, sid),
     nm = exName(sl, ui.w),
     hk = noteKey(nm, ui.w, ui.d);
-  openSheet(`<div class="grab"></div><h3>Hinweise</h3><p>${esc(nm)}${hk !== nm ? " · " + esc(studioName(locOf(ui.w, ui.d))) : ""} – Technik und eigene Notizen, jede Zeile erscheint mit ↳ unter der Übung.</p>
-     <textarea class="exnotein" rows="5" data-hintedit="${esc(hk)}" placeholder="z. B. Sitz Stufe 8 · Griffbreite · Technik-Fokus …">${esc(hintText(nm, ui.w, ui.d))}</textarea>
-     ${st.hints[hk] != null ? `<button class="btn" data-hintreset="${esc(hk)}">Standard-Hinweis wiederherstellen</button>` : ""}
-     <button class="btn" data-skip="${sid}">Heute überspringen</button>
-     <button class="btn" data-act="close">Fertig</button>`);
+  openSheet(`${blattKopf("Hinweise", nameHtml(nm) + (hk !== nm ? " · " + esc(studioName(locOf(ui.w, ui.d))) : ""), sid)}
+     <div class="karte"><textarea class="exnotein" rows="6" data-hintedit="${esc(hk)}" placeholder="z. B. Sitz Stufe 8 · Griffbreite · Technik-Fokus …">${esc(hintText(nm, ui.w, ui.d))}</textarea>
+     ${st.hints[hk] != null ? `<button class="btn" data-hintreset="${esc(hk)}">Standard-Hinweis wiederherstellen</button>` : ""}</div>
+     <p class="fuss">Technik und eigene Notizen. Jede Zeile steht einzeln unter der Übung.</p>`);
 }
 function openStartForm() {
   openSheet(`<div class="grab"></div><h3>Wie fühlst du dich heute?</h3><p>Schlaf und Energie</p>

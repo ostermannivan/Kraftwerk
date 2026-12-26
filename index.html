@@ -124,7 +124,6 @@ input, textarea, select{ font:inherit; color:var(--text); }
 .chip.x{ min-width:34px; padding:0 10px; color:var(--muted); }
 .chip.end{ background:var(--fill); color:var(--text); font-weight:600; }
 .frow2{ display:flex; justify-content:space-between; align-items:center; margin-top:12px; font-size:var(--fs-xl); }
-.setsel{ display:flex; gap:8px; margin:6px 0 14px; }
 /* Segment-Umschalter wie UISegmentedControl (iOS 26: Kapsel) */
 .seg{ display:grid; grid-template-columns:repeat(4,1fr); background:var(--fill); border-radius:var(--kapsel); padding:3px; margin:6px 0 18px; }
 .seg button{ height:32px; border-radius:var(--kapsel); font-size:var(--fs-sm); font-weight:500; color:var(--text); }
@@ -153,7 +152,6 @@ input, textarea, select{ font:inherit; color:var(--text); }
 .fp.low b{ color:var(--bronze); }
 .fp.on{ background:var(--gold-bg); box-shadow:inset 0 0 0 1.5px var(--gold); }
 .fp.on b{ color:var(--gold2); }
-.pausepick{ display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin:6px 0 10px; }
 .newrow{ display:flex; gap:8px; margin:8px 0; }
 .newrow button{ flex:0 0 auto; }
 .newrow input{ flex:1; min-width:0; height:40px; border-radius:var(--r1); border:0; background:var(--inbg); color:var(--text); padding:0 12px; font-size:var(--fs-xl); }
@@ -639,7 +637,51 @@ body.scrolled .runhead .pfu{ opacity:1; }
 .sskopf{ font-size:var(--fs-sm); font-weight:600; color:var(--steel); margin-bottom:6px; }
 .ss2 .exhead + .exhead{ margin-top:12px; padding-top:12px; border-top:.5px solid var(--hair); }
 .ss2 .exhead .kind{ display:none; }
-/* Mehr-Menü wie ein iOS-Kontextmenü: Symbol rechts, Text links */
+/* Blätter mit Gruppen wie in den iOS-Einstellungen (Mehr-Menü der Übung und seine Unterseiten) */
+.blattkopf{ display:flex; align-items:center; gap:12px; margin:0 0 16px; }
+.blattkopf > div{ flex:1; min-width:0; }
+.blattkopf h3{ font-size:20px; line-height:1.2; }
+.blattkopf p{ margin:2px 0 0; font-size:var(--fs-sm); }
+.blattkopf p .nz small, .blattkopf p .nz span{ font-size:inherit; }
+.rund{ position:relative; width:30px; height:30px; border-radius:50%; background:var(--fill); color:var(--muted); display:flex; align-items:center; justify-content:center; flex:0 0 auto; }
+.rund::after{ content:""; position:absolute; inset:-7px; }
+.rund svg{ width:12px; height:12px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+.rund svg[viewBox="0 0 12 20"]{ width:9px; height:15px; margin-left:-2px; stroke-width:2.6; color:var(--gold); }
+.rund:active{ opacity:.5; }
+.sheet .karte{ background:var(--s2); margin:0 0 16px; }
+.sheet .karte .frow{ display:flex; width:100%; justify-content:space-between; align-items:center; gap:12px; padding:6px 0; min-height:50px; font-size:var(--fs-xl); text-align:left; }
+.sheet .karte .frow span{ min-width:0; }
+.sheet .karte .frow small{ display:block; font-size:var(--fs-sm); color:var(--muted); margin-top:1px; }
+.sheet .karte button.frow:active, .sheet .karte .btn:active{ opacity:.5; }
+.sheet .karte .btn{ min-height:50px; font-size:var(--fs-xl); }
+.sheet .karte .chev{ color:#6A6A70; display:flex; }
+.sheet .karte .chev svg{ width:9px; height:15px; fill:none; stroke:currentColor; stroke-width:2.2; stroke-linecap:round; stroke-linejoin:round; }
+.sheet .karte .frow.sel select{ background-color:transparent; background-position:right 0 center; padding:0 18px 0 0; color:var(--muted); text-align:right; text-align-last:right; max-width:64%; height:40px; }
+.sheet .karte .frow.name input{ flex:1; border:0; border-radius:0; padding:0; min-width:0; height:40px; font-size:var(--fs-xl); }
+.sheet .karte .frow.name .linkbtn{ width:auto; margin:0; padding:8px 0; color:var(--gold); flex:0 0 auto; }
+.sheet .karte .exnotein{ display:block; background:none; padding:12px 0; }
+.sheet .fuss{ margin:-8px 16px 16px; font-size:var(--fs-sm); }
+.sheet .fuss.oben{ margin:0 0 8px; }
+.schritte{ display:flex; align-items:center; background:var(--fill); border-radius:var(--r1); flex:0 0 auto; }
+.schritte button{ width:46px; height:34px; display:flex; align-items:center; justify-content:center; position:relative; color:var(--text); }
+.schritte button::after{ content:""; position:absolute; inset:-6px 0; }
+.schritte button:disabled{ opacity:.3; }
+.schritte button:active{ opacity:.5; }
+.schritte svg{ width:20px; height:20px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+.schritte b{ min-width:26px; text-align:center; font-family:var(--rund); font-weight:600; font-variant-numeric:tabular-nums; }
+/* Übungen verschieben: kompakte Liste über dem abgedunkelten Training */
+.exhead, .sskopf, .sethead, section.ex{ -webkit-touch-callout:none; }
+.exhead, .sskopf, .sethead{ -webkit-user-select:none; user-select:none; }
+#ordnen{ position:fixed; inset:0; z-index:45; overflow:hidden; background:rgba(0,0,0,.62); -webkit-backdrop-filter:blur(20px); backdrop-filter:blur(20px); opacity:0; transition:opacity .2s ease; pointer-events:none; }
+#ordnen.an{ opacity:1; }
+.orow{ position:absolute; top:0; left:max(var(--rand), calc((100vw - var(--maxw)) / 2 + var(--rand))); right:max(var(--rand), calc((100vw - var(--maxw)) / 2 + var(--rand))); height:60px; display:flex; align-items:center; gap:12px; padding:0 16px; border-radius:var(--r3); background:var(--s1); will-change:transform; }
+.orow > div{ flex:1; min-width:0; }
+.orow b{ display:block; font-size:var(--fs-l); font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.orow > div > small{ display:block; margin-top:1px; font-size:var(--fs-sm); color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.orow svg{ width:22px; height:22px; flex:0 0 auto; fill:none; stroke:var(--dim); stroke-width:2; stroke-linecap:round; }
+.orow.zug{ z-index:2; background:var(--s3); box-shadow:0 12px 32px rgba(0,0,0,.5); }
+.orow.zug svg{ stroke:var(--silver); }
+/* Auswahlzeilen mit Symbol (nach einer Pause) */
 .mitem{ display:flex; align-items:center; gap:14px; width:100%; padding:10px 2px; text-align:left; min-height:52px; border-bottom:.5px solid var(--line); }
 .mitem:last-of-type{ border-bottom:0; }
 .mitem .mi{ order:2; margin-left:auto; width:28px; height:28px; border-radius:0; background:none; color:var(--text); font-size:18px; display:flex; align-items:center; justify-content:center; flex:0 0 auto; }
@@ -647,7 +689,6 @@ body.scrolled .runhead .pfu{ opacity:1; }
 .mitem .mt{ display:flex; flex-direction:column; min-width:0; }
 .mitem .mt b{ font-weight:400; font-size:var(--fs-xl); color:var(--text); }
 .mitem .mt small{ font-size:var(--fs-sm); color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-.mitem.red .mt b, .mitem.red .mi{ color:var(--red); }
 .mitem:active{ background:rgba(255,255,255,.06); border-radius:var(--r2); }
 .rirpick{ display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:8px; margin:14px 0 10px; }
 .rirpick button{ height:50px; border-radius:var(--r2); background:var(--fill); font-family:var(--rund); font-weight:600; font-size:19px; color:var(--text); font-variant-numeric:tabular-nums; }
@@ -1834,7 +1875,7 @@ const KEY_KOPIE = "kraftwerk.v1.vor-11.26.2"; // Kopie des Zustands vor der Umwa
 const KEY_KOPIE3 = "kraftwerk.v1.vor-12.26.2"; // … und vor der Umwandlung von Datenformat 2 auf 3
 const KEY_KOPIE4 = "kraftwerk.v1.vor-12.26.3"; // … und von Datenformat 3 auf 4
 const KEY_DEFEKT = "kraftwerk.v1.defekt"; // nicht lesbarer Speicherinhalt wird hierhin gerettet
-const APPVER = "12.26.16";
+const APPVER = "12.26.17";
 const SCHEMA = 4; // Datenformat: 1 = bis 11.26.1, 2 = ab 11.26.2, 3 = ab 12.26.2 (ohne leere Einträge), 4 = ab 12.26.3 (RIR höchstens 3)
 
 function iso(d) {
@@ -2359,14 +2400,15 @@ function daysFor(w) {
     "|" +
     (varianteName(w) || "");
   if (_dc[key]) return _dc[key];
+  // Eigene Reihenfolge des Tages. Was sie nicht kennt, steht wie im Plan: Hauptübungen vorn, neue Übungen hinten.
   const ord = (key, list) => {
     const o = st.order[key];
     if (!o) return list;
-    return [...list].sort((a, b) => {
-      const ia = o.indexOf(a.id),
-        ib = o.indexOf(b.id);
-      return (ia < 0 ? 999 : ia) - (ib < 0 ? 999 : ib);
-    });
+    const rang = (s) => {
+      const i = o.indexOf(s.id);
+      return i >= 0 ? i : s.t || s.fest ? -1 : 999;
+    };
+    return [...list].sort((a, b) => rang(a) - rang(b));
   };
   const eigene = (i, stu) => extraFuer(w, i, stu);
   const out = BASE_DAYS.slice(0, 4).map((b, i) => {
@@ -2380,7 +2422,7 @@ function daysFor(w) {
       optional: b.optional,
       split: sp === i,
       studio: stu,
-      slots: [...b.main.map((s) => varianteFuer(s, w)), ...ord(okey, [...(sp === i ? b.push : stu ? b.studio : b.mix), ...eigene(i, stu)])],
+      slots: ord(okey, [...b.main.map((s) => varianteFuer(s, w)), ...(sp === i ? b.push : stu ? b.studio : b.mix), ...eigene(i, stu)]),
     };
   });
   if (sp === 0 || sp === 2) {
@@ -2405,26 +2447,28 @@ function varianteName(w) {
 }
 /**
  * Getauscht läuft der Platz wie eine Grundübung: Gewicht aus dem letzten Mal statt aus dem Kniebeuge-1RM, Steigerung über
- * die Wiederholungen. Der Platz bleibt derselbe (fest: immer dabei, feste Stelle nach dem Kreuzheben).
+ * die Wiederholungen. Der Platz bleibt derselbe (fest: immer dabei).
  */
 function varianteFuer(s, w) {
   if (s.id !== VARIANTE || !varianteName(w)) return s;
   return { id: s.id, art: s.art, g: s.g, ex: s.ex, n: 3, rt: "G", p: s.p, fest: true };
 }
 /**
- * Ganzkörper aus Tag a und a+1 bei wenig Zeit: beide Hauptübungen mit allen Pflichtsätzen, dazu Grundübungen (Priorität 1–2)
+ * Ganzkörper aus Tag a und a+1 bei wenig Zeit: zuerst Kniebeuge oder Kreuzheben, dann Bankdrücken (normal oder pausiert),
+ * jeweils mit allen Pflichtsätzen, danach die Kniebeuge-Variante, falls sie dazugehört. Dazu Grundübungen (Priorität 1–2)
  * beider Tage im Wechsel, zuerst mit je 2 Sätzen, bei Luft bis zur Satzzahl eines normalen Trainings mit ihren vollen Sätzen.
  * Isolation, Optionales und die Zusatzsätze entfallen. Für Studio und Homegym jeweils aus der passenden Übungsliste.
  */
 function ganzkoerper(w, a, stu) {
   const teile = [a, a + 1].map((i) => {
     const b = BASE_DAYS[i];
-    return { main: b.main.filter((x) => !x.opt).map((x) => varianteFuer(x, w)), rest: [...(stu ? b.studio : b.mix), ...extraFuer(w, i, stu)].filter((x) => !x.opt) };
+    return { main: b.main.filter((x) => !x.opt).map((x) => varianteFuer(x, w)), rest: [...(stu ? b.studio : b.mix), ...extraFuer(w, i, stu)].filter((x) => !x.opt && exName(x, w) != null) };
   });
   const satz = (x) => rx(x, w).sets;
   const normal = teile.map((t) => [...t.main, ...t.rest].reduce((n, x) => n + satz(x), 0));
   const ziel = Math.round((normal[0] + normal[1]) / 2);
-  const out = [...teile[0].main, ...teile[1].main].map((x) => ({ ...x, gk: true }));
+  const stelle = (x) => (x.id === VARIANTE ? 2 : ["kb", "kh"].includes(x.lift) ? 0 : 1);
+  const out = [...teile[0].main, ...teile[1].main].sort((x, y) => stelle(x) - stelle(y)).map((x) => ({ ...x, gk: true }));
   let n = out.reduce((k, x) => k + satz(x), 0);
   const pool = [];
   const g = teile.map((t) => t.rest.filter((x) => prioOf(x) <= 2));
@@ -2843,6 +2887,48 @@ function ssInfo(slot, d) {
   const me = (st.cfg[slot.id] || {}).ss && nx && !nx.t;
   const prev = pv && !pv.t && (st.cfg[pv.id] || {}).ss;
   return me ? { pos: 1, other: nx } : prev ? { pos: 2, other: pv } : null;
+}
+/**
+ * Die sichtbaren Übungen eines Tages in Blöcken, die man als Ganzes verschiebt: Hauptübung mit ihren Backoffs, Supersatz,
+ * einzelne Übung.
+ */
+function bloecke(d) {
+  const out = [];
+  let paar = null;
+  visSlots(d).forEach((s) => {
+    const vor = out[out.length - 1],
+      letzter = vor && vor[vor.length - 1];
+    if (paar === s || (s.t && letzter && letzter.t && letzter.lift === s.lift)) {
+      vor.push(s);
+      paar = null;
+      return;
+    }
+    const ss = s.t ? null : ssInfo(s, d);
+    paar = ss && ss.pos === 1 ? ss.other : null;
+    out.push([s]);
+  });
+  return out;
+}
+/** Setzt den Block an Stelle von auf Stelle nach und merkt sich die Reihenfolge des Tages. Ausgeblendete behalten ihre Nachbarn. */
+function verschiebeBlock(d, von, nach) {
+  const day = DAYS[d],
+    bl = bloecke(d);
+  if (von === nach || !bl[von] || !bl[nach]) return false;
+  const paare = new Set(bl.filter((b) => b.length === 2 && !b[0].t).map((b) => b[0].id));
+  const zug = bl[von].map((s) => s.id),
+    ids = day.slots.map((s) => s.id).filter((id) => !zug.includes(id));
+  const ziel = bl[nach].map((s) => s.id);
+  ids.splice(nach < von ? ids.indexOf(ziel[0]) : ids.indexOf(ziel[ziel.length - 1]) + 1, 0, ...zug);
+  st.order[day.okey] = ids;
+  buildDays();
+  // Wer vorher keinen Supersatz-Partner hatte, bekommt durch das Verschieben nicht plötzlich einen
+  if (!day.gk)
+    visSlots(d).forEach((s) => {
+      const c = st.cfg[s.id];
+      if (c && c.ss && !paare.has(s.id)) c.ss = false;
+    });
+  save();
+  return true;
 }
 const isSkipped = (w, d, sid) => !!st.skip[w + "|" + d + "|" + sid];
 
@@ -3886,7 +3972,7 @@ function vTrain() {
   if (day.pull) h += `<p class="lead small">Zusätzliche Pull-Einheit dieser Woche.</p>`;
   if (st.comeback[w] && st.comeback[w].art !== "normal")
     h += `<p class="lead small pausehinweis">${st.comeback[w].art === "einstieg" ? "Wiedereinstieg nach der Pause: Hauptübungen diese Woche leichter (mehr Reserve, Backoff −5 %)." : `Block ${W(w).block} nach der Pause neu gestartet – der Plan ist ${st.comeback[w].k} ${st.comeback[w].k === 1 ? "Woche" : "Wochen"} länger.`}</p>`;
-  if (day.gk) h += `<p class="lead small">${day.gk.map((i) => BASE_DAYS[i].tag).join(" und ")} dieser Woche zusammengelegt: beide Hauptübungen und die Grundübungen, ungefähr so viele Sätze wie ein Training.</p>`;
+  if (day.gk) h += `<p class="lead small">${day.gk.map((i) => BASE_DAYS[i].tag).join(" und ")} dieser Woche zusammengelegt: erst ${esc(D.MAIN[day.gk.includes(3) ? "kh" : "kb"].replace(/ \(.*/, ""))}, dann Bankdrücken, danach die Grundübungen.</p>`;
   const canPlace = !day.pull && !day.split && BASE_DAYS[d].studio;
   const onS = studioAn(w, d);
   if (weekDone(NW))
@@ -4001,7 +4087,7 @@ function vFeedback(nb) {
         : adj < 0
           ? "−1 Satz je Assistenzübung – Erholung geht vor."
           : "Volumen halten – passt so.";
-    h += `<div class="fbres"><b>${txt}</b>${f.a[2] === 2 ? "<br><span class='muted'>Bei deutlichen Beschwerden: betroffene Übung über ⇄ tauschen.</span>" : ""}</div>
+    h += `<div class="fbres"><b>${txt}</b>${f.a[2] === 2 ? "<br><span class='muted'>Bei deutlichen Beschwerden: betroffene Übung über „⋯“ tauschen.</span>" : ""}</div>
     <div class="fbbtns"><button class="btn gold" data-fbsend="${nb}|1">Für Block ${nb} übernehmen</button><button class="btn" data-fbsend="${nb}|0">Ohne Anpassung weiter</button></div>`;
   }
   return h + `</section>`;
@@ -4058,7 +4144,7 @@ function openPrio() {
   const zahl = (p) => DAYS[d].slots.filter((x) => zaehlt(w, d, x, p) && !(x.opt && !slotStarted(w, d, x))).length;
   $("#sheet").innerHTML = `<div class="grab"></div><h3>Schaffst du heute alle Übungen?</h3><p>Bei wenig Zeit nur die wichtigsten – der Tag gilt dann trotzdem als geschafft.</p>
    ${[3, 2, 1].map((p) => `<button class="opt ${p === wahl ? "cur" : ""}" data-pwahl="${p}"><span class="n">${PRIONAME[p]}</span><span class="h">${zahl(p)} Übungen · ca. ${dauer(w, d, p)} min</span></button>`).join("")}
-   <p class="small" style="margin-top:14px">Priorität einer Übung ändern: im Training auf P1 / P2 / P3 tippen.</p>
+   <p class="small" style="margin-top:14px">Priorität einer Übung ändern: über „⋯“ an der Übung.</p>
    <button class="btn" data-act="close">Fertig</button>`;
   showSheet();
 }
@@ -4802,7 +4888,7 @@ function locModeRow(name) {
   const b = baseOf(name);
   if (!isFree(b)) return "";
   const split = st.locMode[b] === "split";
-  return `<div class="frow sel"><span>Homegym & Studio<small>freie Gewichte</small></span><select data-locmode="${esc(b)}"><option value="shared" ${split ? "" : "selected"}>gemeinsame Gewichte</option><option value="split" ${split ? "selected" : ""}>getrennt führen</option></select></div>`;
+  return `<div class="frow sel"><span>Homegym & Studio<small>Gewichte freier Übungen</small></span><select data-locmode="${esc(b)}"><option value="shared" ${split ? "" : "selected"}>gemeinsam</option><option value="split" ${split ? "selected" : ""}>getrennt</option></select></div>`;
 }
 
 /** Link in der Übungsauswahl, der ausgeblendete Übungen des aktuellen Ortes zurückholt. */
@@ -4945,6 +5031,10 @@ function vSet() {
 const ANSICHT = { train: () => vTrain(), rec: () => vProg(), set: () => vSet() };
 let lastView = "";
 function render() {
+  if (verschiebt) {
+    verschiebt.offen = true; // nachholen, sobald die Übung losgelassen ist
+    return;
+  }
   _merk = { ex: new Map(), rx: new Map(), tag: {} };
   try {
     zeichne();
@@ -5101,12 +5191,7 @@ function openSwap(sid) {
   const d = ui.d,
     slot = slotFor(d, sid),
     w = ui.w,
-    cur = exName(slot, w),
-    c = st.cfg[sid] || {},
-    n = c.n ?? slot.n;
-  const sl = visSlots(d),
-    i = sl.indexOf(slot),
-    next = sl[i + 1] && !sl[i + 1].t ? sl[i + 1] : null;
+    cur = exName(slot, w);
   const loc = DAYS[d].studio ? "Studio" : "Homegym";
   const alle = ortsListe(slot.g, loc).filter((e) => !hidList().includes(e.n) || e.n === cur);
   // Bei der Kniebeuge-Variante stehen Übungen mit Kniebeugebewegung oben
@@ -5117,45 +5202,68 @@ function openSwap(sid) {
   // Reihenfolge: Plan, beidbeinige Kniebeugen und ihre Maschinen, Beinpressen, einbeinige Formen
   const rang = (e) => (e.n === slot.ex ? 0 : /beinpresse/i.test(e.n) ? 2 : /split|goblet|cyclist|sissy|pistol/i.test(e.n) ? 4 : isMachine(e.n) || /Multipresse/.test(e.n) ? 1 : 3);
   if (variante) list.sort((a, b) => rang(a) - rang(b));
-  const zeile = (e) => `<div class="swrap" data-sw="lib|${esc(e.n)}"><div class="swin"><button class="opt ${e.n === cur ? "cur" : ""}" data-pick="${esc(e.n)}"><span class="n">${nameHtml(e.n)}</span><span class="o">${e.n === slot.ex ? "Plan" : esc(e.o)}</span></button></div><button class="swdel" data-del="lib|${esc(e.n)}">Löschen</button></div>`;
+  const zeile = (e) => `<div class="swrap" data-sw="lib|${esc(e.n)}"><div class="swin"><button class="opt ${e.n === cur ? "cur" : ""}" data-pick="${esc(e.n)}"><span class="n">${nameHtml(e.n)}</span>${e.n === slot.ex ? `<span class="o">Plan</span>` : ""}</button></div><button class="swdel" data-del="lib|${esc(e.n)}">Löschen</button></div>`;
   const auswahl = `${list.map(zeile).join("")}${rest.length ? `<div class="addlbl">Weitere Übungen für ${esc(slot.g)}</div>${rest.map(zeile).join("")}` : ""}
    ${unhideRow()}<div class="addrow"><input id="customName" placeholder="Eigene Übung (${esc(slot.g)} · ${loc})"><button data-addcustom="1">Hinzufügen</button></div>`;
   ui.sheetCtx = ["swap", sid];
   $("#sheet").dataset.sid = sid;
-  if (slot.t) {
-    const hier = DAYS[d].studio ? studioName(studioVon(w, d)) : "Homegym";
-    $("#sheet").innerHTML = `<div class="grab"></div><h3>Übung tauschen</h3><p>Statt der pausierten Kniebeuge, ab Woche ${w} – nur für ${esc(hier)}. Getauscht richtet sich das Gewicht danach, was du beim letzten Mal geschafft hast.${loc === "Studio" ? "" : " Maschinen wie Hackenschmidt erscheinen, wenn der Tag auf Studio steht."}</p>
-     ${auswahl}<button class="btn" data-act="close">Fertig</button>`;
-    return showSheet();
-  }
-  $("#sheet").innerHTML = `<div class="grab"></div><h3>Übung anpassen</h3><p>${esc(slot.g)} · Änderungen gelten ab Woche ${w}.</p>
-   <div class="frow2"><span>Sätze (normale Woche)</span></div><div class="setsel">${[1, 2, 3, 4, 5, 6].map((v) => `<button class="chip ${v === n ? "on" : ""}" data-setn="${v}">${v}</button>`).join("")}</div>
-   ${next ? `<div class="frow2"><span>Supersatz mit „${esc(exName(next, w))}“<br><small class="muted">keine Pause dazwischen</small></span><button class="toggle ${c.ss ? "on" : ""}" data-ss="1" aria-label="Supersatz"></button></div>` : ""}
-   ${
-     MAIN_NAMES.includes(cur)
-       ? ""
-       : `<p style="margin-top:14px">Name – gilt überall, auch im Verlauf:</p><div class="addrow"><input id="renameIn" value="${esc(cur)}" autocapitalize="sentences"><button data-rename="${esc(cur)}">Umbenennen</button></div>`
-   }
+  const hier = DAYS[d].studio ? studioName(studioVon(w, d)) : "Homegym";
+  const fuss = !variante
+    ? ""
+    : `Nur für ${esc(hier)}. Getauscht richtet sich das Gewicht danach, was du beim letzten Mal geschafft hast.${loc === "Studio" ? "" : " Maschinen wie Hackenschmidt erscheinen, wenn der Tag auf Studio steht."}`;
+  openSheet(`${blattKopf("Übung tauschen", `${esc(slot.g)} · gilt ab Woche ${w}`, sid)}${fuss ? `<p class="fuss oben">${fuss}</p>` : ""}${auswahl}`);
+}
+/** Seltene Einstellungen einer Übung, die für alle Wochen gelten. */
+function openAnpassen(sid) {
+  const d = ui.d,
+    slot = slotFor(d, sid),
+    w = ui.w,
+    cur = exName(slot, w),
+    c = st.cfg[sid] || {},
+    n = c.n ?? slot.n;
+  const sl = visSlots(d),
+    next = sl[sl.indexOf(slot) + 1],
+    max = st.repMax[cur],
+    bl = bloecke(d),
+    platz = bl.findIndex((b) => b.includes(slot));
+  $("#sheet").dataset.sid = sid;
+  openSheet(`${blattKopf("Einstellungen", nameHtml(cur), sid)}
+   <div class="karte">
+   <div class="frow"><span>Sätze<small>in jeder normalen Woche</small></span>${schritte("setn", [n > 1 ? n - 1 : null, n < 6 ? n + 1 : null], n, "Satz")}</div>
+   <div class="frow sel"><span>Höchstens Wdh.${max && max.from > st.cycle ? `<small>ab Zyklus ${max.from}</small>` : ""}</span><select data-repsel="${esc(cur)}">${[0, 5, 6, 8, 10, 12, 15]
+     .map((x) => `<option value="${x}" ${(x === 0 ? !max : max && max.max === x) ? "selected" : ""}>${x || "frei"}</option>`)
+     .join("")}</select></div>
+   ${next && !next.t ? `<div class="frow"><span>Supersatz<small>mit ${esc(exName(next, w))}</small></span><button class="toggle ${c.ss ? "on" : ""}" data-ss="1" aria-label="Supersatz"></button></div>` : ""}
+   ${platz < 0 ? "" : `<div class="frow"><span>Reihenfolge<small>oder Übung gedrückt halten</small></span>${schritte("move", [platz > 0 ? -1 : null, platz < bl.length - 1 ? 1 : null], null, "Reihenfolge")}</div>`}
+   </div>
+   <div class="karte">
    <div class="frow sel"><span>Muskelgruppe</span><select data-grpsel="${esc(cur)}">${GROUPS.map((g) => `<option value="${esc(g)}" ${exPrimary(cur, slot) === g ? "selected" : ""}>${esc(g)}</option>`).join("")}</select></div>
    ${locModeRow(cur)}
-   <div class="frow sel"><span>Höchstens Wdh. pro Satz${st.repMax[cur] && st.repMax[cur].from > st.cycle ? `<small>ab Zyklus ${st.repMax[cur].from}</small>` : ""}</span><select data-repsel="${esc(cur)}">${[
-     0, 5, 6, 8, 10, 12, 15,
-   ]
-     .map((n) => {
-       const c = st.repMax[cur];
-       const on = n === 0 ? !c : c && c.max === n;
-       return `<option value="${n}" ${on ? "selected" : ""}>${n || "frei"}</option>`;
-     })
-     .join("")}</select></div>
-   ${slot.fest ? "" : `<div class="frow2"><span>Reihenfolge</span><div class="chips"><button class="chip" data-move="-1">↑ nach oben</button><button class="chip" data-move="1">↓ nach unten</button></div></div>`}
-   <p style="margin-top:14px">Hinweise zu „${esc(cur)}“ – Technik und eigene Notizen:</p>
-   <textarea class="exnotein" rows="4" data-hintedit="${esc(noteKey(cur, ui.w, ui.d))}" placeholder="Hinweise – Technik und eigene Notizen">${esc(hintText(cur, ui.w, ui.d))}</textarea>
-   <p style="margin-top:18px">Übung tauschen (${esc(slot.g)}):</p>
-   ${auswahl}
-   <button class="btn" data-skip="${sid}">Heute überspringen</button>
-   ${slot.fest ? "" : `<button class="btn danger" data-del="ex|${sid}">Übung ab Woche ${w} entfernen</button>`}
-   <button class="btn" data-act="close">Fertig</button>`;
-  showSheet();
+   ${MAIN_NAMES.includes(cur) ? "" : `<div class="frow name"><input id="renameIn" value="${esc(cur)}" autocapitalize="sentences" aria-label="Name der Übung"><button class="linkbtn" data-rename="${esc(cur)}">Umbenennen</button></div>`}
+   </div>`);
+}
+/** Kopf eines Blatts: Titel, Unterzeile, rundes Schließen-Kreuz; mit sid führt der Pfeil zurück ins Mehr-Menü der Übung. */
+const blattKopf = (titel, unter, sid) =>
+  `<div class="grab"></div><div class="blattkopf">${sid ? `<button class="rund" data-blatt="menu|${sid}" aria-label="Zurück">${PFEIL_L}</button>` : ""}<div><h3>${titel}</h3><p>${unter}</p></div><button class="rund" data-act="close" aria-label="Schließen"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M2 2l10 10M12 2L2 12"/></svg></button></div>`;
+/** Zwei Knöpfe nebeneinander wie der iOS-Stepper: „− 3 +“ oder „↑ ↓“ (ohne Zahl). null = gesperrt. */
+const schritte = (akt, [ab, auf], zahl, was) => {
+  const k = (v, name, d) => `<button data-${akt}="${v ?? ""}" ${v == null ? "disabled" : ""} aria-label="${name}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg></button>`;
+  return zahl == null
+    ? `<div class="schritte">${k(ab, was + " nach oben", "M12 19V5M6 11l6-6 6 6")}${k(auf, was + " nach unten", "M12 5v14M6 13l6 6 6-6")}</div>`
+    : `<div class="schritte">${k(ab, was + " weniger", "M6 12h12")}<b>${zahl}</b>${k(auf, was + " mehr", "M12 6v12M6 12h12")}</div>`;
+};
+/** Wechselt den Inhalt des offenen Blatts: neuer Inhalt schiebt sich herein, die Höhe fährt mit. */
+function blattWechsel(zeige, richtung) {
+  const sh = $("#sheet"),
+    alt = sh.offsetHeight;
+  sh.classList.remove("half", "full");
+  zeige();
+  sh.scrollTop = 0;
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const neu = sh.offsetHeight,
+    kurve = { duration: 320, easing: "cubic-bezier(.32,.72,0,1)" };
+  if (neu !== alt) sh.animate([{ height: alt + "px" }, { height: neu + "px" }], kurve);
+  [...sh.children].forEach((el) => el.className !== "grab" && el.animate([{ opacity: 0, transform: `translateX(${richtung * 36}px)` }, { opacity: 1, transform: "none" }], kurve));
 }
 function openAdd(g) {
   g = g || ui.addg || "Brust";
@@ -5321,30 +5429,34 @@ function openSessDetail(w, d) {
   $("#sheet").innerHTML = h;
   showSheet();
 }
-/** „⋯“ an der Übung (oder Kopf antippen / lange drücken): alles Seltene an einer Stelle. */
+/** „⋯“ an der Übung (oder Kopf antippen): oben, was man ändert, dann Unterseiten, unten Weglassen und Entfernen. */
 function openMore(sid) {
   const slot = slotFor(ui.d, sid);
   if (!slot) return;
-  haptic();
-  const main = !!slot.t,
-    nm = exName(slot, ui.w),
-    r = rx(slot, ui.w),
+  const w = ui.w,
+    main = !!slot.t,
+    nm = exName(slot, w),
+    n = rx(slot, w).sets,
+    ps = (st.cfg[sid] || {}).ps,
     p = prioOf(slot);
-  const erste = (hintText(nm, ui.w, ui.d) || "").split("\n").map((x) => x.trim()).find(Boolean);
-  const it = (a, icon, titel, sub, cls = "") =>
-    `<button class="mitem ${cls}" data-ctx="${a}|${sid}"><span class="mi">${icon}</span><span class="mt"><b>${titel}</b>${sub ? `<small>${sub}</small>` : ""}</span></button>`;
-  const I = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
-  openSheet(`<div class="grab"></div><h3>${nameHtml(nm)}</h3>
-    ${it("hint", I("M12 11v6M12 7.5h.01M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z"), "Hinweise und Technik", erste ? esc(erste) : "eigene Notizen eintragen")}
-    ${main && sid !== VARIANTE ? "" : it("swap", I("M7 4L3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7"), main ? "Übung tauschen" : "Übung anpassen", main ? "z. B. Hackenschmidt oder Frontkniebeuge" : "Tauschen, Sätze, Supersatz")}
-    ${slot.fest ? it("plan", I("M4 5v5h5M4.5 10a8 8 0 1 1-.5 4"), "Zurück zur pausierten Kniebeuge", "ab Woche " + ui.w) : ""}
-    ${slot.t === "TOP" ? "" : it("add", I("M12 5v14M5 12h14"), "Satz hinzufügen", `jetzt ${r.sets} ${r.sets === 1 ? "Satz" : "Sätze"}`)}
-    ${slot.t === "TOP" || r.sets <= 1 ? "" : it("sub", I("M5 12h14"), "Satz entfernen", "")}
-    ${it("pause", I("M12 9v4l2.5 2.5M9 2h6M20 13a8 8 0 1 1-16 0 8 8 0 0 1 16 0z"), "Pause ändern", "jetzt " + esc(pauseTxt(slot)))}
-    ${it("prio", I("M5 21V4M5 4h11l-2 4 2 4H5"), "Priorität P" + p, p === 1 ? "immer dabei · antippen für P2" : p === 2 ? "bei „Nur Prio 1“ ausgeblendet · antippen für P3" : "bei wenig Zeit zuerst ausgeblendet · antippen für P1")}
-    ${it("skip", I("M5 5l9 7-9 7V5zM18 5v14"), "Heute überspringen", "")}
-    ${main || slot.fest ? "" : it("del", I("M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"), "Ab Woche " + ui.w + " entfernen", "", "red")}
-    <button class="btn" data-act="close">Schließen</button>`);
+  const zeile = (a, titel) => `<button class="frow" data-blatt="${a}|${sid}"><span>${titel}</span>${CHEV}</button>`;
+  const wahl = (titel, akt, liste, an) => `<div class="frow sel"><span>${titel}</span><select data-${akt}="${sid}">${liste.map(([v, x]) => `<option value="${v}" ${v === an ? "selected" : ""}>${esc(x)}</option>`).join("")}</select></div>`;
+  const pausen = [60, 90, 120, 150, 180, 210, 240, 300].map((s) => [s, mmss(s) + " min"]);
+  openSheet(`${blattKopf(nameHtml(nm), `${esc(slot.art)} · ${esc(main ? slot.g : exPrimary(nm, slot))}`)}
+    <div class="karte">
+    ${slot.t === "TOP" ? "" : `<div class="frow"><span>Sätze<small>nur Woche ${w}</small></span>${schritte("satz", [n > 1 ? "weniger|" + sid : null, "mehr|" + sid], n, "Satz")}</div>`}
+    ${wahl("Pause", "pausesel", [["plan", slot.p ? `Plan (${slot.p})` : "Plan"], ...pausen], ps ?? "plan")}
+    ${wahl("Priorität", "priosel", [[1, "1 · immer"], [2, "2 · mittel"], [3, "3 · zuerst weg"]], p)}
+    </div>
+    <div class="karte">
+    ${main && sid !== VARIANTE ? "" : zeile("swap", "Übung tauschen")}
+    ${zeile("hint", "Hinweise")}
+    ${main ? "" : zeile("opt", "Einstellungen")}
+    </div>
+    <div class="karte">
+    <button class="btn" data-skip="${sid}">Heute überspringen</button>
+    ${main || slot.fest ? "" : `<button class="btn danger" data-del="ex|${sid}">Ab Woche ${w} entfernen</button>`}
+    </div>`);
 }
 
 /* ==========================================================================
@@ -5354,14 +5466,6 @@ function openMore(sid) {
 
 /* ---------- Satz abhaken, Vorausfüllen, Übungen und Orte ---------- */
 /** Priorität einer Übung eine Stufe weiter (1 → 2 → 3 → 1), gilt für alle Wochen. */
-function prioWeiter(sid) {
-    const s = slotFor(ui.d, sid),
-    p = (prioOf(s) % 3) + 1;
-  st.prio[sid] = p;
-  save();
-  render();
-  toast(`${exName(s, ui.w)}: Priorität ${p} – gilt für alle Wochen`);
-}
 /** Einen Satz weniger (nicht, wenn der letzte schon abgehakt ist). */
 function satzWeniger(sid) {
     const r = rx(slotFor(ui.d, sid), ui.w);
@@ -5807,23 +5911,14 @@ async function doExport() {
   if (ui.tab === "train") render();
 }
 /* ---------- Kleine Blätter, die direkt aus der Bedienung geöffnet werden ---------- */
-function openPause(sid) {
-  const sl = slotFor(ui.d, sid),
-    cur = slotPause(sl),
-    c = st.cfg[sid] || {};
-  openSheet(`<div class="grab"></div><h3>Pause</h3><p>${esc(exName(sl, ui.w))} · gilt für alle Wochen</p>
-     <div class="pausepick">${[60, 90, 120, 150, 180, 210, 240, 300].map((s) => `<button class="fp ${s === cur ? "on" : ""}" data-psec="${sid}|${s}"><b>${mmss(s)}</b><span>min</span></button>`).join("")}</div>
-     ${c.ps != null ? `<button class="btn" data-psec="${sid}|plan">Wie im Plan (${esc(sl.p)})</button>` : ""}<button class="btn" data-act="close">Fertig</button>`);
-}
 function openHints(sid) {
   const sl = slotFor(ui.d, sid),
     nm = exName(sl, ui.w),
     hk = noteKey(nm, ui.w, ui.d);
-  openSheet(`<div class="grab"></div><h3>Hinweise</h3><p>${esc(nm)}${hk !== nm ? " · " + esc(studioName(locOf(ui.w, ui.d))) : ""} – Technik und eigene Notizen, jede Zeile erscheint mit ↳ unter der Übung.</p>
-     <textarea class="exnotein" rows="5" data-hintedit="${esc(hk)}" placeholder="z. B. Sitz Stufe 8 · Griffbreite · Technik-Fokus …">${esc(hintText(nm, ui.w, ui.d))}</textarea>
-     ${st.hints[hk] != null ? `<button class="btn" data-hintreset="${esc(hk)}">Standard-Hinweis wiederherstellen</button>` : ""}
-     <button class="btn" data-skip="${sid}">Heute überspringen</button>
-     <button class="btn" data-act="close">Fertig</button>`);
+  openSheet(`${blattKopf("Hinweise", nameHtml(nm) + (hk !== nm ? " · " + esc(studioName(locOf(ui.w, ui.d))) : ""), sid)}
+     <div class="karte"><textarea class="exnotein" rows="6" data-hintedit="${esc(hk)}" placeholder="z. B. Sitz Stufe 8 · Griffbreite · Technik-Fokus …">${esc(hintText(nm, ui.w, ui.d))}</textarea>
+     ${st.hints[hk] != null ? `<button class="btn" data-hintreset="${esc(hk)}">Standard-Hinweis wiederherstellen</button>` : ""}</div>
+     <p class="fuss">Technik und eigene Notizen. Jede Zeile steht einzeln unter der Übung.</p>`);
 }
 function openStartForm() {
   openSheet(`<div class="grab"></div><h3>Wie fühlst du dich heute?</h3><p>Schlaf und Energie</p>
@@ -6417,21 +6512,11 @@ const KLICK = {
 
 
 
-  psec(t, v) {
-    const [sid, sec] = v.split("|"),
-      c = st.cfg[sid] || {};
-    if (sec === "plan") delete c.ps;
-    else c.ps = +sec;
-    st.cfg[sid] = c;
-    save();
-    closeSheet();
-    render();
-  },
   setn(t, v) {
     const sid = sheetSid();
     st.cfg[sid] = Object.assign(st.cfg[sid] || {}, { n: +v });
     save();
-    openSwap(sid);
+    openAnpassen(sid);
     render();
   },
   ss() {
@@ -6440,21 +6525,15 @@ const KLICK = {
     c.ss = !c.ss;
     st.cfg[sid] = c;
     save();
-    openSwap(sid);
+    openAnpassen(sid);
     render();
   },
   move(t, v) {
     const sid = sheetSid(),
-      day = DAYS[ui.d];
-    const ids = day.slots.filter((s) => !s.t && !s.fest).map((s) => s.id);
-    const i = ids.indexOf(sid),
-      j = i + +v;
-    if (i < 0 || j < 0 || j >= ids.length) return;
-    [ids[i], ids[j]] = [ids[j], ids[i]];
-    st.order[day.okey] = ids;
-    save();
+      i = bloecke(ui.d).findIndex((b) => b.some((s) => s.id === sid));
+    if (!verschiebeBlock(ui.d, i, i + +v)) return;
     render();
-    openSwap(sid);
+    openAnpassen(sid);
     toast(+v < 0 ? "Nach oben verschoben" : "Nach unten verschoben");
   },
   pick(t, name) {
@@ -6523,22 +6602,18 @@ const KLICK = {
   more(t, sid) {
     openMore(sid);
   },
-  ctx(t, v) {
+  /** Schritt im Mehr-Menü: eine Seite weiter (Hinweise, Tauschen, Einstellungen) oder zurück zum Menü. */
+  blatt(t, v) {
     const [a, sid] = v.split("|");
-    closeSheet();
-    setTimeout(() => {
-      if (a === "swap") openSwap(sid);
-      else if (a === "hint") openHints(sid);
-      else if (a === "pause") openPause(sid);
-      else if (a === "add") KLICK.addset(t, sid);
-      else if (a === "plan") applySwap(sid, slotFor(ui.d, sid).ex);
-      else if (a === "sub") satzWeniger(sid);
-      else if (a === "prio") prioWeiter(sid);
-      else if (a === "skip") {
-        skipExercise(sid);
-        render();
-      } else if (a === "del") removeExercise(sid);
-    }, 120);
+    if (a === "menu") blattWechsel(() => openMore(sid), -1);
+    else blattWechsel(() => ({ hint: openHints, swap: openSwap, opt: openAnpassen })[a](sid), 1);
+  },
+  /** „−“ und „+“ im Mehr-Menü: Sätze nur in dieser Woche. */
+  satz(t, v) {
+    const [a, sid] = v.split("|");
+    if (a === "mehr") KLICK.addset(t, sid);
+    else satzWeniger(sid);
+    openMore(sid);
   },
 
   /* --- Block-Feedback, Ziele, Volumen --- */
@@ -6701,6 +6776,18 @@ const EINGABE = {
 
 /** Auswahlfelder: data-Attribut → Aktion(Feld, Wert des Attributs). */
 const AUSWAHL = {
+  pausesel(t, sid) {
+    const c = (st.cfg[sid] = st.cfg[sid] || {});
+    if (t.value === "plan") delete c.ps;
+    else c.ps = +t.value;
+    save();
+    render();
+  },
+  priosel(t, sid) {
+    st.prio[sid] = +t.value;
+    save();
+    render();
+  },
   locmode(t, name) {
     if (t.value === "split") st.locMode[name] = "split";
     else delete st.locMode[name];
@@ -6708,7 +6795,7 @@ const AUSWAHL = {
     render();
     toast(t.value === "split" ? "Studio wird getrennt geführt" : "Homegym & Studio teilen sich die Gewichte");
     if (ui.exdOpen) openExDetail(canon(ui.exd));
-    else if (ui.sheetCtx && ui.sheetCtx[0] === "swap" && $("#sheet").classList.contains("show")) openSwap(sheetSid());
+    else if ($("#sheet").classList.contains("show")) openAnpassen(sheetSid());
   },
   grpsel(t, name) {
     const g = t.value,
@@ -7265,51 +7352,154 @@ document.addEventListener("focusout", (e) => {
 
 
 /* ---------- Gesten ---------- */
-// Übungskarte lange drücken = Kontextmenü
+/**
+ * Übung gedrückt halten und verschieben: Nach kurzem Halten klappt der Tag zu einer kompakten Liste zusammen, in der die
+ * gehaltene Übung unter dem Finger liegt. Am oberen und unteren Rand rollt die Liste weiter.
+ */
+let verschiebt = null; // läuft gerade ein Verschieben? (render() wartet so lange)
 (function () {
-  let lp = null,
+  const HALTEN = 420,
+    HOEHE = 60,
+    SCHRITT = 68,
+    RAND = 96;
+  let warte = null,
     sx = 0,
     sy = 0,
-    fired = false;
+    fx = 0,
+    fy = 0;
+  const abbruch = () => {
+    clearTimeout(warte);
+    warte = null;
+  };
+  const name = (b) => (b[0].t ? nameHtml(exName(b[0], ui.w)) : b.map((s) => nameHtml(exName(s, ui.w))).join(" + "));
+  const unter = (b) =>
+    b[0].t ? b.map((s) => esc(s.art)).join(" + ") : b.length > 1 ? "Supersatz" : `${rx(b[0], ui.w).sets} × ${esc(String(rx(b[0], ui.w).reps))} · ${esc(exPrimary(exName(b[0], ui.w), b[0]))}`;
+  function start(karte) {
+    const sid = karte.dataset.slot || (karte.querySelector("[data-slot]") || { dataset: {} }).dataset.slot,
+      bl = bloecke(ui.d),
+      von = bl.findIndex((b) => b.some((s) => s.id === sid));
+    if (von < 0 || bl.length < 2) return;
+    if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
+    const el = document.createElement("div");
+    el.id = "ordnen";
+    el.innerHTML = bl.map((b, i) => `<div class="orow ${i === von ? "zug" : ""}"><div><b>${name(b)}</b><small>${unter(b)}</small></div><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14M5 12h14M5 16h14"/></svg></div>`).join("");
+    document.body.appendChild(el);
+    const v = (verschiebt = { el, reihen: [...el.children], von, nach: von, d: ui.d, oben: fy - HOEHE / 2 - von * SCHRITT, bewegt: false, y0: fy, zeit: 0, bild: 0, offen: false });
+    lege(v);
+    void el.offsetHeight;
+    el.classList.add("an");
+    haptic();
+    const lauf = (t) => {
+      if (verschiebt !== v) return;
+      const dt = Math.min(40, t - (v.zeit || t));
+      v.zeit = t;
+      if (v.bewegt) rolle(v, dt);
+      lege(v);
+      v.bild = requestAnimationFrame(lauf);
+    };
+    v.bild = requestAnimationFrame(lauf);
+  }
+  /** Am Rand weiterrollen, bis die erste bzw. letzte Übung zu sehen ist – schneller, je näher der Finger am Rand ist. */
+  function rolle(v, dt) {
+    const unten = innerHeight - RAND,
+      ende = v.oben + v.reihen.length * SCHRITT;
+    if (fy < RAND + 40 && v.oben < RAND) v.oben = Math.min(RAND, v.oben + dt * 0.012 * (RAND + 40 - fy));
+    else if (fy > unten - 40 && ende > unten) v.oben = Math.max(v.oben - (ende - unten), v.oben - dt * 0.012 * (fy - unten + 40));
+  }
+  function lege(v) {
+    const nach = Math.max(0, Math.min(v.reihen.length - 1, Math.round((fy - HOEHE / 2 - v.oben) / SCHRITT)));
+    if (nach !== v.nach) {
+      v.nach = nach;
+      haptic();
+    }
+    v.reihen.forEach((r, i) => {
+      if (i === v.von) {
+        r.style.transform = `translate3d(0,${fy - HOEHE / 2}px,0) scale(1.03)`;
+        return;
+      }
+      const platz = i > v.von && i <= v.nach ? i - 1 : i < v.von && i >= v.nach ? i + 1 : i;
+      if (r.dataset.p !== String(platz)) {
+        // Platz gewechselt: kurz weich nachrücken, sonst der Liste ohne Verzug folgen
+        if (r.dataset.p !== undefined) {
+          r.style.transition = "transform .22s cubic-bezier(.2,.8,.2,1)";
+          clearTimeout(r._t);
+          r._t = setTimeout(() => (r.style.transition = ""), 230);
+        }
+        r.dataset.p = platz;
+      }
+      r.style.transform = `translate3d(0,${v.oben + platz * SCHRITT}px,0)`;
+    });
+  }
+  function ende(fertig) {
+    const v = verschiebt;
+    cancelAnimationFrame(v.bild);
+    const r = v.reihen[v.von],
+      nach = fertig ? v.nach : v.von;
+    r.style.transition = "transform .2s cubic-bezier(.2,.8,.2,1)";
+    r.style.transform = `translate3d(0,${v.oben + nach * SCHRITT}px,0)`;
+    v.el.classList.add("ab");
+    setTimeout(() => {
+      verschiebt = null;
+      const sid = bloecke(v.d)[v.von][0].id,
+        neu = nach !== v.von && verschiebeBlock(v.d, v.von, nach);
+      if (neu || v.offen) render();
+      if (neu) {
+        const karte = document.querySelector(`#app section.ex[data-slot="${sid}"], #app section.ex:has([data-slot="${sid}"])`);
+        if (karte) scrollTo(0, Math.max(0, scrollY + karte.getBoundingClientRect().top - innerHeight * 0.25));
+      }
+      v.el.classList.remove("an");
+      setTimeout(() => v.el.remove(), 240);
+    }, 200);
+  }
   document.addEventListener(
     "touchstart",
     (e) => {
-      const card = e.target.closest("section.ex[data-slot]:not(.ss2)");
-      if (!card || e.target.closest("input,button,textarea,select,.set,[data-sw='set']")) return;
-      sx = e.touches[0].clientX;
-      sy = e.touches[0].clientY;
-      fired = false;
-      clearTimeout(lp);
-      lp = setTimeout(() => {
-        fired = true;
-        openMore(card.dataset.slot);
-      }, 480);
+      abbruch();
+      if (verschiebt || e.touches.length > 1 || ui.tab !== "train") return;
+      const karte = e.target.closest("#app section.ex:not(.skipped)");
+      if (!karte || e.target.closest("input,button,textarea,select,[data-sw]")) return;
+      sx = fx = e.touches[0].clientX;
+      sy = fy = e.touches[0].clientY;
+      warte = setTimeout(() => {
+        warte = null;
+        start(karte);
+      }, HALTEN);
     },
     { passive: true },
   );
+  // nicht passiv: Während des Verschiebens darf die Seite nicht mitrollen
   document.addEventListener(
     "touchmove",
     (e) => {
-      if (!lp) return;
-      const dx = e.touches[0].clientX - sx,
-        dy = e.touches[0].clientY - sy;
-      if (Math.hypot(dx, dy) > 9) {
-        clearTimeout(lp);
-        lp = null;
+      if (!warte && !verschiebt) return;
+      fx = e.touches[0].clientX;
+      if (warte) {
+        if (Math.hypot(fx - sx, e.touches[0].clientY - sy) > 9) abbruch();
+        else fy = e.touches[0].clientY;
+        return;
       }
+      if (e.cancelable) e.preventDefault();
+      fy = e.touches[0].clientY;
+      if (Math.abs(fy - verschiebt.y0) > 12) verschiebt.bewegt = true;
     },
-    { passive: true },
+    { passive: false },
   );
-  document.addEventListener("touchend", (e) => {
-    clearTimeout(lp);
-    lp = null;
-    if (fired) {
-      e.preventDefault();
-      fired = false;
-    }
+  document.addEventListener(
+    "touchend",
+    (e) => {
+      abbruch();
+      if (!verschiebt || verschiebt.el.classList.contains("ab")) return;
+      e.preventDefault(); // sonst öffnet das Loslassen das Mehr-Menü
+      ende(verschiebt.bewegt);
+    },
+    { passive: false },
+  );
+  document.addEventListener("touchcancel", () => {
+    abbruch();
+    if (verschiebt && !verschiebt.el.classList.contains("ab")) ende(false);
   });
   document.addEventListener("contextmenu", (e) => {
-    if (e.target.closest("section.ex[data-slot]")) e.preventDefault();
+    if (e.target.closest("#app section.ex")) e.preventDefault();
   });
 })();
 // Training: seitlich wischen = Tag wechseln
@@ -7337,6 +7527,7 @@ document.addEventListener("focusout", (e) => {
       const dx = e.changedTouches[0].clientX - sx,
         dy = e.changedTouches[0].clientY - sy;
       sx = null;
+      if (verschiebt) return;
       if (Math.abs(dx) < 80 || Math.abs(dx) < Math.abs(dy) * 2 || Date.now() - t0 > 700) return;
       const disp = tagFolge(ui.w);
       const k = disp.indexOf(ui.d);
@@ -7529,6 +7720,7 @@ function selfTest() {
       [false, true].forEach((stu) => {
         const g = ganzkoerper(8, m, stu),
           haupt = [m, m + 1].flatMap((i) => BASE_DAYS[i].main.filter((x) => !x.opt).map((x) => x.id));
+        ok(["kb", "kh"].includes(g[0].lift) && ["bd", "pbd"].includes(g[2].lift), `Ganzkörper ${BASE_DAYS[m].tag}+${BASE_DAYS[m + 1].tag}: beginnt nicht mit Kniebeuge oder Kreuzheben und dann Bankdrücken`);
         ok(haupt.every((id) => g.some((x) => x.id === id)), `Ganzkörper ${BASE_DAYS[m].tag}+${BASE_DAYS[m + 1].tag}: Hauptübung fehlt`);
         ok(g.every((x) => !x.opt && (x.t || prioOf(x) <= 2)), `Ganzkörper ${BASE_DAYS[m].tag}+${BASE_DAYS[m + 1].tag}: Isolation oder Optionales enthalten`);
         ok(new Set(g.map((x) => x.id)).size === g.length, `Ganzkörper ${BASE_DAYS[m].tag}+${BASE_DAYS[m + 1].tag}: Übung doppelt`);

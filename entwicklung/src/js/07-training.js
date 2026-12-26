@@ -43,7 +43,7 @@ function vTrain() {
   if (day.pull) h += `<p class="lead small">Zusätzliche Pull-Einheit dieser Woche.</p>`;
   if (st.comeback[w] && st.comeback[w].art !== "normal")
     h += `<p class="lead small pausehinweis">${st.comeback[w].art === "einstieg" ? "Wiedereinstieg nach der Pause: Hauptübungen diese Woche leichter (mehr Reserve, Backoff −5 %)." : `Block ${W(w).block} nach der Pause neu gestartet – der Plan ist ${st.comeback[w].k} ${st.comeback[w].k === 1 ? "Woche" : "Wochen"} länger.`}</p>`;
-  if (day.gk) h += `<p class="lead small">${day.gk.map((i) => BASE_DAYS[i].tag).join(" und ")} dieser Woche zusammengelegt: beide Hauptübungen und die Grundübungen, ungefähr so viele Sätze wie ein Training.</p>`;
+  if (day.gk) h += `<p class="lead small">${day.gk.map((i) => BASE_DAYS[i].tag).join(" und ")} dieser Woche zusammengelegt: erst ${esc(D.MAIN[day.gk.includes(3) ? "kh" : "kb"].replace(/ \(.*/, ""))}, dann Bankdrücken, danach die Grundübungen.</p>`;
   const canPlace = !day.pull && !day.split && BASE_DAYS[d].studio;
   const onS = studioAn(w, d);
   if (weekDone(NW))
@@ -158,7 +158,7 @@ function vFeedback(nb) {
         : adj < 0
           ? "−1 Satz je Assistenzübung – Erholung geht vor."
           : "Volumen halten – passt so.";
-    h += `<div class="fbres"><b>${txt}</b>${f.a[2] === 2 ? "<br><span class='muted'>Bei deutlichen Beschwerden: betroffene Übung über ⇄ tauschen.</span>" : ""}</div>
+    h += `<div class="fbres"><b>${txt}</b>${f.a[2] === 2 ? "<br><span class='muted'>Bei deutlichen Beschwerden: betroffene Übung über „⋯“ tauschen.</span>" : ""}</div>
     <div class="fbbtns"><button class="btn gold" data-fbsend="${nb}|1">Für Block ${nb} übernehmen</button><button class="btn" data-fbsend="${nb}|0">Ohne Anpassung weiter</button></div>`;
   }
   return h + `</section>`;
@@ -215,7 +215,7 @@ function openPrio() {
   const zahl = (p) => DAYS[d].slots.filter((x) => zaehlt(w, d, x, p) && !(x.opt && !slotStarted(w, d, x))).length;
   $("#sheet").innerHTML = `<div class="grab"></div><h3>Schaffst du heute alle Übungen?</h3><p>Bei wenig Zeit nur die wichtigsten – der Tag gilt dann trotzdem als geschafft.</p>
    ${[3, 2, 1].map((p) => `<button class="opt ${p === wahl ? "cur" : ""}" data-pwahl="${p}"><span class="n">${PRIONAME[p]}</span><span class="h">${zahl(p)} Übungen · ca. ${dauer(w, d, p)} min</span></button>`).join("")}
-   <p class="small" style="margin-top:14px">Priorität einer Übung ändern: im Training auf P1 / P2 / P3 tippen.</p>
+   <p class="small" style="margin-top:14px">Priorität einer Übung ändern: über „⋯“ an der Übung.</p>
    <button class="btn" data-act="close">Fertig</button>`;
   showSheet();
 }

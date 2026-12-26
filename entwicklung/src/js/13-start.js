@@ -196,51 +196,154 @@ document.addEventListener("focusout", (e) => {
 
 
 /* ---------- Gesten ---------- */
-// Übungskarte lange drücken = Kontextmenü
+/**
+ * Übung gedrückt halten und verschieben: Nach kurzem Halten klappt der Tag zu einer kompakten Liste zusammen, in der die
+ * gehaltene Übung unter dem Finger liegt. Am oberen und unteren Rand rollt die Liste weiter.
+ */
+let verschiebt = null; // läuft gerade ein Verschieben? (render() wartet so lange)
 (function () {
-  let lp = null,
+  const HALTEN = 420,
+    HOEHE = 60,
+    SCHRITT = 68,
+    RAND = 96;
+  let warte = null,
     sx = 0,
     sy = 0,
-    fired = false;
+    fx = 0,
+    fy = 0;
+  const abbruch = () => {
+    clearTimeout(warte);
+    warte = null;
+  };
+  const name = (b) => (b[0].t ? nameHtml(exName(b[0], ui.w)) : b.map((s) => nameHtml(exName(s, ui.w))).join(" + "));
+  const unter = (b) =>
+    b[0].t ? b.map((s) => esc(s.art)).join(" + ") : b.length > 1 ? "Supersatz" : `${rx(b[0], ui.w).sets} × ${esc(String(rx(b[0], ui.w).reps))} · ${esc(exPrimary(exName(b[0], ui.w), b[0]))}`;
+  function start(karte) {
+    const sid = karte.dataset.slot || (karte.querySelector("[data-slot]") || { dataset: {} }).dataset.slot,
+      bl = bloecke(ui.d),
+      von = bl.findIndex((b) => b.some((s) => s.id === sid));
+    if (von < 0 || bl.length < 2) return;
+    if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
+    const el = document.createElement("div");
+    el.id = "ordnen";
+    el.innerHTML = bl.map((b, i) => `<div class="orow ${i === von ? "zug" : ""}"><div><b>${name(b)}</b><small>${unter(b)}</small></div><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14M5 12h14M5 16h14"/></svg></div>`).join("");
+    document.body.appendChild(el);
+    const v = (verschiebt = { el, reihen: [...el.children], von, nach: von, d: ui.d, oben: fy - HOEHE / 2 - von * SCHRITT, bewegt: false, y0: fy, zeit: 0, bild: 0, offen: false });
+    lege(v);
+    void el.offsetHeight;
+    el.classList.add("an");
+    haptic();
+    const lauf = (t) => {
+      if (verschiebt !== v) return;
+      const dt = Math.min(40, t - (v.zeit || t));
+      v.zeit = t;
+      if (v.bewegt) rolle(v, dt);
+      lege(v);
+      v.bild = requestAnimationFrame(lauf);
+    };
+    v.bild = requestAnimationFrame(lauf);
+  }
+  /** Am Rand weiterrollen, bis die erste bzw. letzte Übung zu sehen ist – schneller, je näher der Finger am Rand ist. */
+  function rolle(v, dt) {
+    const unten = innerHeight - RAND,
+      ende = v.oben + v.reihen.length * SCHRITT;
+    if (fy < RAND + 40 && v.oben < RAND) v.oben = Math.min(RAND, v.oben + dt * 0.012 * (RAND + 40 - fy));
+    else if (fy > unten - 40 && ende > unten) v.oben = Math.max(v.oben - (ende - unten), v.oben - dt * 0.012 * (fy - unten + 40));
+  }
+  function lege(v) {
+    const nach = Math.max(0, Math.min(v.reihen.length - 1, Math.round((fy - HOEHE / 2 - v.oben) / SCHRITT)));
+    if (nach !== v.nach) {
+      v.nach = nach;
+      haptic();
+    }
+    v.reihen.forEach((r, i) => {
+      if (i === v.von) {
+        r.style.transform = `translate3d(0,${fy - HOEHE / 2}px,0) scale(1.03)`;
+        return;
+      }
+      const platz = i > v.von && i <= v.nach ? i - 1 : i < v.von && i >= v.nach ? i + 1 : i;
+      if (r.dataset.p !== String(platz)) {
+        // Platz gewechselt: kurz weich nachrücken, sonst der Liste ohne Verzug folgen
+        if (r.dataset.p !== undefined) {
+          r.style.transition = "transform .22s cubic-bezier(.2,.8,.2,1)";
+          clearTimeout(r._t);
+          r._t = setTimeout(() => (r.style.transition = ""), 230);
+        }
+        r.dataset.p = platz;
+      }
+      r.style.transform = `translate3d(0,${v.oben + platz * SCHRITT}px,0)`;
+    });
+  }
+  function ende(fertig) {
+    const v = verschiebt;
+    cancelAnimationFrame(v.bild);
+    const r = v.reihen[v.von],
+      nach = fertig ? v.nach : v.von;
+    r.style.transition = "transform .2s cubic-bezier(.2,.8,.2,1)";
+    r.style.transform = `translate3d(0,${v.oben + nach * SCHRITT}px,0)`;
+    v.el.classList.add("ab");
+    setTimeout(() => {
+      verschiebt = null;
+      const sid = bloecke(v.d)[v.von][0].id,
+        neu = nach !== v.von && verschiebeBlock(v.d, v.von, nach);
+      if (neu || v.offen) render();
+      if (neu) {
+        const karte = document.querySelector(`#app section.ex[data-slot="${sid}"], #app section.ex:has([data-slot="${sid}"])`);
+        if (karte) scrollTo(0, Math.max(0, scrollY + karte.getBoundingClientRect().top - innerHeight * 0.25));
+      }
+      v.el.classList.remove("an");
+      setTimeout(() => v.el.remove(), 240);
+    }, 200);
+  }
   document.addEventListener(
     "touchstart",
     (e) => {
-      const card = e.target.closest("section.ex[data-slot]:not(.ss2)");
-      if (!card || e.target.closest("input,button,textarea,select,.set,[data-sw='set']")) return;
-      sx = e.touches[0].clientX;
-      sy = e.touches[0].clientY;
-      fired = false;
-      clearTimeout(lp);
-      lp = setTimeout(() => {
-        fired = true;
-        openMore(card.dataset.slot);
-      }, 480);
+      abbruch();
+      if (verschiebt || e.touches.length > 1 || ui.tab !== "train") return;
+      const karte = e.target.closest("#app section.ex:not(.skipped)");
+      if (!karte || e.target.closest("input,button,textarea,select,[data-sw]")) return;
+      sx = fx = e.touches[0].clientX;
+      sy = fy = e.touches[0].clientY;
+      warte = setTimeout(() => {
+        warte = null;
+        start(karte);
+      }, HALTEN);
     },
     { passive: true },
   );
+  // nicht passiv: Während des Verschiebens darf die Seite nicht mitrollen
   document.addEventListener(
     "touchmove",
     (e) => {
-      if (!lp) return;
-      const dx = e.touches[0].clientX - sx,
-        dy = e.touches[0].clientY - sy;
-      if (Math.hypot(dx, dy) > 9) {
-        clearTimeout(lp);
-        lp = null;
+      if (!warte && !verschiebt) return;
+      fx = e.touches[0].clientX;
+      if (warte) {
+        if (Math.hypot(fx - sx, e.touches[0].clientY - sy) > 9) abbruch();
+        else fy = e.touches[0].clientY;
+        return;
       }
+      if (e.cancelable) e.preventDefault();
+      fy = e.touches[0].clientY;
+      if (Math.abs(fy - verschiebt.y0) > 12) verschiebt.bewegt = true;
     },
-    { passive: true },
+    { passive: false },
   );
-  document.addEventListener("touchend", (e) => {
-    clearTimeout(lp);
-    lp = null;
-    if (fired) {
-      e.preventDefault();
-      fired = false;
-    }
+  document.addEventListener(
+    "touchend",
+    (e) => {
+      abbruch();
+      if (!verschiebt || verschiebt.el.classList.contains("ab")) return;
+      e.preventDefault(); // sonst öffnet das Loslassen das Mehr-Menü
+      ende(verschiebt.bewegt);
+    },
+    { passive: false },
+  );
+  document.addEventListener("touchcancel", () => {
+    abbruch();
+    if (verschiebt && !verschiebt.el.classList.contains("ab")) ende(false);
   });
   document.addEventListener("contextmenu", (e) => {
-    if (e.target.closest("section.ex[data-slot]")) e.preventDefault();
+    if (e.target.closest("#app section.ex")) e.preventDefault();
   });
 })();
 // Training: seitlich wischen = Tag wechseln
@@ -268,6 +371,7 @@ document.addEventListener("focusout", (e) => {
       const dx = e.changedTouches[0].clientX - sx,
         dy = e.changedTouches[0].clientY - sy;
       sx = null;
+      if (verschiebt) return;
       if (Math.abs(dx) < 80 || Math.abs(dx) < Math.abs(dy) * 2 || Date.now() - t0 > 700) return;
       const disp = tagFolge(ui.w);
       const k = disp.indexOf(ui.d);
@@ -460,6 +564,7 @@ function selfTest() {
       [false, true].forEach((stu) => {
         const g = ganzkoerper(8, m, stu),
           haupt = [m, m + 1].flatMap((i) => BASE_DAYS[i].main.filter((x) => !x.opt).map((x) => x.id));
+        ok(["kb", "kh"].includes(g[0].lift) && ["bd", "pbd"].includes(g[2].lift), `Ganzkörper ${BASE_DAYS[m].tag}+${BASE_DAYS[m + 1].tag}: beginnt nicht mit Kniebeuge oder Kreuzheben und dann Bankdrücken`);
         ok(haupt.every((id) => g.some((x) => x.id === id)), `Ganzkörper ${BASE_DAYS[m].tag}+${BASE_DAYS[m + 1].tag}: Hauptübung fehlt`);
         ok(g.every((x) => !x.opt && (x.t || prioOf(x) <= 2)), `Ganzkörper ${BASE_DAYS[m].tag}+${BASE_DAYS[m + 1].tag}: Isolation oder Optionales enthalten`);
         ok(new Set(g.map((x) => x.id)).size === g.length, `Ganzkörper ${BASE_DAYS[m].tag}+${BASE_DAYS[m + 1].tag}: Übung doppelt`);

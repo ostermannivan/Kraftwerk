@@ -104,7 +104,7 @@ function locModeRow(name) {
   const b = baseOf(name);
   if (!isFree(b)) return "";
   const split = st.locMode[b] === "split";
-  return `<div class="frow sel"><span>Homegym & Studio<small>freie Gewichte</small></span><select data-locmode="${esc(b)}"><option value="shared" ${split ? "" : "selected"}>gemeinsame Gewichte</option><option value="split" ${split ? "selected" : ""}>getrennt führen</option></select></div>`;
+  return `<div class="frow sel"><span>Homegym & Studio<small>Gewichte freier Übungen</small></span><select data-locmode="${esc(b)}"><option value="shared" ${split ? "" : "selected"}>gemeinsam</option><option value="split" ${split ? "selected" : ""}>getrennt</option></select></div>`;
 }
 
 /** Link in der Übungsauswahl, der ausgeblendete Übungen des aktuellen Ortes zurückholt. */
@@ -247,6 +247,10 @@ function vSet() {
 const ANSICHT = { train: () => vTrain(), rec: () => vProg(), set: () => vSet() };
 let lastView = "";
 function render() {
+  if (verschiebt) {
+    verschiebt.offen = true; // nachholen, sobald die Übung losgelassen ist
+    return;
+  }
   _merk = { ex: new Map(), rx: new Map(), tag: {} };
   try {
     zeichne();

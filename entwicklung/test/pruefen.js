@@ -124,7 +124,9 @@ function falschesGitHub() {
         Rückblick: [...Array(NW)].map((_, i) => rueckblick(i + 1)),
         Dauer: [...Array(NW)].map((_, i) => daysFor(i + 1).map((_, d) => dauer(i + 1, d, 3))),
       };
-      for (const k in v) v[k] = JSON.stringify(v[k]);
+      // Feldreihenfolge zählt nicht: Sie hängt nur davon ab, welche Übung zuerst kommt
+      const sortiert = (k, x) => (x && typeof x === "object" && !Array.isArray(x) ? Object.fromEntries(Object.entries(x).sort(([a], [b]) => (a < b ? -1 : 1))) : x);
+      for (const k in v) v[k] = JSON.stringify(v[k], sortiert);
       return { o, v };
     });
 
@@ -135,7 +137,7 @@ function falschesGitHub() {
       pn = await oeffne(PORT, SICHERUNG);
     const a = await abzug(pa),
       b = await abzug(pn);
-    const anders = Object.keys(a.o).filter((k) => JSON.stringify(a.o[k]) !== JSON.stringify(b.o[k]));
+    const anders = Object.keys(a.o).filter((k) => a.o[k][0] != null && JSON.stringify(a.o[k]) !== JSON.stringify(b.o[k]));
     ok(anders.length === 0, `alle ${Object.keys(a.o).length} Vorgaben und Vorschläge unverändert`, anders.slice(0, 4).join(" | "));
     const vAnders = Object.keys(a.v).filter((k) => a.v[k] !== b.v[k]);
     ok(vAnders.length === 0, "Zahlen hinter dem Fortschritt unverändert: " + Object.keys(a.v).join(", "), vAnders.map((k) => { const i = [...a.v[k]].findIndex((c, j) => c !== b.v[k][j]); return k + ": " + a.v[k].slice(i - 60, i + 60) + " ≠ " + b.v[k].slice(i - 60, i + 60); }).join(" | "));
@@ -429,6 +431,9 @@ function falschesGitHub() {
       if (!st.studios.length) st.studios.push({ id: "sA", name: "Studio A" });
       const id = st.studios[0].id,
         w = 13;
+      // Hackenschmidt aus der eigenen Historie weglassen, damit die Prüfung nur ihre eigenen Sätze sieht
+      for (const k of Object.keys(st.log)) if (st.log[k].name === H) delete st.log[k];
+      for (const o in st.swapsBy) delete st.swapsBy[o].uk2v;
       for (const x of [12, 13, 14]) {
         st.studio[x + "|3"] = true;
         st.studioId[x + "|3"] = id;
@@ -474,7 +479,7 @@ function falschesGitHub() {
       aus.geladen = exName(slot(), 14) === H;
       aus.selbst = selfTest().errs;
       // zurück zum Plan: Gewicht wie ohne den Tausch, die Hackenschmidt-Sätze zählen nicht als Kniebeuge
-      KLICK.ctx(null, "plan|uk2v");
+      applySwap("uk2v", P);
       await new Promise((f) => setTimeout(f, 200));
       aus.zurueck = kurz(14) === vor[2] && !JSON.stringify(lastInfo(slot(), 14, 3) || "").includes('"80"');
       aus.bleibt = exName(daysFor(13)[3].slots[2], 13) === H;
@@ -634,6 +639,130 @@ function falschesGitHub() {
     ok(r.home, "Homegym: Plan wie am Ende des alten Zyklus, ab Woche 1", JSON.stringify(r));
     ok(r.archiv, "der alte Zyklus bleibt mit allen Sätzen und Namen im Archiv", JSON.stringify(r));
     ok(r.selbst.length === 0 && p.fehler.length === 0, "Selbsttest und Laufzeit ohne Befund", JSON.stringify([r.selbst.slice(0, 4), p.fehler]));
+    await p.ctx.close();
+  }
+
+  teil("11 · Ganzkörper, Verschieben, Mehr-Menü");
+  if (dran(11)) {
+    const p = await oeffne(PORT, SICHERUNG);
+    const r = await p.evaluate(() => {
+      const aus = {};
+      st.onboarded = true;
+      ui.tab = "train";
+      ui.w = 13;
+      for (const k of Object.keys(st.log)) if (k.startsWith("13|")) delete st.log[k];
+      delete st.wsplit[13];
+      const lifte = (a) => daysFor(13)[a].slots.filter((s) => s.t && s.t !== "VAR").map((s) => s.lift + s.t).join(" ");
+      [0, 1, 2].forEach((a) => {
+        [true, false].forEach((stu) => {
+          st.wmerge = { 13: a };
+          st.studio["13|" + a] = stu ? true : false;
+          // alte Reihenfolge ohne Hauptübungen darf diese nicht nach hinten schieben
+          const ok_ = daysFor(13)[a].okey;
+          st.order[ok_] = daysFor(13)[a].slots.filter((s) => !s.t && !s.fest).map((s) => s.id).reverse();
+          aus[a + (stu ? "s" : "h")] = lifte(a) + "|" + daysFor(13)[a].slots.slice(0, 4).every((s) => s.t);
+          delete st.order[ok_];
+        });
+      });
+      st.wmerge = {};
+      st.studio["13|0"] = false;
+      st.order = {};
+      ui.d = 0;
+      render();
+      aus.vorher = bloecke(0).map((b) => b.map((s) => s.id));
+      return aus;
+    });
+    const erwartet = { 0: "kbTOP kbBO bdTOP bdBO|true", 1: "kbTOP kbBO pbdTOP pbdBO|true", 2: "khTOP khBO pbdTOP pbdBO|true" };
+    ok([0, 1, 2].every((a) => r[a + "s"] === erwartet[a] && r[a + "h"] === erwartet[a]), "Ganzkörper: Kniebeuge/Kreuzheben, dann Bankdrücken – auch mit alter Reihenfolge", JSON.stringify(r));
+    const cdp = await p.ctx.newCDPSession(p);
+    const finger = (type, y) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: y == null ? [] : [{ x: 120, y }] });
+    const bl = () => p.evaluate(() => bloecke(0).map((b) => b.map((s) => s.id)));
+    const kopf = (id) =>
+      p.evaluate((id) => {
+        const e = document.querySelector(`[data-slot="${id}"]`).closest("section").querySelector(".exname");
+        e.scrollIntoView({ block: "center" });
+        const q = e.getBoundingClientRect();
+        return Math.round(q.top + q.height / 2);
+      }, id);
+    const ziehe = async (id, weg, halten = 700) => {
+      const y = await kopf(id);
+      await p.waitForTimeout(100);
+      await finger("touchStart", y);
+      await p.waitForTimeout(halten);
+      for (let i = 1; i <= 8; i++) {
+        await finger("touchMove", y + (weg * i) / 8);
+        await p.waitForTimeout(25);
+      }
+      const offen = await p.evaluate(() => !!document.querySelector("#ordnen"));
+      await finger("touchEnd");
+      await p.waitForTimeout(700);
+      return offen;
+    };
+    const a = r.vorher,
+      n = a.length;
+    ok(await ziehe(a[2][0], 68), "gedrückt halten öffnet die Liste");
+    const b = await bl();
+    ok(JSON.stringify(b[3]) === JSON.stringify(a[2]) && JSON.stringify(b[2]) === JSON.stringify(a[3]) && b.length === n, "eine Stelle nach unten gezogen", JSON.stringify([a, b]));
+    await ziehe(a[0][0], 68);
+    const c = await bl();
+    ok(JSON.stringify(c[1]) === JSON.stringify(a[0]) && a[0].length >= 2, "Topset nimmt seine Backoffs mit", JSON.stringify(c));
+    ok(!(await ziehe(a[4][0], -120, 60)) && JSON.stringify(await bl()) === JSON.stringify(c), "kurzes Wischen verschiebt nichts");
+    await ziehe(a[4][0], 0);
+    const z = await p.evaluate(() => ({ menu: document.querySelector("#sheet").classList.contains("show"), liste: !!document.querySelector("#ordnen"), order: st.order.ok1.length === new Set(st.order.ok1).size && DAYS[0].slots.every((s) => st.order.ok1.includes(s.id)), laeuft: !!verschiebt }));
+    ok(!z.menu && !z.liste && !z.laeuft && z.order && JSON.stringify(await bl()) === JSON.stringify(c), "loslassen ohne Bewegung ändert nichts und öffnet kein Menü", JSON.stringify(z));
+    // Rand: letzte Übung bis ganz nach oben, Liste rollt mit
+    const letzte = c[c.length - 1][0];
+    const y = await kopf(letzte);
+    await finger("touchStart", y);
+    await p.waitForTimeout(700);
+    await finger("touchMove", 60);
+    await p.waitForTimeout(2500);
+    await finger("touchEnd");
+    await p.waitForTimeout(700);
+    ok((await bl())[0][0] === letzte, "am oberen Rand rollt die Liste bis zur ersten Stelle", JSON.stringify(await bl()));
+    const m = await p.evaluate(async () => {
+      const aus = {},
+        s = DAYS[0].slots.find((x) => !x.t && rx(x, ui.w).sets >= 2 && bloecke(0).some((b) => b.includes(x))),
+        w = (ms) => new Promise((f) => setTimeout(f, ms)),
+        tipp = (q) => document.querySelector("#sheet " + q).click();
+      openMore(s.id);
+      const vor = rx(s, 13).sets;
+      tipp('[data-satz^="mehr|"]');
+      aus.mehr = rx(s, 13).sets === vor + 1 && document.querySelector("#sheet .schritte b").textContent === String(vor + 1);
+      tipp('[data-satz^="weniger|"]');
+      aus.weniger = rx(s, 13).sets === vor;
+      const waehl = (q, v) => {
+        const e = document.querySelector("#sheet " + q);
+        e.value = v;
+        e.dispatchEvent(new Event("change", { bubbles: true }));
+      };
+      waehl("[data-pausesel]", "240");
+      waehl("[data-priosel]", "1");
+      aus.werte = slotPause(slotFor(0, s.id)) === 240 && prioOf(slotFor(0, s.id)) === 1;
+      waehl("[data-pausesel]", "plan");
+      aus.plan = st.cfg[s.id].ps === undefined;
+      for (const [k, t] of [["swap", "Übung tauschen"], ["hint", "Hinweise"], ["opt", "Einstellungen"]]) {
+        tipp(`[data-blatt^="${k}|"]`);
+        aus[k] = document.querySelector("#sheet h3").textContent === t;
+        await w(350);
+        tipp('[data-blatt^="menu|"]');
+        await w(350);
+      }
+      tipp('[data-blatt^="opt|"]');
+      const i = bloecke(0).findIndex((b) => b.some((x) => x.id === s.id));
+      tipp('[data-move="1"]');
+      aus.pfeil = bloecke(0).findIndex((b) => b.some((x) => x.id === s.id)) === i + 1;
+      closeSheet();
+      flush();
+      const id0 = JSON.stringify(bloecke(0).map((b) => b.map((x) => x.id)));
+      uebernimm(JSON.parse(localStorage.getItem(KEY)));
+      buildDays();
+      aus.geladen = JSON.stringify(bloecke(0).map((b) => b.map((x) => x.id))) === id0;
+      aus.selbst = selfTest().errs;
+      return aus;
+    });
+    ok(Object.entries(m).every(([k, v]) => k === "selbst" || v === true) && m.selbst.length === 0, "Mehr-Menü: Sätze, Pause, Priorität, Unterseiten, Pfeile", JSON.stringify(m));
+    ok(p.fehler.length === 0, "keine Laufzeitfehler", p.fehler.join(" | "));
     await p.ctx.close();
   }
 

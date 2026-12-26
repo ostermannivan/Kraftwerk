@@ -118,14 +118,15 @@ function daysFor(w) {
     "|" +
     (varianteName(w) || "");
   if (_dc[key]) return _dc[key];
+  // Eigene Reihenfolge des Tages. Was sie nicht kennt, steht wie im Plan: Hauptübungen vorn, neue Übungen hinten.
   const ord = (key, list) => {
     const o = st.order[key];
     if (!o) return list;
-    return [...list].sort((a, b) => {
-      const ia = o.indexOf(a.id),
-        ib = o.indexOf(b.id);
-      return (ia < 0 ? 999 : ia) - (ib < 0 ? 999 : ib);
-    });
+    const rang = (s) => {
+      const i = o.indexOf(s.id);
+      return i >= 0 ? i : s.t || s.fest ? -1 : 999;
+    };
+    return [...list].sort((a, b) => rang(a) - rang(b));
   };
   const eigene = (i, stu) => extraFuer(w, i, stu);
   const out = BASE_DAYS.slice(0, 4).map((b, i) => {
@@ -139,7 +140,7 @@ function daysFor(w) {
       optional: b.optional,
       split: sp === i,
       studio: stu,
-      slots: [...b.main.map((s) => varianteFuer(s, w)), ...ord(okey, [...(sp === i ? b.push : stu ? b.studio : b.mix), ...eigene(i, stu)])],
+      slots: ord(okey, [...b.main.map((s) => varianteFuer(s, w)), ...(sp === i ? b.push : stu ? b.studio : b.mix), ...eigene(i, stu)]),
     };
   });
   if (sp === 0 || sp === 2) {
@@ -164,26 +165,28 @@ function varianteName(w) {
 }
 /**
  * Getauscht läuft der Platz wie eine Grundübung: Gewicht aus dem letzten Mal statt aus dem Kniebeuge-1RM, Steigerung über
- * die Wiederholungen. Der Platz bleibt derselbe (fest: immer dabei, feste Stelle nach dem Kreuzheben).
+ * die Wiederholungen. Der Platz bleibt derselbe (fest: immer dabei).
  */
 function varianteFuer(s, w) {
   if (s.id !== VARIANTE || !varianteName(w)) return s;
   return { id: s.id, art: s.art, g: s.g, ex: s.ex, n: 3, rt: "G", p: s.p, fest: true };
 }
 /**
- * Ganzkörper aus Tag a und a+1 bei wenig Zeit: beide Hauptübungen mit allen Pflichtsätzen, dazu Grundübungen (Priorität 1–2)
+ * Ganzkörper aus Tag a und a+1 bei wenig Zeit: zuerst Kniebeuge oder Kreuzheben, dann Bankdrücken (normal oder pausiert),
+ * jeweils mit allen Pflichtsätzen, danach die Kniebeuge-Variante, falls sie dazugehört. Dazu Grundübungen (Priorität 1–2)
  * beider Tage im Wechsel, zuerst mit je 2 Sätzen, bei Luft bis zur Satzzahl eines normalen Trainings mit ihren vollen Sätzen.
  * Isolation, Optionales und die Zusatzsätze entfallen. Für Studio und Homegym jeweils aus der passenden Übungsliste.
  */
 function ganzkoerper(w, a, stu) {
   const teile = [a, a + 1].map((i) => {
     const b = BASE_DAYS[i];
-    return { main: b.main.filter((x) => !x.opt).map((x) => varianteFuer(x, w)), rest: [...(stu ? b.studio : b.mix), ...extraFuer(w, i, stu)].filter((x) => !x.opt) };
+    return { main: b.main.filter((x) => !x.opt).map((x) => varianteFuer(x, w)), rest: [...(stu ? b.studio : b.mix), ...extraFuer(w, i, stu)].filter((x) => !x.opt && exName(x, w) != null) };
   });
   const satz = (x) => rx(x, w).sets;
   const normal = teile.map((t) => [...t.main, ...t.rest].reduce((n, x) => n + satz(x), 0));
   const ziel = Math.round((normal[0] + normal[1]) / 2);
-  const out = [...teile[0].main, ...teile[1].main].map((x) => ({ ...x, gk: true }));
+  const stelle = (x) => (x.id === VARIANTE ? 2 : ["kb", "kh"].includes(x.lift) ? 0 : 1);
+  const out = [...teile[0].main, ...teile[1].main].sort((x, y) => stelle(x) - stelle(y)).map((x) => ({ ...x, gk: true }));
   let n = out.reduce((k, x) => k + satz(x), 0);
   const pool = [];
   const g = teile.map((t) => t.rest.filter((x) => prioOf(x) <= 2));
@@ -602,6 +605,48 @@ function ssInfo(slot, d) {
   const me = (st.cfg[slot.id] || {}).ss && nx && !nx.t;
   const prev = pv && !pv.t && (st.cfg[pv.id] || {}).ss;
   return me ? { pos: 1, other: nx } : prev ? { pos: 2, other: pv } : null;
+}
+/**
+ * Die sichtbaren Übungen eines Tages in Blöcken, die man als Ganzes verschiebt: Hauptübung mit ihren Backoffs, Supersatz,
+ * einzelne Übung.
+ */
+function bloecke(d) {
+  const out = [];
+  let paar = null;
+  visSlots(d).forEach((s) => {
+    const vor = out[out.length - 1],
+      letzter = vor && vor[vor.length - 1];
+    if (paar === s || (s.t && letzter && letzter.t && letzter.lift === s.lift)) {
+      vor.push(s);
+      paar = null;
+      return;
+    }
+    const ss = s.t ? null : ssInfo(s, d);
+    paar = ss && ss.pos === 1 ? ss.other : null;
+    out.push([s]);
+  });
+  return out;
+}
+/** Setzt den Block an Stelle von auf Stelle nach und merkt sich die Reihenfolge des Tages. Ausgeblendete behalten ihre Nachbarn. */
+function verschiebeBlock(d, von, nach) {
+  const day = DAYS[d],
+    bl = bloecke(d);
+  if (von === nach || !bl[von] || !bl[nach]) return false;
+  const paare = new Set(bl.filter((b) => b.length === 2 && !b[0].t).map((b) => b[0].id));
+  const zug = bl[von].map((s) => s.id),
+    ids = day.slots.map((s) => s.id).filter((id) => !zug.includes(id));
+  const ziel = bl[nach].map((s) => s.id);
+  ids.splice(nach < von ? ids.indexOf(ziel[0]) : ids.indexOf(ziel[ziel.length - 1]) + 1, 0, ...zug);
+  st.order[day.okey] = ids;
+  buildDays();
+  // Wer vorher keinen Supersatz-Partner hatte, bekommt durch das Verschieben nicht plötzlich einen
+  if (!day.gk)
+    visSlots(d).forEach((s) => {
+      const c = st.cfg[s.id];
+      if (c && c.ss && !paare.has(s.id)) c.ss = false;
+    });
+  save();
+  return true;
 }
 const isSkipped = (w, d, sid) => !!st.skip[w + "|" + d + "|" + sid];
 
